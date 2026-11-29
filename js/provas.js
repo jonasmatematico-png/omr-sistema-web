@@ -2,7 +2,15 @@
 // 📝 PROVAS ABERTAS
 // ========================================================================
 function novaQuestao() {
-    return { enunciado: '', resposta: '', valor: '2', imagemUrl: null, file: null, descritor: '', habilidade: '' };
+    return { 
+        enunciado: '', 
+        resposta: '', 
+        valor: '2', 
+        imagemUrl: null, // 🆕 Campo para imagem
+        file: null, 
+        descritor: '', 
+        habilidade: '' 
+    };
 }
 
 function novoForm() {
@@ -20,7 +28,38 @@ function novoForm() {
 function adicionarQuestao() { questoes.push(novaQuestao()); renderizarQuestoes(); }
 function removerQuestao(i) { if (questoes.length > 1) { questoes.splice(i, 1); renderizarQuestoes(); } }
 function atualizarQuestao(i, campo, valor) { questoes[i][campo] = valor; }
-function anexarImagem(i, input) { if (input.files && input.files[0]) { questoes[i].file = input.files[0]; renderizarQuestoes(); } }
+
+function anexarImagem(i, input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        // Valida se é uma imagem
+        if (!file.type.startsWith('image/')) {
+            toast('❌ Selecione apenas arquivos de imagem!', 'error');
+            return;
+        }
+        
+        // Valida tamanho (máximo 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            toast('❌ Imagem muito grande! Máximo 5MB.', 'error');
+            return;
+        }
+        
+        // Guarda o arquivo na memória
+        questoes[i].file = file;
+        
+        // 🆕 CONVERTE PARA BASE64 IMEDIATAMENTE
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            questoes[i].imagemBase64 = e.target.result; // Base64 completo (data:image/...)
+            questoes[i].imagemUrl = e.target.result; // Preview usa o mesmo base64
+            renderizarQuestoes();
+            toast('✅ Imagem carregada!', 'success');
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
 function removerImagem(i) { questoes[i].file = null; questoes[i].imagemUrl = null; renderizarQuestoes(); }
 function cancelarEdicao() { novoForm(); }
 
@@ -28,20 +67,25 @@ function renderizarQuestoes() {
     document.getElementById('totalQuestoes').textContent = questoes.length;
     document.getElementById('questoesContainer').innerHTML = questoes.map(function (q, i) {
         var statusImg = '';
-        if (q.file) statusImg = '📎 Novo anexo: ' + q.file.name;
-        else if (q.imagemUrl) statusImg = '🖼️ Imagem anexada ✅ <a href="' + q.imagemUrl + '" target="_blank">ver</a> • <a href="#" onclick="removerImagem(' + i + ');return false;">remover</a>';
-        else statusImg = 'Sem imagem (opcional)';
+        if (q.file) {
+            statusImg = '📎 Nova imagem: ' + q.file.name + ' <button class="btn btn-sm btn-danger" onclick="removerImagem(' + i + ')">❌ Cancelar</button>';
+        } else if (q.imagemUrl) {
+            statusImg = '<div style="margin-top:8px;"><img src="' + q.imagemUrl + '" style="max-width:200px; max-height:150px; border:1px solid #ddd; border-radius:4px;"><br><button class="btn btn-sm btn-danger" onclick="removerImagem(' + i + ')" style="margin-top:4px;">🗑️ Remover imagem</button></div>';
+        } else {
+            statusImg = '<small style="color:#999;">Sem imagem (opcional)</small>';
+        }
+        
         return '<div class="questao-card">' +
             '<div class="questao-header"><div style="display:flex;align-items:center;gap:8px;"><div class="questao-num">' + (i + 1) + '</div><strong>Questão ' + (i + 1) + '</strong></div>' +
             '<button class="remove-btn" onclick="removerQuestao(' + i + ')">🗑️</button></div>' +
             '<div class="form-group"><label>Enunciado</label><textarea rows="3" onchange="atualizarQuestao(' + i + ', \'enunciado\', this.value)">' + escaparHTML(q.enunciado) + '</textarea></div>' +
+            '<div class="form-group"><label>🖼️ Imagem da questão (opcional)</label><input type="file" accept="image/*" onchange="anexarImagem(' + i + ', this)"><div class="img-status">' + statusImg + '</div></div>' +
             '<div class="form-group"><label>Resposta esperada / critério</label><textarea rows="3" onchange="atualizarQuestao(' + i + ', \'resposta\', this.value)">' + q.resposta + '</textarea></div>' +
             '<div class="form-row" style="grid-template-columns: 1fr 1fr 1fr;">' +
             '<div class="form-group" style="margin:0;"><label>Valor</label><input type="number" step="0.1" value="' + q.valor + '" onchange="atualizarQuestao(' + i + ', \'valor\', this.value)"></div>' +
             '<div class="form-group" style="margin:0;"><label>Descritor (SAEB)</label><input type="text" value="' + (q.descritor || '') + '" onchange="atualizarQuestao(' + i + ', \'descritor\', this.value)" placeholder="Ex: D25"></div>' +
             '<div class="form-group" style="margin:0;"><label>Habilidade (BNCC)</label><input type="text" value="' + (q.habilidade || '') + '" onchange="atualizarQuestao(' + i + ', \'habilidade\', this.value)" placeholder="Ex: EF05MA01"></div>' +
             '</div>' +
-            '<div class="form-group"><label>🖼️ Imagem do enunciado</label><input type="file" accept="image/*" onchange="anexarImagem(' + i + ', this)"><div class="img-status">' + statusImg + '</div></div>' +
             '</div>';
     }).join('');
 }
@@ -78,21 +122,30 @@ async function salvarProva() {
     var bimestre = parseInt(document.getElementById('bimestre').value);
     var peso = parseFloat(document.getElementById('peso').value) || 1;
     var disciplina = document.getElementById('disciplina').value;
+    
     if (!nome) { toast('Dê um nome para a prova!', 'error'); return; }
     if (questoes.length === 0) { toast('Adicione ao menos uma questão!', 'error'); return; }
+    
     for (var i = 0; i < questoes.length; i++) {
         if (!questoes[i].enunciado || questoes[i].enunciado.trim() === '') {
             toast('Questão ' + (i + 1) + ' sem enunciado!', 'error'); return;
         }
     }
-    try {
+    
+   try {
+        // FAZ UPLOAD DAS IMAGENS ANTES DE SALVAR
         for (var k = 0; k < questoes.length; k++) {
             if (questoes[k].file) {
-                toast('Enviando imagem da questão ' + (k + 1) + '...', 'info');
-                questoes[k].imagemUrl = await uploadImagem(questoes[k].file);
-                questoes[k].file = null;
+                toast('📤 Enviando imagem da questão ' + (k + 1) + '...', 'info');
+                const urlImagem = await uploadImagem(questoes[k].file);
+                
+                if (urlImagem) {
+                    questoes[k].imagemUrl = urlImagem; // Salva a URL do Supabase no objeto da questão
+                    questoes[k].file = null; // Limpa o arquivo da memória
+                }
             }
         }
+        
         var idAval;
         if (editandoId) {
             var ru = await sbFetch('PATCH', '/rest/v1/avaliacoes?id=eq.' + editandoId, {
@@ -109,13 +162,18 @@ async function salvarProva() {
             if (!r1.ok) { toast('Erro ao criar prova: ' + msgErro(await r1.json()), 'error'); return; }
             idAval = (await r1.json())[0].id;
         }
+        
         var linhas = questoes.map(function (q, idx) { return prepararQuestaoParaSalvar('aberta', idAval, q, idx + 1); });
         var r2 = await sbFetch('POST', '/rest/v1/' + COLUNAS.ABERTAS.tabela, linhas);
         if (!r2.ok) { toast('Erro ao salvar questões: ' + msgErro(await r2.json()), 'error'); return; }
+        
         toast('✅ Prova salva com ' + questoes.length + ' questão(ões)!', 'success');
         novoForm();
         carregarProvas();
-    } catch (e) { toast('Falha: ' + e.message, 'error'); }
+        
+    } catch (e) { 
+        toast('Falha: ' + e.message, 'error'); 
+    }
 }
 
 async function carregarProvas() {
@@ -145,11 +203,16 @@ async function editarProva(id) {
         document.getElementById('peso').value = String(a.peso_media || '1');
         document.getElementById('disciplina').value = a.disciplina || 'Matemática';
         questoes = qs.map(function (q) {
-            return {
-                enunciado: q.enunciado || '', resposta: q.resposta_esperada || '', valor: String(q.valor || '2'),
-                imagemUrl: q.imagem_url || null, file: null, descritor: q[COLUNAS.ABERTAS.descritor] || '', habilidade: q[COLUNAS.ABERTAS.habilidade] || ''
-            };
-        });
+    return {
+        enunciado: q.enunciado || '', 
+        resposta: q.resposta_esperada || '', 
+        valor: String(q.valor || '2'),
+        imagemUrl: q.imagem_url || null,
+        file: null, 
+        descritor: q.descritor || '', 
+        habilidade: q.habilidade || ''
+    };
+});
         if (questoes.length === 0) questoes = [novaQuestao()];
         editandoId = id;
         document.getElementById('bannerEdicao').classList.remove('hidden');
@@ -320,4 +383,587 @@ async function excluirProvaObj(id) {
 
 function imprimirGabaritoObj(id) {
     window.open('correcao-objetiva.html?prova=' + id, '_blank');
+}
+
+// ========================================================================
+// 📄 FUNÇÕES AUXILIARES DE MONTAGEM DO PDF (QUE ESTAVAM FALTANDO)
+// ========================================================================
+
+// 1. Pega os dados da prova dissertativa atual
+function pegarDadosProvaAtual() {
+    const nomeProva = document.getElementById('nomeProva').value || 'Prova Sem Nome';
+    const bimestre = document.getElementById('bimestre').value;
+    const disciplina = document.getElementById('disciplina').value || 'Matemática';
+    const peso = document.getElementById('peso').value || '1';
+    
+    const questoesContainer = document.getElementById('questoesContainer');
+    const questoesDivs = questoesContainer.querySelectorAll('.questao-card');
+    
+    if (questoesDivs.length === 0) {
+        return { nome: nomeProva, bimestre: bimestre, disciplina: disciplina, peso: peso, questoes: [] };
+    }
+    
+    const questoes = [];
+    questoesDivs.forEach((div, index) => {
+        const textareas = div.querySelectorAll('textarea');
+        let enunciado = textareas.length >= 1 ? (textareas[0].value || '') : '';
+        let resposta = textareas.length >= 2 ? (textareas[1].value || '') : '';
+        
+        if (!resposta) {
+            const inputResposta = div.querySelector('input[type="text"]');
+            if (inputResposta) resposta = inputResposta.value || '';
+        }
+        
+        let valor = '1';
+        const inputValor = div.querySelector('input[type="number"]');
+        if (inputValor) valor = inputValor.value || '1';
+        
+        questoes.push({ numero: index + 1, enunciado: enunciado, resposta: resposta, valor: valor });
+    });
+    
+    return { nome: nomeProva, bimestre: bimestre, disciplina: disciplina, peso: peso, questoes: questoes };
+}
+
+// 2. Monta o cabeçalho da versão do aluno (Dissertativa)
+function montarCabecalhoAluno(dadosProva) {
+    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
+    return `
+    <div style="font-family: 'Times New Roman', serif; padding: 20px; color: #000;">
+        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 16px; letter-spacing: 1px;">${SECRETARIA_PDF}</h2>
+            <h3 style="margin: 5px 0; font-size: 15px; font-weight: bold;">${NOME_ESCOLA_PDF}</h3>
+            <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>AVALIAÇÃO ${dadosProva.bimestre}º BIMESTRE - ${dadosProva.nome.toUpperCase()}</strong></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px;">
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000; width: 60%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="padding: 6px; border: 1px solid #000; width: 40%;"><strong>Disciplina:</strong> ${dadosProva.disciplina}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Nome Completo do Aluno(a):</strong> _________________________________________________</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Ano/Turma:</strong> _________</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Nº de Chamada:</strong> _________</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Data:</strong> ___/___/______</td>
+            </tr>
+        </table>
+        <div style="background: #f9f9f9; border: 1px solid #ccc; padding: 8px; margin-bottom: 15px; font-size: 12px;">
+            <strong>📌 INSTRUÇÕES:</strong>
+            <ul style="margin: 5px 0 0 0; padding-left: 20px;">
+                <li>Leia atentamente cada questão antes de responder.</li>
+                <li>Responda com letra legível e caneta azul ou preta.</li>
+                <li>Valor total da prova: <strong>${dadosProva.questoes.reduce((acc, q) => acc + parseFloat(q.valor || 0), 0).toFixed(1)} pontos</strong></li>
+            </ul>
+        </div>
+    `;
+}
+
+// 3. Monta o cabeçalho do gabarito do professor (Dissertativa)
+function montarCabecalhoProfessor(dadosProva) {
+    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
+    const dataHoje = new Date().toLocaleDateString('pt-BR');
+    return `
+    <div style="font-family: 'Times New Roman', serif; padding: 20px; color: #000;">
+        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 16px;">${SECRETARIA_PDF}</h2>
+            <h3 style="margin: 5px 0; font-size: 15px;">${NOME_ESCOLA_PDF}</h3>
+            <p style="margin: 8px 0 0 0; font-size: 15px;"><strong>📋 GABARITO OFICIAL - ${dadosProva.nome.toUpperCase()}</strong></p>
+            <p style="margin: 3px 0 0 0; font-size: 12px; color: #555;">Documento de uso exclusivo do professor | Emitido em: ${dataHoje}</p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; background: #f0f0f0;">
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Disciplina:</strong> ${dadosProva.disciplina}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Bimestre:</strong> ${dadosProva.bimestre}º</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Valor Total:</strong> ${dadosProva.questoes.reduce((acc, q) => acc + parseFloat(q.valor || 0), 0).toFixed(1)} pontos</td>
+            </tr>
+        </table>
+    `;
+}
+
+// 4. Monta as questões dissertativas (VERSÃO FINAL: SEM NÚMERO DUPLICADO + RETÂNGULO MAIOR)
+function montarQuestoes(dadosProva, modo) {
+    let html = '';
+    
+    // 🕵️ DETETIVE: Mostra no console se as imagens estão sendo passadas
+    console.log("🔍 DEBUG - Questões recebidas para o PDF:", dadosProva.questoes);
+    dadosProva.questoes.forEach((q, i) => {
+        console.log(`📸 Questão ${q.numero}: imagemUrl =`, q.imagemUrl ? q.imagemUrl.substring(0, 50) + '...' : 'SEM IMAGEM');
+    });
+    
+    
+    dadosProva.questoes.forEach((q, index) => {
+        // Linha separadora entre questões (exceto na primeira)
+        if (index > 0) {
+            html += `<div style="border-bottom: 1px solid #999; margin: 10px 0;"></div>`;
+        }
+        
+        // Verifica se o enunciado já começa com número
+        const enunciadoLimpo = q.enunciado.replace(/\n/g, '<br>');
+        const jaTemNumero = /^\d+[\).\-\s]/.test(q.enunciado.trim());
+        const textoQuestao = jaTemNumero ? enunciadoLimpo : `${q.numero}) ${enunciadoLimpo}`;
+        
+        html += `
+        <div class="questao-print-item" style="margin-bottom: 10px; page-break-inside: avoid;">
+            <div style="font-weight: bold; margin-bottom: 8px; font-size: 13px; line-height: 1.4;">
+                ${textoQuestao}
+            </div>
+        `;
+        
+        // 🆕 Adiciona a imagem se existir (com permissão de CORS para o PDF)
+        if (q.imagemUrl) {
+            html += `
+            <div style="text-align: center; margin: 10px 0;">
+                <img src="${q.imagemUrl}" crossorigin="anonymous" style="max-width: 100%; max-height: 300px; border: 1px solid #ddd; border-radius: 4px; display: block; margin: 0 auto;">
+            </div>
+            `;
+        }
+        
+        if (modo === 'professor') {
+            html += `
+            <div style="margin-left: 12px; padding: 8px 10px; background: #e8f5e9; border-left: 3px solid #28a745; font-size: 12px; line-height: 1.3;">
+                <strong style="color: #28a745;">✅ RESPOSTA:</strong> 
+                <span style="color: #1b5e20;">${q.resposta || '<em>(Sem resposta cadastrada)</em>'}</span>
+            </div>
+            `;
+        } else {
+            html += `
+            <div style="margin-left: 12px; border: 1px solid #000; min-height: 120px; padding: 8px; background: #fff; font-size: 11px;">
+                <em style="color: #999;">Resposta:</em>
+            </div>
+            `;
+        }
+        
+        html += `</div>`;
+    });
+    
+    return html;
+}
+
+// 5. Monta o cabeçalho da prova objetiva (Aluno)
+function montarCabecalhoObjetivoAluno(dadosProva) {
+    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
+    return `
+    <div style="font-family: 'Times New Roman', serif; padding: 20px; color: #000;">
+        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 16px; letter-spacing: 1px;">${SECRETARIA_PDF}</h2>
+            <h3 style="margin: 5px 0; font-size: 15px; font-weight: bold;">${NOME_ESCOLA_PDF}</h3>
+            <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>AVALIAÇÃO OBJETIVA ${dadosProva.bimestre}º BIMESTRE - ${dadosProva.nome.toUpperCase()}</strong></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px;">
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000; width: 60%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="padding: 6px; border: 1px solid #000; width: 40%;"><strong>Disciplina:</strong> ${dadosProva.disciplina}</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Nome Completo do Aluno(a):</strong> _________________________________________________</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Ano/Turma:</strong> _________</td>
+            </tr>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Nº de Chamada:</strong> _________</td>
+                <td style="padding: 6px; border: 1px solid #000;"><strong>Data:</strong> ___/___/______</td>
+            </tr>
+        </table>
+        <div style="background: #f9f9f9; border: 1px solid #ccc; padding: 8px; margin-bottom: 15px; font-size: 12px;">
+            <strong>📌 INSTRUÇÕES:</strong>
+            <ul style="margin: 5px 0 0 0; padding-left: 20px;">
+                <li>Cada questão tem apenas <strong>UMA</strong> resposta correta.</li>
+                <li>Marque a alternativa correta no CARTÃO DE RESPOSTAS ou circule a letra.</li>
+                <li>Use caneta azul ou preta.</li>
+                <li>Valor total: <strong>${dadosProva.questoes.reduce((acc, q) => acc + parseFloat(q.valor || 0), 0).toFixed(1)} pontos</strong></li>
+            </ul>
+        </div>
+    `;
+}
+
+// 6. Monta as questões objetivas (VERSÃO ULTRA-ECONÔMICA: APENAS RISCO SEPARADOR)
+function montarQuestoesObjetivas(dadosProva, modo) {
+    const letras = ['A', 'B', 'C', 'D', 'E'];
+    let html = '';
+    
+    dadosProva.questoes.forEach((q, index) => {
+        // Linha separadora entre questões (exceto na primeira)
+        if (index > 0) {
+            html += `<div style="border-bottom: 1px solid #999; margin: 10px 0;"></div>`;
+        }
+        
+        // Questão sem retângulo, apenas texto limpo
+        html += `
+        <div class="questao-print-item" style="margin-bottom: 8px; page-break-inside: avoid;">
+            
+            <!-- Número e Enunciado juntos, minimalista -->
+            <div style="font-weight: bold; margin-bottom: 6px; font-size: 13px; line-height: 1.4;">
+                ${q.numero}) ${q.enunciado.replace(/\n/g, '<br>')}
+            </div>
+            
+            <!-- Alternativas em texto simples, sem retângulos -->
+            <div style="display: flex; flex-direction: column; gap: 2px; margin-left: 12px; font-size: 13px; line-height: 1.3;">
+        `;
+        
+        q.alternativas.forEach((alt, i) => {
+            const letra = letras[i];
+            const ehCorreta = modo === 'professor' && q.respostaCorreta === letra;
+            
+            const estiloTexto = ehCorreta ? 'font-weight: bold; color: #008080;' : 'color: #333;';
+            const icone = ehCorreta ? ' ✅' : '';
+            
+            html += `
+                <div style="${estiloTexto}">
+                    <strong>${letra})</strong> ${alt || '(alternativa não cadastrada)'}${icone}
+                </div>
+            `;
+        });
+        
+        html += `</div></div>`;
+    });
+    
+    return html;
+}
+
+// ========================================================================
+// 📄 SISTEMA DE IMPRESSÃO UNIFICADO E BLINDADO (FINAL)
+// ========================================================================
+
+// 🏫 CONFIGURAÇÃO DA ESCOLA
+const NOME_ESCOLA_PDF = "EMEB PROFESSORA ESTHER VIANNA BOLOGNA";
+const SECRETARIA_PDF = "SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS";
+
+// 1. Função que LIMPA qualquer resquício de impressão anterior
+function limparAmbienteDeImpressao() {
+    ['container-impressao', 'container-impressao-obj', 'style-impressao', 'style-impressao-obj'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+}
+
+// 2. Função Mestra que executa a impressão (BLINDADA CONTRA BLOQUEIO DE IMAGENS)
+function executarImpressaoUnificada(htmlContent, containerId, styleId) {
+    limparAmbienteDeImpressao();
+    
+    const container = document.createElement('div');
+    container.id = containerId;
+    container.innerHTML = htmlContent;
+    
+    const style = document.createElement('style');
+    style.id = styleId;
+    style.textContent = `
+        @media screen {
+            #${containerId} {
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: white; z-index: 99999; overflow-y: auto; padding: 20px;
+                box-sizing: border-box; font-family: 'Times New Roman', serif;
+            }
+            #${containerId}::before {
+                content: '⏳ Preparando impressão...';
+                display: block; text-align: center; padding: 15px; background: #008080;
+                color: white; font-weight: bold; margin-bottom: 20px; border-radius: 8px; font-family: sans-serif;
+            }
+        }
+        @media print {
+            body > *:not(#${containerId}) { display: none !important; }
+            #${containerId} {
+                position: static !important; width: 100% !important; height: auto !important;
+                overflow: visible !important; padding: 0 !important; background: white !important;
+            }
+            #${containerId}::before { display: none !important; }
+            @page { size: A4; margin: 15mm; }
+            .questao-print-item, .questao-card, table, tr, img {
+                page-break-inside: avoid !important; break-inside: avoid !important;
+            }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    `;
+    
+    document.head.appendChild(style);
+    document.body.appendChild(container);
+    
+    // Aguarda um pouco para o navegador renderizar (incluindo as imagens em Base64)
+    setTimeout(() => {
+        window.print();
+        setTimeout(() => limparAmbienteDeImpressao(), 1000);
+    }, 800);
+}
+
+// ========================================================================
+// 📝 FUNÇÕES DA PROVA DISSERTATIVA (ABERTA)
+// ========================================================================
+// 🖼️ Converte uma URL de imagem para Base64 (resolve bloqueio de CORS na impressão)
+async function converterImagemParaBase64(url) {
+    if (!url) return null;
+    if (url.startsWith('data:')) return url; // Já é base64
+    
+    try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(blob);
+        });
+    } catch (e) {
+        console.warn('⚠️ Não foi possível converter imagem:', url);
+        return url; // Retorna a URL original se falhar
+    }
+}
+
+// Função auxiliar: Pega os dados da prova atual (VERSÃO QUE NUNCA ESQUECE A IMAGEM)
+function pegarDadosProvaAtual() {
+    const nomeProva = document.getElementById('nomeProva').value || 'Prova Sem Nome';
+    const bimestre = document.getElementById('bimestre').value;
+    const disciplina = document.getElementById('disciplina').value || 'Matemática';
+    const peso = document.getElementById('peso').value || '1';
+    
+    // 🚨 CORREÇÃO: Usa os dados que JÁ ESTÃO NA MEMÓRIA (array questoes), 
+    // garantindo que a imagemUrl seja preservada!
+    const questoesParaPDF = questoes.map((q, index) => {
+        return {
+            numero: index + 1,
+            enunciado: q.enunciado || '',
+            resposta: q.resposta || '',
+            valor: q.valor || '1',
+            imagemUrl: q.imagemUrl || null // 🆕 GARANTE QUE A IMAGEM VÁ PARA O PDF
+        };
+    });
+    
+    console.log("🔍 DEBUG - Questões recebidas para o PDF:", questoesParaPDF);
+    questoesParaPDF.forEach((q, i) => {
+        console.log(`📸 Questão ${q.numero}: imagemUrl =`, q.imagemUrl ? q.imagemUrl.substring(0, 50) + '...' : 'SEM IMAGEM');
+    });
+    
+    return {
+        nome: nomeProva,
+        bimestre: bimestre,
+        disciplina: disciplina,
+        peso: peso,
+        questoes: questoesParaPDF
+    };
+}
+
+// ========================================================================
+// 🖼️ FUNÇÃO AUXILIAR: CONVERTE IMAGEM PARA BASE64 (RESOLVE CORS)
+// ========================================================================
+async function converterImagemParaBase64(url) {
+    if (!url) return null;
+    if (url.startsWith('data:')) return url; // Já é base64
+    
+    try {
+        const response = await fetch(url, { mode: 'cors' });
+        const blob = await response.blob();
+        return await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(blob);
+        });
+    } catch (e) {
+        console.warn('⚠️ Não foi possível converter imagem, usando URL original:', e);
+        return url; 
+    }
+}
+
+// ========================================================================
+// 📄 FUNÇÕES DE IMPRESSÃO UNIFICADAS (ALUNO E PROFESSOR)
+// ========================================================================
+
+async function gerarPDFProvaAluno() {
+    try {
+        const dados = pegarDadosProvaAtual();
+        if (dados.questoes.length === 0) {
+            toast('❌ Adicione pelo menos uma questão!', 'error');
+            return;
+        }
+        
+        toast('🖼️ Processando imagens para o PDF...', 'info');
+        
+        // Converte todas as imagens para Base64 antes de montar o HTML
+        for (const q of dados.questoes) {
+            if (q.imagemUrl) {
+                q.imagemUrl = await converterImagemParaBase64(q.imagemUrl);
+            }
+        }
+        
+        const html = montarCabecalhoAluno(dados) + montarQuestoes(dados, 'aluno') + '</div>';
+        executarImpressaoUnificada(html, 'container-impressao', 'style-impressao');
+        
+    } catch (erro) {
+        console.error('❌ Erro ao gerar PDF do Aluno:', erro);
+        toast('❌ Erro ao gerar PDF. Verifique o console (F12).', 'error');
+    }
+}
+
+async function gerarPDFProvaProfessor() {
+    try {
+        const dados = pegarDadosProvaAtual();
+        if (dados.questoes.length === 0) {
+            toast('❌ Adicione pelo menos uma questão!', 'error');
+            return;
+        }
+        
+        toast('🖼️ Processando imagens para o PDF...', 'info');
+        
+        // Converte todas as imagens para Base64 antes de montar o HTML
+        for (const q of dados.questoes) {
+            if (q.imagemUrl) {
+                q.imagemUrl = await converterImagemParaBase64(q.imagemUrl);
+            }
+        }
+        
+        const html = montarCabecalhoProfessor(dados) + montarQuestoes(dados, 'professor') + '</div>';
+        executarImpressaoUnificada(html, 'container-impressao', 'style-impressao');
+        
+    } catch (erro) {
+        console.error('❌ Erro ao gerar PDF do Professor:', erro);
+        toast('❌ Erro ao gerar PDF. Verifique o console (F12).', 'error');
+    }
+}
+// ========================================================================
+// ✅ FUNÇÕES DA PROVA OBJETIVA (LEITURA CIRÚRGICA DO HTML)
+// ========================================================================
+
+function pegarDadosProvaObjetivaAtual() {
+    const nomeProva = document.getElementById('nomeProvaObj')?.value || 'Prova Sem Nome';
+    const bimestre = document.getElementById('bimestreObj')?.value || '1';
+    const disciplina = document.getElementById('disciplinaObj')?.value || 'Matemática';
+    const qtdAlternativas = parseInt(document.getElementById('qtdAlternativasObj')?.value) || 4;
+    
+    const container = document.getElementById('questoesObjContainer');
+    if (!container) return { questoes: [] };
+    
+    // Pega APENAS os cards diretos do container (evita duplicação)
+    const questoesDivs = container.querySelectorAll(':scope > .questao-card');
+    const questoes = [];
+    
+    questoesDivs.forEach((div, index) => {
+        // 1. Enunciado (primeiro textarea)
+        const enunciadoEl = div.querySelector('textarea');
+        const enunciado = enunciadoEl ? enunciadoEl.value : '';
+        
+        // 2. Gabarito (radio button checado)
+        const gabaritoEl = div.querySelector('input[type="radio"]:checked');
+        const respostaCorreta = gabaritoEl ? gabaritoEl.value : 'A';
+        
+        // 3. Valor
+        const valorEl = div.querySelector('input[type="number"]');
+        const valor = valorEl ? (valorEl.value || '1') : '1';
+        
+        // 4. Alternativas: Busca EXATA pelo placeholder gerado no renderizarQuestoesObj
+        const alternativas = [];
+        const letras = ['A', 'B', 'C', 'D', 'E'];
+        for (let i = 0; i < qtdAlternativas; i++) {
+            const letra = letras[i];
+            const altEl = div.querySelector(`input[type="text"][placeholder="Alternativa ${letra}"]`);
+            alternativas.push(altEl ? altEl.value : '');
+        }
+        
+        questoes.push({
+            numero: index + 1,
+            enunciado: enunciado,
+            respostaCorreta: respostaCorreta.toUpperCase(),
+            alternativas: alternativas,
+            valor: valor
+        });
+    });
+    
+    console.log("📦 Dados da Prova Objetiva extraídos com sucesso:", questoes);
+    return { nome: nomeProva, bimestre: bimestre, disciplina: disciplina, questoes: questoes };
+}
+
+async function imprimirProvaObjetivaAluno() {
+    const dados = pegarDadosProvaObjetivaAtual();
+    if (dados.questoes.length === 0) return toast('❌ Adicione pelo menos uma questão objetiva!', 'error');
+    
+    // 🆕 Converte todas as imagens para Base64
+    toast('🖼️ Processando imagens...', 'info');
+    for (const q of dados.questoes) {
+        if (q.imagemUrl) {
+            q.imagemUrl = await converterImagemParaBase64(q.imagemUrl);
+        }
+    }
+    
+    const html = montarCabecalhoObjetivoAluno(dados) + montarQuestoesObjetivas(dados, 'aluno') + '</div>';
+    executarImpressaoUnificada(html, 'container-impressao-obj', 'style-impressao-obj');
+}
+
+async function imprimirProvaObjetivaProfessor() {
+    const dados = pegarDadosProvaObjetivaAtual();
+    if (dados.questoes.length === 0) return toast('❌ Adicione pelo menos uma questão objetiva!', 'error');
+    
+    // 🆕 Converte todas as imagens para Base64
+    toast('🖼️ Processando imagens...', 'info');
+    for (const q of dados.questoes) {
+        if (q.imagemUrl) {
+            q.imagemUrl = await converterImagemParaBase64(q.imagemUrl);
+        }
+    }
+    
+    const email = localStorage.getItem('sb_email') || '____________________';
+    const nomeEscola = typeof NOME_ESCOLA_PDF !== 'undefined' ? NOME_ESCOLA_PDF : 'ESCOLA ESTADUAL';
+    
+    let html = `
+    <div style="font-family: 'Times New Roman', serif; padding: 20px; color: #000;">
+        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 16px;">SECRETARIA DE EDUCAÇÃO</h2>
+            <h3 style="margin: 5px 0; font-size: 15px;">${nomeEscola}</h3>
+            <p style="margin: 8px 0 0 0; font-size: 15px;"><strong>📋 GABARITO OFICIAL - ${dados.nome.toUpperCase()}</strong></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px; background: #f0f0f0;">
+            <tr><td style="padding: 6px; border: 1px solid #000;"><strong>Professor(a):</strong> ${email}</td><td style="padding: 6px; border: 1px solid #000;"><strong>Disciplina:</strong> ${dados.disciplina}</td></tr>
+        </table>
+    ` + montarQuestoesObjetivas(dados, 'professor') + '</div>';
+    
+    executarImpressaoUnificada(html, 'container-impressao-obj', 'style-impressao-obj');
+}
+
+// ========================================================================
+// 🖼️ SISTEMA DE UPLOAD DE IMAGENS PARA O SUPABASE STORAGE
+// ========================================================================
+
+async function uploadImagem(file) {
+    if (!file) return null;
+    
+    try {
+        toast('📤 Enviando imagem para o Supabase...', 'info');
+        console.log('📤 Iniciando upload da imagem:', file.name, 'Tamanho:', file.size);
+        
+        // Gera um nome único para o arquivo
+        const timestamp = Date.now();
+        const extensao = file.name.split('.').pop();
+        const nomeArquivo = `questao_${timestamp}.${extensao}`;
+        
+        console.log('📤 Nome do arquivo no Storage:', nomeArquivo);
+        
+        // 🆕 USA O BUCKET EXISTENTE "enunciados"
+        const { data, error } = await supabase.storage
+            .from('enunciados')  // ← Mudou de 'imagens-provas' para 'enunciados'
+            .upload(nomeArquivo, file, {
+                cacheControl: '3600',
+                upsert: false
+            });
+        
+        if (error) {
+            console.error('❌ Erro no upload do Supabase:', error);
+            toast('❌ Erro ao enviar imagem: ' + error.message, 'error');
+            return null;
+        }
+        
+        console.log('✅ Upload concluído, obtendo URL pública...');
+        
+        // Pega a URL pública da imagem
+        const { data: urlData } = supabase.storage
+            .from('enunciados')  // ← Mudou de 'imagens-provas' para 'enunciados'
+            .getPublicUrl(nomeArquivo);
+        
+        const imageUrl = urlData.publicUrl;
+        console.log('✅ Imagem enviada com sucesso! URL:', imageUrl);
+        toast('✅ Imagem enviada ao Supabase!', 'success');
+        
+        return imageUrl;
+        
+    } catch (e) {
+        console.error('❌ Erro crítico no upload:', e);
+        toast('❌ Falha ao enviar imagem: ' + e.message, 'error');
+        return null;
+    }
 }

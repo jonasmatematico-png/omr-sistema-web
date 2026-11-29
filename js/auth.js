@@ -91,23 +91,40 @@ function sair() {
     location.reload(); 
 }
 
-function mostrarPrincipal(email) {
-    alert("✅ SISTEMA INICIALIZADO COM SUCESSO!\n\nLogado como: " + email);
+async function mostrarPrincipal(email) {
+    const emailFinal = (email && email !== 'undefined' && email.trim() !== '') 
+        ? email 
+        : (localStorage.getItem('sb_email') || 'desconhecido');
+    
+    console.log("📧 Email detectado para sessão:", emailFinal);
+
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('mainScreen').classList.remove('hidden');
-    document.getElementById('userEmail').textContent = email;
-    document.getElementById('userAvatar').textContent = email.charAt(0).toUpperCase();
+    document.getElementById('userEmail').textContent = emailFinal;
+    document.getElementById('userAvatar').textContent = emailFinal.charAt(0).toUpperCase();
     
-    var fab = document.querySelector('.fab-ia');
-    if(fab) fab.style.display = 'flex';
-    
-    const EMAIL_ADMIN_MASTER = 'jonasmatematico@yahoo.com.br';
-    var btnGestao = document.querySelector('.menu-item[onclick="navegarPara(\'view-gestao\', this)"]');
-    if (btnGestao) {
-        if (email === EMAIL_ADMIN_MASTER) btnGestao.style.display = 'flex';
-        else btnGestao.style.display = 'none';
+    let modulosAtivos = [];
+
+    try {
+    const response = await fetch(`${API_BASE_URL}/api/perfil?email=${encodeURIComponent(emailFinal)}`);
+    if (response.ok) {
+        const resultado = await response.json();
+        if (resultado.sucesso && resultado.perfil && resultado.perfil.modulos_ativos) {
+            modulosAtivos = resultado.perfil.modulos_ativos;
+        }
+    } else {
+        console.warn("⚠️ Backend retornou erro. Usando fallback: libera IA para todos.");
+        // FALLBACK: Se o backend falhar, assume que o usuário tem acesso à IA
+        modulosAtivos = ['ia_geral']; 
     }
-    
+} catch (e) {
+    console.error("Erro na comunicação com o backend de perfil:", e);
+    // FALLBACK: Se der erro de conexão, libera a IA
+    modulosAtivos = ['ia_geral'];
+}
+
+    aplicarPermissoesNoMenu(modulosAtivos, emailFinal);
+
     navegarPara('view-provas', document.querySelector('.menu-item'));
     novoForm();
     carregarProvas();
@@ -116,29 +133,108 @@ function mostrarPrincipal(email) {
     carregarSelectsPlanilha();
     carregarSelectsCorretor();
     carregarProvasObj();
-    
-    // Carrega os selects do diagnóstico direto do Supabase
     carregarSelectsDiagnosticoDireto(); 
 }
 
-// 🆕 NOVA FUNÇÃO: Carrega Provas e Turmas direto do Supabase para o Diagnóstico
+function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
+    console.log("🔍 DEBUG - Email final:", emailUsuario);
+    console.log("🔍 DEBUG - Módulos recebidos:", modulosRaw);
+
+    // 🚨 REGRA DE OURO ABSOLUTA: Se for o gestor, libera TUDO e nem pergunta pro backend
+    const emailGestorMaster = 'jonasmatematico@yahoo.com.br';
+    if (emailUsuario && emailUsuario.toLowerCase().trim() === emailGestorMaster.toLowerCase().trim()) {
+        console.log("🔓 MODO GESTOR MASTER ATIVADO! Acesso total garantido.");
+        
+        // 🤖 GARANTE QUE O ROBÔ APAREÇA PARA O GESTOR
+        const fabIa = document.querySelector('.fab-ia');
+        if (fabIa) fabIa.style.display = 'flex';
+        
+        return; // Sai da função, não esconde NADA
+    }
+
+    // Normaliza os dados (caso venha como string do Supabase)
+    let modulos = [];
+    if (Array.isArray(modulosRaw)) {
+        modulos = modulosRaw;
+    } else if (typeof modulosRaw === 'string') {
+        modulos = modulosRaw.replace(/[{}]/g, '').split(',').map(s => s.trim().toLowerCase());
+    }
+
+    if (modulos.includes('admin') || modulos.includes('todos')) {
+        console.log("🔓 MODO ADMIN/TODOS ATIVADO!");
+        return;
+    }
+
+    // Aplica o bloqueio para usuários normais
+    const itensMenu = document.querySelectorAll('.menu-item[data-modulo]');
+    itensMenu.forEach(item => {
+        const moduloDoBotao = item.getAttribute('data-modulo').toLowerCase();
+        if (!modulos.includes(moduloDoBotao)) {
+            item.style.display = 'none';
+        }
+    });
+
+    const fabIa = document.querySelector('.fab-ia');
+    if (fabIa && !modulos.includes('ia_geral') && !modulos.includes('ia')) {
+        fabIa.style.display = 'none';
+    }
+}
+
+// 🆕 NOVA FUNÇÃO: Carrega Provas e Turmas de forma SEGURA (COM TIMEOUT DE 15s)
 async function carregarSelectsDiagnosticoDireto() {
-    // 1. Carregar Provas
+    // 1. Carregar Provas (Continua direto do Supabase - é rápido)
     const selProva = document.getElementById('selectAvaliacao');
     if (selProva) {
-        const { data: provas, error } = await supabase.from('avaliacoes').select('id, nome').order('id', { ascending: false });
-        selProva.innerHTML = '<option value="">-- Escolha uma prova --</option>';
-        if (!error && provas) {
-            provas.forEach(av => { selProva.innerHTML += `<option value="${av.id}">${av.nome}</option>`; });
+        try {
+            const { data: provas, error } = await supabase.from('avaliacoes').select('id, nome').order('id', { ascending: false });
+            selProva.innerHTML = '<option value="">-- Escolha uma prova --</option>';
+            if (!error && provas) {
+                provas.forEach(av => { selProva.innerHTML += `<option value="${av.id}">${av.nome}</option>`; });
+            }
+        } catch (e) {
+            console.error("Erro ao carregar provas:", e);
         }
     }
-    // 2. Carregar Turmas
+    
+    // 2. Carregar Turmas PELO BACKEND SEGURO (COM PROTEÇÃO CONTRA TRAVAMENTO)
     const selTurma = document.getElementById('selectTurma');
     if (selTurma) {
-        const { data: turmas, error } = await supabase.from('turmas').select('id, nome').order('nome');
-        selTurma.innerHTML = '<option value="">Todas as turmas</option>';
-        if (!error && turmas) {
-            turmas.forEach(turma => { selTurma.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`; });
+        selTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+        
+        const emailLogado = localStorage.getItem('sb_email') || userEmail;
+        const BACKEND_URL = "https://omr-backend-laboratorio.onrender.com"; 
+        const url = `${BACKEND_URL}/api/turmas?email=${encodeURIComponent(emailLogado)}`;
+        
+        console.log("🔍 Tentando buscar turmas em:", url);
+
+        // Configuração de Timeout (15 segundos)
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000); 
+
+        try {
+            const response = await fetch(url, { signal: controller.signal });
+            clearTimeout(timeoutId); // Se deu certo, cancela o timer
+            
+            if (!response.ok) throw new Error(`Erro HTTP: ${response.status}`);
+            
+            const resultado = await response.json();
+            
+            selTurma.innerHTML = '<option value="">Todas as turmas liberadas</option>';
+            
+            if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
+                resultado.turmas.forEach(turma => { 
+                    selTurma.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`; 
+                });
+                console.log(`✅ Carregadas ${resultado.turmas.length} turmas para ${emailLogado}`);
+            } else {
+                selTurma.innerHTML = '<option value="">⚠️ Nenhuma turma liberada para este perfil</option>';
+                console.log("⚠️ Nenhuma turma encontrada para este professor.");
+            }
+        } catch (e) {
+            clearTimeout(timeoutId);
+            console.error("❌ Erro ao buscar turmas no backend:", e);
+            // Mostra erro na tela em vez de ficar carregando para sempre
+            selTurma.innerHTML = '<option value="">❌ Erro de conexão (Tente recarregar a página)</option>';
         }
     }
 }

@@ -60,28 +60,29 @@ async function buscarQuestoes(tipo, idAvaliacao) {
     return await r.json();
 }
 
-function prepararQuestaoParaSalvar(tipo, idAvaliacao, questao, numero) {
-    var config = (tipo === 'aberta') ? COLUNAS.ABERTAS : COLUNAS.OBJETIVAS;
-    var dados = {
-        id_avaliacao: idAvaliacao,
-        numero: numero,
-        enunciado: questao.enunciado ? questao.enunciado.trim() : '',
-        valor: parseFloat(String(questao.valor).replace(',', '.')) || (tipo === 'aberta' ? 2 : 1),
-        [config.descritor]: questao.descritor || '',
-        [config.habilidade]: questao.habilidade || questao.descritor || ''
+function prepararQuestaoParaSalvar(tipo, idAval, q, numero) {
+    const base = {
+        id_avaliacao: idAval,
+        numero: numero, // 🚨 CORREÇÃO AQUI: era 'numero_questao', agora é 'numero'
+        enunciado: q.enunciado,
+        valor: parseFloat(q.valor) || 1,
+        imagem_url: q.imagemUrl || null, // Vai salvar a URL do Supabase que funcionou no upload
+        descritor: q.descritor || null,
+        habilidade: q.habilidade || null
     };
+    
     if (tipo === 'aberta') {
-        dados.resposta_esperada = questao.resposta ? questao.resposta.trim() : '';
-        dados.imagem_url = questao.imagemUrl || null;
-    } else {
-        dados.alternativa_a = questao.alt_a || '';
-        dados.alternativa_b = questao.alt_b || '';
-        dados.alternativa_c = questao.alt_c || '';
-        dados.alternativa_d = questao.alt_d || '';
-        dados.alternativa_e = questao.alt_e || '';
-        dados.gabarito = questao.gabarito || 'A';
+        base.resposta_esperada = q.resposta || '';
+    } else if (tipo === 'objetiva') {
+        base.alternativa_a = q.alt_a || '';
+        base.alternativa_b = q.alt_b || '';
+        base.alternativa_c = q.alt_c || '';
+        base.alternativa_d = q.alt_d || '';
+        base.alternativa_e = q.alt_e || '';
+        base.gabarito = q.gabarito || 'A';
     }
-    return dados;
+    
+    return base;
 }
 
 async function uploadImagem(file) {
@@ -105,33 +106,35 @@ async function uploadImagem(file) {
 // 🏫 TURMAS PERMITIDAS
 // ========================================================================
 async function carregarTurmasPermitidas(selectId) {
-    const select = document.getElementById(selectId);
-    if (!select) return;
-    select.innerHTML = '<option value="">Carregando turmas...</option>';
+       const select = document.getElementById(selectId);
+    select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    
     try {
-        const rTurmas = await sbFetch('GET', '/rest/v1/turmas?select=id,nome&order=nome.asc');
-        const todasTurmas = await rTurmas.json();
-        let turmasPermitidas = [];
-        if (userEmail === EMAIL_ADMIN_MASTER) {
-            turmasPermitidas = todasTurmas;
-        } else {
-            const rPerfil = await sbFetch('GET', '/rest/v1/perfis?email=eq.' + userEmail + '&select=turmas_id');
-            const perfilData = await rPerfil.json();
-            if (perfilData && perfilData[0] && Array.isArray(perfilData[0].turmas_id)) {
-                const idsPermitidos = perfilData[0].turmas_id;
-                turmasPermitidas = todasTurmas.filter(t => idsPermitidos.includes(t.id));
-            }
+        // 1. Pega o email do usuário logado
+        const emailLogado = (typeof userEmail !== 'undefined' && userEmail) ? userEmail.toLowerCase() : (localStorage.getItem('sb_email') || '').toLowerCase();
+        
+        if (!emailLogado) {
+            select.innerHTML = '<option value="">⚠️ Usuário não identificado</option>';
+            return;
         }
+
+        // 2. USA A VARIÁVEL GLOBAL DO CONFIG.JS (QUE AGORA ESTÁ LIMPA E CORRETA!)
+        const response = await fetch(`${API_BASE_URL}/api/turmas?email=${encodeURIComponent(emailLogado)}`);
+        const resultado = await response.json();
+
+        // 3. Limpa e preenche o select
         select.innerHTML = '<option value="">Selecione a turma...</option>';
-        if (turmasPermitidas.length === 0) {
-            select.innerHTML += '<option value="" disabled>Nenhuma turma vinculada ao seu perfil</option>';
-        } else {
-            turmasPermitidas.forEach(t => {
-                select.innerHTML += '<option value="' + t.id + '">' + t.nome + '</option>';
+
+        if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
+            resultado.turmas.forEach(t => {
+                select.innerHTML += `<option value="${t.id}">${t.nome}</option>`;
             });
+            console.log(`✅ Carregadas ${resultado.turmas.length} turmas para ${emailLogado}`);
+        } else {
+            select.innerHTML += '<option value="" disabled>⚠️ Nenhuma turma vinculada ao seu perfil</option>';
         }
     } catch (e) {
         console.error("Erro ao carregar turmas permitidas:", e);
-        select.innerHTML = '<option value="">Erro ao carregar</option>';
+        select.innerHTML = '<option value="">❌ Erro ao carregar</option>';
     }
 }
