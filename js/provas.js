@@ -374,18 +374,18 @@ async function salvarProvaObjetiva() {
 }
 
 async function carregarProvasObj() {
-    var lista = document.getElementById('provasLista');
+    var lista = document.getElementById('provasObjLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
     
-    const professorId = getUsuarioLogadoId();
+    // 🔐 PEGA O ID DO PROFESSOR LOGADO
+    const professorId = await getUsuarioLogadoId();
+    if (!professorId) { 
+        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
+        return; 
+    }
     
     try {
-        let query = '/rest/v1/avaliacoes?modo_correcao=eq.aberta&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc';
-        
-        // Só filtra se NÃO for o gestor
-        if (professorId) {
-            query += '&professor_id=eq.' + professorId;
-        }
+        // ✅ AQUI ESTÁ A MUDANÇA: filtra por professor_id
         var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.objetiva&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar.</p>'; return; }
         var data = await r.json();
