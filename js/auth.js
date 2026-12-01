@@ -16,7 +16,7 @@ function trocarTab(tab) {
     }
 }
 
-function guardarSessao(j) {
+async function guardarSessao(j) {
     token = j.access_token;
     refreshToken = j.refresh_token;
     userEmail = j.user.email;
@@ -25,6 +25,18 @@ function guardarSessao(j) {
     localStorage.setItem('sb_email', userEmail);
     if (j.user && j.user.id) {
         localStorage.setItem('sb_uid', j.user.id);
+    }
+    
+    // 🔑 A MÁGICA: Registra a sessão no cliente supabase-js
+    // Agora o auth.uid() vai funcionar e o RLS vai te reconhecer!
+    try {
+        await supabase.auth.setSession({
+            access_token: j.access_token,
+            refresh_token: j.refresh_token
+        });
+        console.log('✅ Sessão registrada no cliente Supabase - RLS liberado!');
+    } catch (e) {
+        console.error('⚠️ Erro ao registrar sessão:', e);
     }
 }
 
@@ -253,7 +265,17 @@ async function carregarSelectsDiagnosticoDireto() {
 // Inicialização automática se já estiver logado
 (async function () { 
     if (token && userEmail) { 
-        await refrescarSessao(); 
-        mostrarPrincipal(userEmail); 
+        // 🔑 Registra a sessão salva no cliente Supabase
+        try {
+            await supabase.auth.setSession({
+                access_token: token,
+                refresh_token: refreshToken
+            });
+            console.log('✅ Sessão restaurada no cliente Supabase');
+        } catch (e) {
+            console.warn('⚠️ Token expirado, tentando renovar...');
+            await refrescarSessao();
+        }
+        mostrarPrincipal(userEmail);
     } 
 })();
