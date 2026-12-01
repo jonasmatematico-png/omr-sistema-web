@@ -58,42 +58,175 @@ async function carregarTurmasPlanejamento() {
 // 🎯 CARREGAR APRENDIZAGENS ESSENCIAIS (AEs) NO PLANEJAMENTO
 // ========================================================================
 async function carregarAEsPlanejamento() {
-    const serie = document.getElementById('selAnoPlanejamento').value;
-    const bimestre = document.getElementById('selBimestrePlanejamento').value;
-    const lista = document.getElementById('listaAEsPlanejamento');
-
-    if (!serie || !bimestre) return;
-
-    lista.innerHTML = '<p style="text-align:center; color:#008080;">⏳ Buscando Aprendizagens Essenciais...</p>';
-
+    const container = document.getElementById('listaAEsPlanejamento');
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    
+    if (!container || !selTurma || !selAno || !selBimestre) return;
+    
+    const turmaId = selTurma.value;
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    
+    if (!turmaId || !ano || !bimestre) {
+        container.innerHTML = '<p style="text-align: center; color: #888;">Selecione turma, ano e bimestre para carregar as AEs...</p>';
+        return;
+    }
+    
+    container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando Aprendizagens Essenciais...</p>';
+    
     try {
-        // Busca na tabela aprendizagens_essenciais
-        // ⚠️ ATENÇÃO: Se as colunas no seu banco tiverem nomes diferentes, me avise!
-        const { data, error } = await supabase
+        // Busca as AEs no Supabase filtrando por ano e bimestre
+        const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
-            .select('*')
-            .eq('ano', serie)      // ou 'serie', dependendo de como você criou
-            .eq('bimestre', bimestre);
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-            lista.innerHTML = data.map(ae => `
-                <div style="background: #f9f9f9; padding: 10px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #008080; display: flex; align-items: flex-start; gap: 10px;">
-                    <input type="checkbox" id="ae-${ae.id}" value="${ae.id}" style="margin-top: 4px; transform: scale(1.2);">
-                    <div style="flex: 1;">
-                        <strong style="color: #008080; font-size: 13px;">${ae.codigo || ae.habilidade || 'AE'}</strong>
-                        <p style="margin: 4px 0 0 0; font-size: 14px; color: #333;">${ae.descricao || ae.texto || 'Sem descrição'}</p>
-                    </div>
-                </div>
-            `).join('');
-            console.log(`✅ ${data.length} AEs carregadas para ${serie}º ano - ${bimestre}º bimestre!`);
-        } else {
-            lista.innerHTML = '<p style="text-align:center; color:#888;">Nenhuma AE encontrada para esta série e bimestre.</p>';
+            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, aulas_material, prioridade_saeb')
+            .eq('ano', ano)
+            .eq('bimestre', bimestre)
+            .order('codigo', { ascending: true });
+        
+        if (error) {
+            console.error('❌ Erro ao buscar AEs:', error);
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar AEs: ' + error.message + '</p>';
+            return;
         }
+        
+        if (!aes || aes.length === 0) {
+            container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada para este ano/bimestre.</p>';
+            return;
+        }
+        
+        // Agrupa por unidade temática
+        const agrupadas = {};
+        aes.forEach(ae => {
+            const tema = ae.unidade_tematica || 'Outros';
+            if (!agrupadas[tema]) agrupadas[tema] = [];
+            agrupadas[tema].push(ae);
+        });
+        
+        // Monta o HTML
+        let html = '';
+        let contador = 0;
+        
+        Object.keys(agrupadas).sort().forEach(tema => {
+            html += `<div style="margin-bottom: 16px;">`;
+            html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${tema}</h4>`;
+            
+            agrupadas[tema].forEach(ae => {
+                contador++;
+                const prioridade = ae.prioridade_saeb ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>` : '';
+                
+                html += `
+                <label style="display: block; background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb;">
+                    <div style="display: flex; align-items: flex-start; gap: 10px;">
+                        <input type="checkbox" class="ae-checkbox" value="${ae.id}" data-codigo="${ae.codigo}" style="margin-top: 3px; width: 18px; height: 18px;">
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; font-size: 13px; color: #1f2937;">
+                                <span style="color: #4f46e5; font-family: monospace;">${ae.codigo || ''}</span>
+                                ${prioridade}
+                            </div>
+                            <div style="font-size: 12px; color: #4b5563; margin-top: 2px;">${ae.titulo || ae.escopo_resumido || 'Sem descrição'}</div>
+                            ${ae.habilidade_bncc ? `<div style="font-size: 11px; color: #6b7280; margin-top: 2px;">BNCC: ${ae.habilidade_bncc}</div>` : ''}
+                        </div>
+                    </div>
+                </label>`;
+            });
+            
+            html += `</div>`;
+        });
+        
+        container.innerHTML = html;
+        console.log(`✅ ${contador} AEs carregadas para ${ano}º ano - ${bimestre}º bimestre`);
+        
     } catch (e) {
-        console.error('❌ Erro ao carregar AEs:', e);
-        lista.innerHTML = '<p style="text-align:center; color:red;">Erro ao carregar. Verifique o console (F12).</p>';
+        console.error('❌ Erro crítico:', e);
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Falha de conexão.</p>';
+    }
+}
+
+// ========================================================================
+// 💾 SALVAR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function salvarPlanejamento(status) {
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    const obs = document.getElementById('obsPlanejamento');
+    
+    const turmaId = selTurma.value;
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !ano || !bimestre) {
+        toast('Preencha turma, ano e bimestre!', 'error');
+        return;
+    }
+    
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+    
+    // Pega as AEs marcadas
+    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
+    const aesMarcadas = Array.from(checkboxes).map(cb => ({
+        id: cb.value,
+        codigo: cb.dataset.codigo
+    }));
+    
+    if (aesMarcadas.length === 0 && status === 'finalizado') {
+        toast('Selecione pelo menos uma AE para finalizar!', 'error');
+        return;
+    }
+    
+    try {
+        // Verifica se já existe um planejamento para esta combinação
+        const { data: existente } = await supabase
+            .from('planejamentos')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre)
+            .single();
+        
+        const dadosPlanejamento = {
+            professor_id: professorId,
+            turma_id: turmaId,
+            ano_letivo: ano,
+            bimestre: bimestre,
+            aprendizagens_essenciais: JSON.stringify(aesMarcadas),
+            observacoes: obs.value || '',
+            status: status,
+            updated_at: new Date().toISOString()
+        };
+        
+        let response;
+        if (existente) {
+            // Atualiza o existente
+            response = await supabase
+                .from('planejamentos')
+                .update(dadosPlanejamento)
+                .eq('id', existente.id);
+        } else {
+            // Cria novo
+            response = await supabase
+                .from('planejamentos')
+                .insert([dadosPlanejamento]);
+        }
+        
+        if (response.error) {
+            console.error('❌ Erro ao salvar:', response.error);
+            toast('Erro ao salvar: ' + response.error.message, 'error');
+            return;
+        }
+        
+        toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
+        
+    } catch (e) {
+        console.error('❌ Erro crítico:', e);
+        toast('Falha ao salvar: ' + e.message, 'error');
     }
 }
 
