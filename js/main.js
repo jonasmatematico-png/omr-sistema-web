@@ -55,6 +55,49 @@ async function carregarTurmasPlanejamento() {
 }
 
 // ========================================================================
+// 🎯 CARREGAR APRENDIZAGENS ESSENCIAIS (AEs) NO PLANEJAMENTO
+// ========================================================================
+async function carregarAEsPlanejamento() {
+    const serie = document.getElementById('selAnoPlanejamento').value;
+    const bimestre = document.getElementById('selBimestrePlanejamento').value;
+    const lista = document.getElementById('listaAEsPlanejamento');
+
+    if (!serie || !bimestre) return;
+
+    lista.innerHTML = '<p style="text-align:center; color:#008080;">⏳ Buscando Aprendizagens Essenciais...</p>';
+
+    try {
+        // Busca na tabela aprendizagens_essenciais
+        // ⚠️ ATENÇÃO: Se as colunas no seu banco tiverem nomes diferentes, me avise!
+        const { data, error } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('*')
+            .eq('ano', serie)      // ou 'serie', dependendo de como você criou
+            .eq('bimestre', bimestre);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+            lista.innerHTML = data.map(ae => `
+                <div style="background: #f9f9f9; padding: 10px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #008080; display: flex; align-items: flex-start; gap: 10px;">
+                    <input type="checkbox" id="ae-${ae.id}" value="${ae.id}" style="margin-top: 4px; transform: scale(1.2);">
+                    <div style="flex: 1;">
+                        <strong style="color: #008080; font-size: 13px;">${ae.codigo || ae.habilidade || 'AE'}</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 14px; color: #333;">${ae.descricao || ae.texto || 'Sem descrição'}</p>
+                    </div>
+                </div>
+            `).join('');
+            console.log(`✅ ${data.length} AEs carregadas para ${serie}º ano - ${bimestre}º bimestre!`);
+        } else {
+            lista.innerHTML = '<p style="text-align:center; color:#888;">Nenhuma AE encontrada para esta série e bimestre.</p>';
+        }
+    } catch (e) {
+        console.error('❌ Erro ao carregar AEs:', e);
+        lista.innerHTML = '<p style="text-align:center; color:red;">Erro ao carregar. Verifique o console (F12).</p>';
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
