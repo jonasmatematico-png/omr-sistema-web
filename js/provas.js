@@ -1,4 +1,12 @@
 // ========================================================================
+// 🔐 PEGAR ID DO USUÁRIO LOGADO
+// ========================================================================
+async function getUsuarioLogadoId() {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user ? user.id : null;
+}
+
+// ========================================================================
 // 📝 PROVAS ABERTAS
 // ========================================================================
 function novaQuestao() {
@@ -132,6 +140,10 @@ async function salvarProva() {
         }
     }
     
+    // 🔐 PEGA O ID DO PROFESSOR LOGADO
+    const professorId = await getUsuarioLogadoId();
+    if (!professorId) { toast('Erro: usuário não identificado!', 'error'); return; }
+    
    try {
         // FAZ UPLOAD DAS IMAGENS ANTES DE SALVAR
         for (var k = 0; k < questoes.length; k++) {
@@ -140,8 +152,8 @@ async function salvarProva() {
                 const urlImagem = await uploadImagem(questoes[k].file);
                 
                 if (urlImagem) {
-                    questoes[k].imagemUrl = urlImagem; // Salva a URL do Supabase no objeto da questão
-                    questoes[k].file = null; // Limpa o arquivo da memória
+                    questoes[k].imagemUrl = urlImagem;
+                    questoes[k].file = null;
                 }
             }
         }
@@ -149,15 +161,25 @@ async function salvarProva() {
         var idAval;
         if (editandoId) {
             var ru = await sbFetch('PATCH', '/rest/v1/avaliacoes?id=eq.' + editandoId, {
-                nome: nome, bimestre: bimestre, peso_media: peso, numero_questoes: questoes.length, disciplina: disciplina
+                nome: nome, bimestre: bimestre, peso_media: peso, 
+                numero_questoes: questoes.length, disciplina: disciplina
+                // professor_id NÃO muda na edição
             });
             if (!ru.ok) { toast('Erro ao atualizar: ' + msgErro(await ru.json()), 'error'); return; }
             await sbFetch('DELETE', '/rest/v1/' + COLUNAS.ABERTAS.tabela + '?id_avaliacao=eq.' + editandoId);
             idAval = editandoId;
         } else {
+            // ✅ AQUI ESTÁ A MUDANÇA: adiciona professor_id
             var r1 = await sbFetch('POST', '/rest/v1/avaliacoes', {
-                nome: nome, data_prova: new Date().toISOString().split('T')[0], numero_questoes: questoes.length,
-                bimestre: bimestre, peso_media: peso, disciplina: disciplina, modo_correcao: 'aberta', tipo: 'Prova Aberta'
+                nome: nome, 
+                data_prova: new Date().toISOString().split('T')[0], 
+                numero_questoes: questoes.length,
+                bimestre: bimestre, 
+                peso_media: peso, 
+                disciplina: disciplina, 
+                modo_correcao: 'aberta', 
+                tipo: 'Prova Aberta',
+                professor_id: professorId  // 🔐 NOVO CAMPO!
             }, 'return=representation');
             if (!r1.ok) { toast('Erro ao criar prova: ' + msgErro(await r1.json()), 'error'); return; }
             idAval = (await r1.json())[0].id;
@@ -179,8 +201,17 @@ async function salvarProva() {
 async function carregarProvas() {
     var lista = document.getElementById('provasLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
+    
+    // 🔐 PEGA O ID DO PROFESSOR LOGADO
+    const professorId = await getUsuarioLogadoId();
+    if (!professorId) { 
+        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
+        return; 
+    }
+    
     try {
-        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.aberta&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
+        // ✅ AQUI ESTÁ A MUDANÇA: filtra por professor_id
+        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.aberta&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar provas.</p>'; return; }
         var data = await r.json();
         if (!data || data.length === 0) { lista.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">Nenhuma prova cadastrada ainda.</p>'; return; }
@@ -298,6 +329,8 @@ async function salvarProvaObjetiva() {
         if (!questoesObj[i].enunciado || questoesObj[i].enunciado.trim() === '') {
             toast('Questão ' + (i + 1) + ' sem enunciado!', 'error'); return;
         }
+    const professorId = await getUsuarioLogadoId();
+    if (!professorId) { toast('Erro: usuário não identificado!', 'error'); return; }
     }
     try {
         var idAval;
@@ -310,7 +343,9 @@ async function salvarProvaObjetiva() {
         } else {
             var r1 = await sbFetch('POST', '/rest/v1/avaliacoes', {
                 nome: nome, data_prova: new Date().toISOString().split('T')[0], numero_questoes: questoesObj.length,
-                bimestre: bimestre, peso_media: peso, disciplina: disciplina, modo_correcao: 'objetiva', tipo: 'Prova Objetiva'
+                bimestre: bimestre, peso_media: peso, disciplina: disciplina, 
+                modo_correcao: 'objetiva', tipo: 'Prova Objetiva'
+                , professor_id: professorId
             }, 'return=representation');
             if (!r1.ok) { toast('Erro ao criar prova: ' + msgErro(await r1.json()), 'error'); return; }
             idAval = (await r1.json())[0].id;
@@ -327,8 +362,17 @@ async function salvarProvaObjetiva() {
 async function carregarProvasObj() {
     var lista = document.getElementById('provasObjLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
+    
+    // 🔐 PEGA O ID DO PROFESSOR LOGADO
+    const professorId = await getUsuarioLogadoId();
+    if (!professorId) { 
+        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
+        return; 
+    }
+    
     try {
-        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.objetiva&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
+        // ✅ AQUI ESTÁ A MUDANÇA: filtra por professor_id
+        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.objetiva&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar.</p>'; return; }
         var data = await r.json();
         if (!data || data.length === 0) { lista.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">Nenhuma prova objetiva cadastrada.</p>'; return; }
@@ -343,7 +387,6 @@ async function carregarProvasObj() {
         }).join('');
     } catch (e) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Falha de conexão.</p>'; }
 }
-
 async function editarProvaObj(id) {
     try {
         var r1 = await sbFetch('GET', '/rest/v1/avaliacoes?id=eq.' + id + '&select=*');
