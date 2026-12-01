@@ -186,7 +186,18 @@ async function carregarSelectsDiagnosticoDireto() {
     const selProva = document.getElementById('selectAvaliacao');
     if (selProva) {
         try {
-            const { data: provas, error } = await supabase.from('avaliacoes').select('id, nome').order('id', { ascending: false });
+            // ✅ CERTO - carrega SÓ as provas do professor logado
+            const professorId = getUsuarioLogadoId();
+            if (!professorId) {
+                selProva.innerHTML = '<option value="">Erro: usuário não identificado</option>';
+                return;
+            }
+
+            const { data: provas, error } = await supabase
+                .from('avaliacoes')
+                .select('id, nome')
+                .eq('professor_id', professorId)  // ← FILTRO AQUI!
+                .order('id', { ascending: false });
             selProva.innerHTML = '<option value="">-- Escolha uma prova --</option>';
             if (!error && provas) {
                 provas.forEach(av => { selProva.innerHTML += `<option value="${av.id}">${av.nome}</option>`; });

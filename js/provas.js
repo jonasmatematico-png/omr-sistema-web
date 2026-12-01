@@ -1,9 +1,14 @@
 // ========================================================================
-// 🔐 PEGAR ID DO USUÁRIO LOGADO
+// 🔐 PEGAR ID DO USUÁRIO LOGADO (do localStorage)
 // ========================================================================
-async function getUsuarioLogadoId() {
-    const { data: { user } } = await supabase.auth.getUser();
-    return user ? user.id : null;
+function getUsuarioLogadoId() {
+    const uid = localStorage.getItem('sb_uid');
+    if (!uid) {
+        console.error('❌ ID do usuário não encontrado no localStorage');
+        return null;
+    }
+    console.log('✅ ID do professor logado:', uid);
+    return uid;
 }
 
 // ========================================================================
