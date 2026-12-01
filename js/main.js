@@ -19,6 +19,42 @@ function navegarPara(viewId, btn) {
 } 
 
 // ========================================================================
+// 📅 CARREGAR TURMAS NO PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function carregarTurmasPlanejamento() {
+    const select = document.getElementById('selTurmaPlanejamento');
+    if (!select) return; // Se a tela não estiver aberta, não faz nada
+    
+    select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    
+    const emailLogado = localStorage.getItem('sb_email');
+    if (!emailLogado) {
+        select.innerHTML = '<option value="">Erro: usuário não identificado</option>';
+        return;
+    }
+
+    try {
+        // Usa o mesmo endpoint do backend que já funciona no Diagnóstico
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
+        const resultado = await response.json();
+        
+        select.innerHTML = '<option value="">-- Selecione a turma --</option>';
+        
+        if (resultado.sucesso && resultado.turmas) {
+            resultado.turmas.forEach(turma => {
+                select.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
+            });
+            console.log(`✅ ${resultado.turmas.length} turmas carregadas no Planejamento!`);
+        } else {
+            select.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
+        }
+    } catch (e) {
+        console.error('❌ Erro ao carregar turmas:', e);
+        select.innerHTML = '<option value="">Erro de conexão</option>';
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
