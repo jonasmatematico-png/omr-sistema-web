@@ -185,7 +185,7 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL
+// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (VERSÃO CORRIGIDA - MÚLTIPLAS PÁGINAS)
 // ========================================================================
 async function gerarPDFPlanejamento() {
     const selTurma = document.getElementById('selTurmaPlanejamento');
@@ -240,29 +240,6 @@ async function gerarPDFPlanejamento() {
     const bimestreTexto = ['1º', '2º', '3º', '4º'][bimestre - 1] + ' Bimestre';
     const dataHoje = new Date().toLocaleDateString('pt-BR');
     
-    // Monta o HTML do PDF
-    let html = `
-    <div style="font-family: 'Times New Roman', serif; padding: 30px; color: #000; max-width: 800px; margin: 0 auto;">
-        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 15px; margin-bottom: 20px;">
-            <h2 style="margin: 0; font-size: 14px; letter-spacing: 1px;">SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
-            <h3 style="margin: 5px 0; font-size: 16px; font-weight: bold;">EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
-            <p style="margin: 10px 0 0 0; font-size: 18px; font-weight: bold;">PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
-        </div>
-        
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
-            <tr>
-                <td style="padding: 8px; border: 1px solid #000; width: 50%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
-                <td style="padding: 8px; border: 1px solid #000; width: 50%;"><strong>Turma:</strong> ${nomeTurma}</td>
-            </tr>
-            <tr>
-                <td style="padding: 8px; border: 1px solid #000;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
-                <td style="padding: 8px; border: 1px solid #000;"><strong>Data:</strong> ${dataHoje}</td>
-            </tr>
-        </table>
-        
-        <h3 style="color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 5px;">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS</h3>
-    `;
-    
     // Agrupa por unidade temática
     const agrupadas = {};
     aesDetalhes.forEach(ae => {
@@ -271,20 +248,141 @@ async function gerarPDFPlanejamento() {
         agrupadas[tema].push(ae);
     });
     
+    // Monta o HTML do PDF com estilos para múltiplas páginas
+    let html = `
+    <style>
+        body { 
+            font-family: 'Times New Roman', serif; 
+            color: #000; 
+            margin: 0; 
+            padding: 0;
+        }
+        .pdf-container {
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .pdf-header {
+            text-align: center;
+            border-bottom: 3px double #000;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            page-break-after: avoid;
+        }
+        .pdf-header h2 {
+            margin: 0;
+            font-size: 13px;
+            letter-spacing: 1px;
+        }
+        .pdf-header h3 {
+            margin: 5px 0;
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .pdf-header p {
+            margin: 10px 0 0 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .pdf-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 12px;
+            page-break-inside: avoid;
+        }
+        .pdf-info-table td {
+            padding: 6px;
+            border: 1px solid #000;
+        }
+        .pdf-section-title {
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+            padding-bottom: 5px;
+            margin-top: 20px;
+            page-break-after: avoid;
+        }
+        .pdf-tema-title {
+            margin-top: 15px;
+            color: #008080;
+            font-size: 13px;
+            page-break-after: avoid;
+        }
+        .pdf-ae-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 11px;
+            page-break-inside: auto;
+        }
+        .pdf-ae-table tr {
+            page-break-inside: avoid;
+            page-break-after: auto;
+        }
+        .pdf-ae-table th {
+            border: 1px solid #000;
+            padding: 5px;
+            text-align: left;
+            background: #f0f0f0;
+            font-size: 11px;
+        }
+        .pdf-ae-table td {
+            border: 1px solid #000;
+            padding: 5px;
+            vertical-align: top;
+        }
+        .pdf-obs-box {
+            border: 1px solid #000;
+            padding: 10px;
+            min-height: 60px;
+            font-size: 12px;
+            white-space: pre-wrap;
+            page-break-inside: avoid;
+        }
+        .pdf-signature {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 11px;
+            color: #333;
+            page-break-inside: avoid;
+        }
+    </style>
+    
+    <div class="pdf-container">
+        <div class="pdf-header">
+            <h2>SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
+            <h3>EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
+            <p>PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
+        </div>
+        
+        <table class="pdf-info-table">
+            <tr>
+                <td style="width: 50%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="width: 50%;"><strong>Turma:</strong> ${nomeTurma}</td>
+            </tr>
+            <tr>
+                <td><strong>Bimestre:</strong> ${bimestreTexto}</td>
+                <td><strong>Data:</strong> ${dataHoje}</td>
+            </tr>
+        </table>
+        
+        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS</h3>
+    `;
+    
     Object.keys(agrupadas).sort().forEach(tema => {
-        html += `<h4 style="margin-top: 15px; color: #008080; font-size: 14px;">📚 ${tema}</h4>`;
-        html += `<table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">`;
-        html += `<tr style="background: #f0f0f0;">
-            <th style="border: 1px solid #000; padding: 6px; text-align: left; width: 80px;">Código</th>
-            <th style="border: 1px solid #000; padding: 6px; text-align: left;">Descrição</th>
-            <th style="border: 1px solid #000; padding: 6px; text-align: left; width: 100px;">BNCC</th>
-        </tr>`;
+        html += `<h4 class="pdf-tema-title">📚 ${tema}</h4>`;
+        html += `<table class="pdf-ae-table">
+            <tr>
+                <th style="width: 80px;">Código</th>
+                <th>Descrição</th>
+                <th style="width: 100px;">BNCC</th>
+            </tr>`;
         
         agrupadas[tema].forEach(ae => {
             html += `<tr>
-                <td style="border: 1px solid #000; padding: 6px; font-family: monospace; font-weight: bold;">${ae.codigo || ''}</td>
-                <td style="border: 1px solid #000; padding: 6px; font-size: 12px;">${ae.titulo || ae.escopo_resumido || ''}</td>
-                <td style="border: 1px solid #000; padding: 6px; font-size: 11px;">${ae.habilidade_bncc || '-'}</td>
+                <td style="font-family: monospace; font-weight: bold;">${ae.codigo || ''}</td>
+                <td>${ae.titulo || ae.escopo_resumido || ''}</td>
+                <td>${ae.habilidade_bncc || '-'}</td>
             </tr>`;
         });
         
@@ -293,40 +391,64 @@ async function gerarPDFPlanejamento() {
     
     if (obs.value) {
         html += `
-        <h3 style="color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 5px; margin-top: 20px;">📝 OBSERVAÇÕES DO PROFESSOR</h3>
-        <div style="border: 1px solid #000; padding: 10px; min-height: 80px; font-size: 13px; white-space: pre-wrap;">${obs.value}</div>
+        <h3 class="pdf-section-title">📝 OBSERVAÇÕES DO PROFESSOR</h3>
+        <div class="pdf-obs-box">${obs.value}</div>
         `;
     }
     
     html += `
-        <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #666;">
+        <div class="pdf-signature">
             <p>_______________________________________________</p>
-            <p>${emailProfessor}</p>
+            <p><strong>${emailProfessor}</strong></p>
             <p>Professor(a) Responsável</p>
         </div>
     </div>`;
     
-    // Gera o PDF usando html2pdf.js
+    // Gera o PDF com configuração para múltiplas páginas
     try {
+        toast('📄 Gerando PDF...', 'info');
+        
         const element = document.createElement('div');
         element.innerHTML = html;
+        element.style.width = '210mm'; // Largura A4
+        element.style.background = 'white';
         document.body.appendChild(element);
         
         const opt = {
-            margin: 10,
-            filename: `Planejamento_${bimestreTexto}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
+            margin: [10, 10, 10, 10], // top, left, bottom, right em mm
+            filename: `Planejamento_${bimestreTexto.replace(' ', '_')}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2 },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            html2canvas: { 
+                scale: 2,
+                useCORS: true,
+                letterRendering: true,
+                scrollY: 0,
+                windowWidth: element.scrollWidth
+            },
+            jsPDF: { 
+                unit: 'mm', 
+                format: 'a4', 
+                orientation: 'portrait',
+                compress: true
+            },
+            pagebreak: { 
+                mode: ['avoid-all', 'css', 'legacy'],
+                before: '.pdf-tema-title',
+                after: '.pdf-section-title',
+                avoid: ['tr', 'th', '.pdf-ae-table']
+            }
         };
         
         await html2pdf().set(opt).from(element).save();
         document.body.removeChild(element);
         
-        toast('📄 PDF gerado com sucesso!', 'success');
+        toast('✅ PDF gerado com sucesso!', 'success');
     } catch (e) {
-        console.error('Erro ao gerar PDF:', e);
-        toast('Erro ao gerar PDF', 'error');
+        console.error('❌ Erro ao gerar PDF:', e);
+        toast('Erro ao gerar PDF: ' + e.message, 'error');
+        if (document.body.contains(element)) {
+            document.body.removeChild(element);
+        }
     }
 }
 
