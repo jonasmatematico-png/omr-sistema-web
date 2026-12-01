@@ -145,7 +145,7 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 💾 SALVAR PLANEJAMENTO BIMESTRAL
+// 💾 SALVAR PLANEJAMENTO BIMESTRAL (VERSÃO CORRIGIDA)
 // ========================================================================
 async function salvarPlanejamento(status) {
     const selTurma = document.getElementById('selTurmaPlanejamento');
@@ -153,10 +153,12 @@ async function salvarPlanejamento(status) {
     const selBimestre = document.getElementById('selBimestrePlanejamento');
     const obs = document.getElementById('obsPlanejamento');
     
-    const turmaId = selTurma.value;
+    const turmaId = parseInt(selTurma.value);  // ✅ Converte para número
     const ano = parseInt(selAno.value);
     const bimestre = parseInt(selBimestre.value);
     const professorId = getUsuarioLogadoId();
+    
+    console.log('🔍 DEBUG - Dados do formulário:', { turmaId, ano, bimestre, professorId });
     
     if (!turmaId || !ano || !bimestre) {
         toast('Preencha turma, ano e bimestre!', 'error');
@@ -171,9 +173,11 @@ async function salvarPlanejamento(status) {
     // Pega as AEs marcadas
     const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
     const aesMarcadas = Array.from(checkboxes).map(cb => ({
-        id: cb.value,
+        id: parseInt(cb.value),  // ✅ Converte para número
         codigo: cb.dataset.codigo
     }));
+    
+    console.log('🔍 DEBUG - AEs marcadas:', aesMarcadas.length);
     
     if (aesMarcadas.length === 0 && status === 'finalizado') {
         toast('Selecione pelo menos uma AE para finalizar!', 'error');
@@ -181,15 +185,23 @@ async function salvarPlanejamento(status) {
     }
     
     try {
-        // Verifica se já existe um planejamento para esta combinação
-        const { data: existente } = await supabase
+        // ✅ Busca sem .single() para não dar erro quando não existe
+        const { data: existentes, error: errorBusca } = await supabase
             .from('planejamentos')
             .select('id')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
             .eq('ano_letivo', ano)
-            .eq('bimestre', bimestre)
-            .single();
+            .eq('bimestre', bimestre);
+        
+        if (errorBusca) {
+            console.error('❌ Erro na busca:', errorBusca);
+            toast('Erro ao verificar planejamento existente: ' + errorBusca.message, 'error');
+            return;
+        }
+        
+        const existente = existentes && existentes.length > 0 ? existentes[0] : null;
+        console.log('🔍 DEBUG - Planejamento existente:', existente);
         
         const dadosPlanejamento = {
             professor_id: professorId,
@@ -204,16 +216,18 @@ async function salvarPlanejamento(status) {
         
         let response;
         if (existente) {
-            // Atualiza o existente
+            console.log('✏️ Atualizando planejamento existente ID:', existente.id);
             response = await supabase
                 .from('planejamentos')
                 .update(dadosPlanejamento)
-                .eq('id', existente.id);
+                .eq('id', existente.id)
+                .select();
         } else {
-            // Cria novo
+            console.log('➕ Criando novo planejamento');
             response = await supabase
                 .from('planejamentos')
-                .insert([dadosPlanejamento]);
+                .insert([dadosPlanejamento])
+                .select();
         }
         
         if (response.error) {
@@ -222,6 +236,7 @@ async function salvarPlanejamento(status) {
             return;
         }
         
+        console.log('✅ Salvamento bem-sucedido:', response.data);
         toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
         
     } catch (e) {
