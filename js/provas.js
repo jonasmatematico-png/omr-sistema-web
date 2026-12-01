@@ -375,7 +375,6 @@ async function carregarProvasObj() {
     }
     
     try {
-        // ✅ MUDANÇA: Busca TANTO 'objetiva' QUANTO 'omr'
         var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=in.(objetiva,omr)&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar.</p>'; return; }
         var data = await r.json();
