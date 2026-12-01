@@ -3,10 +3,19 @@
 // ========================================================================
 function getUsuarioLogadoId() {
     const uid = localStorage.getItem('sb_uid');
+    const email = localStorage.getItem('sb_email');
+    
     if (!uid) {
         console.error('❌ ID do usuário não encontrado no localStorage');
         return null;
     }
+    
+    // Se for o gestor, retorna null (para não filtrar)
+    if (email && email.toLowerCase() === 'jonasmatematico@yahoo.com.br') {
+        console.log('👑 Gestor detectado - verá todas as provas');
+        return null;  // ← Retorna null para o gestor
+    }
+    
     console.log('✅ ID do professor logado:', uid);
     return uid;
 }
@@ -207,15 +216,15 @@ async function carregarProvas() {
     var lista = document.getElementById('provasLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
     
-    // 🔐 PEGA O ID DO PROFESSOR LOGADO
-    const professorId = await getUsuarioLogadoId();
-    if (!professorId) { 
-        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
-        return; 
-    }
+    const professorId = getUsuarioLogadoId();
     
     try {
-        // ✅ AQUI ESTÁ A MUDANÇA: filtra por professor_id
+        let query = '/rest/v1/avaliacoes?modo_correcao=eq.aberta&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc';
+        
+        // Só filtra se NÃO for o gestor
+        if (professorId) {
+            query += '&professor_id=eq.' + professorId;
+        }
         var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.aberta&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar provas.</p>'; return; }
         var data = await r.json();
@@ -365,18 +374,18 @@ async function salvarProvaObjetiva() {
 }
 
 async function carregarProvasObj() {
-    var lista = document.getElementById('provasObjLista');
+    var lista = document.getElementById('provasLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
     
-    // 🔐 PEGA O ID DO PROFESSOR LOGADO
-    const professorId = await getUsuarioLogadoId();
-    if (!professorId) { 
-        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
-        return; 
-    }
+    const professorId = getUsuarioLogadoId();
     
     try {
-        // ✅ AQUI ESTÁ A MUDANÇA: filtra por professor_id
+        let query = '/rest/v1/avaliacoes?modo_correcao=eq.aberta&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc';
+        
+        // Só filtra se NÃO for o gestor
+        if (professorId) {
+            query += '&professor_id=eq.' + professorId;
+        }
         var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.objetiva&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar.</p>'; return; }
         var data = await r.json();
