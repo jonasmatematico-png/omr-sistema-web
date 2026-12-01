@@ -55,48 +55,76 @@ async function carregarTurmasPlanejamento() {
 }
 
 // ========================================================================
-// 🎯 CARREGAR APRENDIZAGENS ESSENCIAIS (AEs) NO PLANEJAMENTO
+// 🎯 CARREGAR APRENDIZAGENS ESSENCIAIS (AEs) + PLANEJAMENTO SALVO
 // ========================================================================
 async function carregarAEsPlanejamento() {
     const container = document.getElementById('listaAEsPlanejamento');
     const selTurma = document.getElementById('selTurmaPlanejamento');
     const selAno = document.getElementById('selAnoPlanejamento');
     const selBimestre = document.getElementById('selBimestrePlanejamento');
+    const obsField = document.getElementById('obsPlanejamento');
     
     if (!container || !selTurma || !selAno || !selBimestre) return;
     
-    const turmaId = selTurma.value;
+    const turmaId = parseInt(selTurma.value);
     const ano = parseInt(selAno.value);
     const bimestre = parseInt(selBimestre.value);
+    const professorId = getUsuarioLogadoId();
     
-    if (!turmaId || !ano || !bimestre) {
+    if (!turmaId || !ano || !bimestre || !professorId) {
         container.innerHTML = '<p style="text-align: center; color: #888;">Selecione turma, ano e bimestre para carregar as AEs...</p>';
         return;
     }
     
-    container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando Aprendizagens Essenciais...</p>';
+    container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando...</p>';
     
     try {
-        // Busca as AEs no Supabase filtrando por ano e bimestre
-        const { data: aes, error } = await supabase
+        // 1. Busca o planejamento existente (se houver)
+        const { data: planejamentoExistente, error: errorPlan } = await supabase
+            .from('planejamentos')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre)
+            .maybeSingle();
+        
+        if (errorPlan) {
+            console.error('⚠️ Erro ao buscar planejamento:', errorPlan);
+        }
+        
+        // 2. Busca as AEs do currículo
+        const { data: aes, error: errorAE } = await supabase
             .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, aulas_material, prioridade_saeb')
+            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb')
             .eq('ano', ano)
             .eq('bimestre', bimestre)
             .order('codigo', { ascending: true });
         
-        if (error) {
-            console.error('❌ Erro ao buscar AEs:', error);
-            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar AEs: ' + error.message + '</p>';
-            return;
-        }
+        if (errorAE) throw errorAE;
         
         if (!aes || aes.length === 0) {
             container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada para este ano/bimestre.</p>';
             return;
         }
         
-        // Agrupa por unidade temática
+        // 3. Pega as AEs já marcadas no planejamento existente
+        let aesMarcadasIds = [];
+        if (planejamentoExistente && planejamentoExistente.aprendizagens_essenciais) {
+            try {
+                const aesObj = JSON.parse(planejamentoExistente.aprendizagens_essenciais);
+                aesMarcadasIds = aesObj.map(a => parseInt(a.id));
+            } catch (e) {
+                console.error('Erro ao parsear AEs salvas:', e);
+            }
+        }
+        
+        // 4. Preenche o campo de observações se existir
+        if (obsField && planejamentoExistente) {
+            obsField.value = planejamentoExistente.observacoes || '';
+        }
+        
+        // 5. Monta o HTML das AEs (agrupadas por unidade temática)
         const agrupadas = {};
         aes.forEach(ae => {
             const tema = ae.unidade_tematica || 'Outros';
@@ -104,9 +132,18 @@ async function carregarAEsPlanejamento() {
             agrupadas[tema].push(ae);
         });
         
-        // Monta o HTML
         let html = '';
         let contador = 0;
+        
+        // Banner de status
+        if (planejamentoExistente) {
+            const statusCor = planejamentoExistente.status === 'finalizado' ? '#10b981' : '#f59e0b';
+            const statusTexto = planejamentoExistente.status === 'finalizado' ? '✅ FINALIZADO' : '📝 RASCUNHO';
+            html += `
+            <div style="background: ${statusCor}20; border-left: 4px solid ${statusCor}; padding: 10px; border-radius: 6px; margin-bottom: 16px; font-weight: bold; color: ${statusCor};">
+                ${statusTexto} — Planejamento já existe para esta combinação
+            </div>`;
+        }
         
         Object.keys(agrupadas).sort().forEach(tema => {
             html += `<div style="margin-bottom: 16px;">`;
@@ -114,12 +151,15 @@ async function carregarAEsPlanejamento() {
             
             agrupadas[tema].forEach(ae => {
                 contador++;
-                const prioridade = ae.prioridade_saeb ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>` : '';
+                const marcada = aesMarcadasIds.includes(ae.id) ? 'checked' : '';
+                const prioridade = ae.prioridade_saeb 
+                    ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>` 
+                    : '';
                 
                 html += `
                 <label style="display: block; background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb;">
                     <div style="display: flex; align-items: flex-start; gap: 10px;">
-                        <input type="checkbox" class="ae-checkbox" value="${ae.id}" data-codigo="${ae.codigo}" style="margin-top: 3px; width: 18px; height: 18px;">
+                        <input type="checkbox" class="ae-checkbox" value="${ae.id}" data-codigo="${ae.codigo}" ${marcada} style="margin-top: 3px; width: 18px; height: 18px;">
                         <div style="flex: 1;">
                             <div style="font-weight: 600; font-size: 13px; color: #1f2937;">
                                 <span style="color: #4f46e5; font-family: monospace;">${ae.codigo || ''}</span>
@@ -136,12 +176,171 @@ async function carregarAEsPlanejamento() {
         });
         
         container.innerHTML = html;
-        console.log(`✅ ${contador} AEs carregadas para ${ano}º ano - ${bimestre}º bimestre`);
+        console.log(`✅ ${contador} AEs carregadas (${aesMarcadasIds.length} já marcadas)`);
         
     } catch (e) {
         console.error('❌ Erro crítico:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Falha de conexão.</p>';
     }
+}
+
+// ========================================================================
+// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function gerarPDFPlanejamento() {
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    const obs = document.getElementById('obsPlanejamento');
+    
+    const turmaId = parseInt(selTurma.value);
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    const professorId = getUsuarioLogadoId();
+    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
+    
+    if (!turmaId || !ano || !bimestre) {
+        toast('Selecione turma, ano e bimestre!', 'error');
+        return;
+    }
+    
+    // Pega as AEs marcadas
+    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
+    const aesMarcadas = Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),
+        codigo: cb.dataset.codigo
+    }));
+    
+    if (aesMarcadas.length === 0) {
+        toast('Selecione pelo menos uma AE!', 'error');
+        return;
+    }
+    
+    // Busca os detalhes das AEs marcadas
+    const idsAEs = aesMarcadas.map(a => a.id);
+    const { data: aesDetalhes, error } = await supabase
+        .from('aprendizagens_essenciais')
+        .select('*')
+        .in('id', idsAEs)
+        .order('codigo', { ascending: true });
+    
+    if (error || !aesDetalhes) {
+        toast('Erro ao carregar detalhes das AEs', 'error');
+        return;
+    }
+    
+    // Busca o nome da turma
+    const { data: turmaData } = await supabase
+        .from('turmas')
+        .select('nome, ano, serie')
+        .eq('id', turmaId)
+        .single();
+    
+    const nomeTurma = turmaData ? `${turmaData.serie || turmaData.ano}º ${turmaData.nome}` : `Turma ${turmaId}`;
+    const bimestreTexto = ['1º', '2º', '3º', '4º'][bimestre - 1] + ' Bimestre';
+    const dataHoje = new Date().toLocaleDateString('pt-BR');
+    
+    // Monta o HTML do PDF
+    let html = `
+    <div style="font-family: 'Times New Roman', serif; padding: 30px; color: #000; max-width: 800px; margin: 0 auto;">
+        <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 15px; margin-bottom: 20px;">
+            <h2 style="margin: 0; font-size: 14px; letter-spacing: 1px;">SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
+            <h3 style="margin: 5px 0; font-size: 16px; font-weight: bold;">EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
+            <p style="margin: 10px 0 0 0; font-size: 18px; font-weight: bold;">PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
+            <tr>
+                <td style="padding: 8px; border: 1px solid #000; width: 50%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="padding: 8px; border: 1px solid #000; width: 50%;"><strong>Turma:</strong> ${nomeTurma}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px; border: 1px solid #000;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
+                <td style="padding: 8px; border: 1px solid #000;"><strong>Data:</strong> ${dataHoje}</td>
+            </tr>
+        </table>
+        
+        <h3 style="color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 5px;">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS</h3>
+    `;
+    
+    // Agrupa por unidade temática
+    const agrupadas = {};
+    aesDetalhes.forEach(ae => {
+        const tema = ae.unidade_tematica || 'Outros';
+        if (!agrupadas[tema]) agrupadas[tema] = [];
+        agrupadas[tema].push(ae);
+    });
+    
+    Object.keys(agrupadas).sort().forEach(tema => {
+        html += `<h4 style="margin-top: 15px; color: #008080; font-size: 14px;">📚 ${tema}</h4>`;
+        html += `<table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">`;
+        html += `<tr style="background: #f0f0f0;">
+            <th style="border: 1px solid #000; padding: 6px; text-align: left; width: 80px;">Código</th>
+            <th style="border: 1px solid #000; padding: 6px; text-align: left;">Descrição</th>
+            <th style="border: 1px solid #000; padding: 6px; text-align: left; width: 100px;">BNCC</th>
+        </tr>`;
+        
+        agrupadas[tema].forEach(ae => {
+            html += `<tr>
+                <td style="border: 1px solid #000; padding: 6px; font-family: monospace; font-weight: bold;">${ae.codigo || ''}</td>
+                <td style="border: 1px solid #000; padding: 6px; font-size: 12px;">${ae.titulo || ae.escopo_resumido || ''}</td>
+                <td style="border: 1px solid #000; padding: 6px; font-size: 11px;">${ae.habilidade_bncc || '-'}</td>
+            </tr>`;
+        });
+        
+        html += `</table>`;
+    });
+    
+    if (obs.value) {
+        html += `
+        <h3 style="color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 5px; margin-top: 20px;">📝 OBSERVAÇÕES DO PROFESSOR</h3>
+        <div style="border: 1px solid #000; padding: 10px; min-height: 80px; font-size: 13px; white-space: pre-wrap;">${obs.value}</div>
+        `;
+    }
+    
+    html += `
+        <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #666;">
+            <p>_______________________________________________</p>
+            <p>${emailProfessor}</p>
+            <p>Professor(a) Responsável</p>
+        </div>
+    </div>`;
+    
+    // Gera o PDF usando html2pdf.js
+    try {
+        const element = document.createElement('div');
+        element.innerHTML = html;
+        document.body.appendChild(element);
+        
+        const opt = {
+            margin: 10,
+            filename: `Planejamento_${bimestreTexto}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        
+        await html2pdf().set(opt).from(element).save();
+        document.body.removeChild(element);
+        
+        toast('📄 PDF gerado com sucesso!', 'success');
+    } catch (e) {
+        console.error('Erro ao gerar PDF:', e);
+        toast('Erro ao gerar PDF', 'error');
+    }
+}
+
+// ========================================================================
+// 📄 FINALIZAR PLANEJAMENTO (salva + gera PDF)
+// ========================================================================
+async function finalizarPlanejamento() {
+    // Primeiro salva como finalizado
+    await salvarPlanejamento('finalizado');
+    
+    // Aguarda 1 segundo e gera o PDF
+    setTimeout(() => {
+        gerarPDFPlanejamento();
+    }, 1000);
 }
 
 // ========================================================================
@@ -244,6 +443,7 @@ async function salvarPlanejamento(status) {
         toast('Falha ao salvar: ' + e.message, 'error');
     }
 }
+
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
