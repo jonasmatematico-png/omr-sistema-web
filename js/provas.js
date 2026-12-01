@@ -365,17 +365,18 @@ async function salvarProvaObjetiva() {
 }
 
 async function carregarProvasObj() {
-    var lista = document.getElementById('provasLista');
+    var lista = document.getElementById('provasObjLista');
     lista.innerHTML = '<div class="loading">Carregando...</div>';
     
     const professorId = getUsuarioLogadoId();
+    if (!professorId) { 
+        lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro: usuário não identificado.</p>'; 
+        return; 
+    }
     
     try {
-        let query = '/rest/v1/avaliacoes?modo_correcao=eq.aberta&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc';
-        if (professorId) {
-            query += '&professor_id=eq.' + professorId;
-        }
-        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=eq.aberta&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
+        // ✅ MUDANÇA: Busca TANTO 'objetiva' QUANTO 'omr'
+        var r = await sbFetch('GET', '/rest/v1/avaliacoes?modo_correcao=in.(objetiva,omr)&professor_id=eq.' + professorId + '&select=id,nome,bimestre,numero_questoes,data_prova,tipo&order=id.desc');
         if (!r.ok) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Erro ao carregar.</p>'; return; }
         var data = await r.json();
         if (!data || data.length === 0) { lista.innerHTML = '<p style="color:#888;text-align:center;padding:20px;">Nenhuma prova objetiva cadastrada.</p>'; return; }
@@ -390,6 +391,7 @@ async function carregarProvasObj() {
         }).join('');
     } catch (e) { lista.innerHTML = '<p style="color:#dc3545;text-align:center;padding:20px;">Falha de conexão.</p>'; }
 }
+
 async function editarProvaObj(id) {
     try {
         var r1 = await sbFetch('GET', '/rest/v1/avaliacoes?id=eq.' + id + '&select=*');
