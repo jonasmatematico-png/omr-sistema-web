@@ -185,7 +185,7 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (CENTRALIZADO E PAISAGEM)
+// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (MODO PROFISSIONAL - window.print)
 // ========================================================================
 async function gerarPDFPlanejamento() {
     const selTurma = document.getElementById('selTurmaPlanejamento');
@@ -243,138 +243,195 @@ async function gerarPDFPlanejamento() {
         agrupadas[tema].push(ae);
     });
     
-    // HTML com container CENTRALIZADO e largura exata da página A4 paisagem
+    // Monta o HTML completo
     let html = `
-    <style>
-        * { box-sizing: border-box; }
-        body { 
-            font-family: 'Times New Roman', serif; 
-            color: #000; 
-            margin: 0; 
-            padding: 0;
-        }
-        .pdf-page {
-            width: 277mm; /* 297mm - 20mm de margem (10+10) */
-            margin: 0 auto; /* 🎯 CENTRALIZA! */
-            padding: 0;
-            background: white;
-        }
-        .pdf-header {
-            text-align: center;
-            border-bottom: 3px double #000;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-            page-break-after: avoid;
-        }
-        .pdf-header h2 { margin: 0; font-size: 12px; letter-spacing: 1px; }
-        .pdf-header h3 { margin: 4px 0; font-size: 14px; font-weight: bold; }
-        .pdf-header p { margin: 8px 0 0 0; font-size: 15px; font-weight: bold; }
-        .pdf-info-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 15px;
-            font-size: 11px;
-            page-break-inside: avoid;
-        }
-        .pdf-info-table td { padding: 5px 8px; border: 1px solid #000; }
-        .pdf-section-title {
-            color: #4f46e5;
-            border-bottom: 2px solid #4f46e5;
-            padding-bottom: 4px;
-            margin-top: 15px;
-            margin-bottom: 10px;
-            font-size: 14px;
-            page-break-after: avoid;
-        }
-        .pdf-tema-title {
-            margin-top: 12px;
-            margin-bottom: 6px;
-            color: #008080;
-            font-size: 12px;
-            font-weight: bold;
-            page-break-after: avoid;
-        }
-        .pdf-ae-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-            font-size: 10px;
-            page-break-inside: auto;
-        }
-        .pdf-ae-table tr { page-break-inside: avoid; }
-        .pdf-ae-table th {
-            border: 1px solid #000;
-            padding: 4px 6px;
-            text-align: left;
-            background: #f0f0f0;
-            font-size: 10px;
-            font-weight: bold;
-        }
-        .pdf-ae-table td {
-            border: 1px solid #000;
-            padding: 4px 6px;
-            vertical-align: top;
-        }
-        .pdf-col-codigo { width: 70px; font-family: monospace; font-weight: bold; }
-        .pdf-col-bncc { width: 100px; font-size: 9px; }
-        .pdf-col-escopo { font-size: 9px; color: #555; }
-        .pdf-obs-box {
-            border: 1px solid #000;
-            padding: 10px;
-            min-height: 50px;
-            font-size: 11px;
-            white-space: pre-wrap;
-            page-break-inside: avoid;
-        }
-        .pdf-signature {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 10px;
-            color: #333;
-            page-break-inside: avoid;
-        }
-    </style>
-    
-    <div class="pdf-page">
-        <div class="pdf-header">
-            <h2>SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
-            <h3>EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
-            <p>PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Planejamento Bimestral - ${bimestreTexto} ${ano}</title>
+        <style>
+            @page {
+                size: A4 landscape;
+                margin: 15mm;
+            }
+            * { box-sizing: border-box; }
+            body {
+                font-family: 'Times New Roman', serif;
+                color: #000;
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+            .container {
+                max-width: 100%;
+                margin: 0 auto;
+            }
+            .header {
+                text-align: center;
+                border-bottom: 3px double #000;
+                padding-bottom: 12px;
+                margin-bottom: 20px;
+            }
+            .header h2 { margin: 0; font-size: 13px; letter-spacing: 1px; }
+            .header h3 { margin: 6px 0; font-size: 16px; font-weight: bold; }
+            .header p { margin: 10px 0 0 0; font-size: 17px; font-weight: bold; }
+            .info-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 20px;
+                font-size: 12px;
+            }
+            .info-table td {
+                padding: 8px 10px;
+                border: 1px solid #000;
+            }
+            .section-title {
+                color: #4f46e5;
+                border-bottom: 2px solid #4f46e5;
+                padding-bottom: 5px;
+                margin-top: 20px;
+                margin-bottom: 12px;
+                font-size: 15px;
+            }
+            .tema-title {
+                margin-top: 15px;
+                margin-bottom: 8px;
+                color: #008080;
+                font-size: 13px;
+                font-weight: bold;
+                page-break-after: avoid;
+            }
+            .ae-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 12px;
+                font-size: 11px;
+                page-break-inside: auto;
+            }
+            .ae-table tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+            .ae-table th {
+                border: 1px solid #000;
+                padding: 6px 8px;
+                text-align: left;
+                background: #f0f0f0;
+                font-size: 11px;
+                font-weight: bold;
+            }
+            .ae-table td {
+                border: 1px solid #000;
+                padding: 6px 8px;
+                vertical-align: top;
+            }
+            .col-codigo { width: 70px; font-family: monospace; font-weight: bold; }
+            .col-bncc { width: 110px; font-size: 10px; }
+            .col-escopo { font-size: 10px; color: #555; }
+            .obs-box {
+                border: 1px solid #000;
+                padding: 12px;
+                min-height: 60px;
+                font-size: 12px;
+                white-space: pre-wrap;
+                page-break-inside: avoid;
+            }
+            .signature {
+                margin-top: 40px;
+                text-align: center;
+                font-size: 11px;
+                page-break-inside: avoid;
+            }
+            .btn-area {
+                text-align: center;
+                margin: 20px 0;
+                padding: 15px;
+                background: #f0f4ff;
+                border-radius: 8px;
+            }
+            .btn-imprimir {
+                background: #4f46e5;
+                color: white;
+                border: none;
+                padding: 12px 30px;
+                font-size: 14px;
+                font-weight: bold;
+                border-radius: 6px;
+                cursor: pointer;
+                margin: 0 5px;
+            }
+            .btn-imprimir:hover { background: #4338ca; }
+            .btn-fechar {
+                background: #6b7280;
+                color: white;
+                border: none;
+                padding: 12px 30px;
+                font-size: 14px;
+                font-weight: bold;
+                border-radius: 6px;
+                cursor: pointer;
+                margin: 0 5px;
+            }
+            .aviso {
+                color: #4f46e5;
+                font-size: 13px;
+                margin-bottom: 15px;
+            }
+            @media print {
+                .btn-area { display: none !important; }
+                .aviso { display: none !important; }
+                body { margin: 0; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="btn-area">
+            <p class="aviso">📄 <strong>Pré-visualização do PDF</strong> — Clique em "Salvar como PDF" ou "Imprimir" para gerar</p>
+            <button class="btn-imprimir" onclick="window.print()">🖨️ IMPRIMIR / SALVAR PDF</button>
+            <button class="btn-fechar" onclick="window.close()">✕ Fechar</button>
         </div>
         
-        <table class="pdf-info-table">
-            <tr>
-                <td style="width: 33%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
-                <td style="width: 33%;"><strong>Turma:</strong> ${nomeTurma}</td>
-                <td style="width: 34%;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
-            </tr>
-            <tr>
-                <td colspan="3"><strong>Data de emissão:</strong> ${dataHoje}</td>
-            </tr>
-        </table>
-        
-        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS (${aesDetalhes.length} AEs)</h3>
+        <div class="container">
+            <div class="header">
+                <h2>SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
+                <h3>EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
+                <p>PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
+            </div>
+            
+            <table class="info-table">
+                <tr>
+                    <td style="width: 33%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                    <td style="width: 33%;"><strong>Turma:</strong> ${nomeTurma}</td>
+                    <td style="width: 34%;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
+                </tr>
+                <tr>
+                    <td colspan="3"><strong>Data de emissão:</strong> ${dataHoje}</td>
+                </tr>
+            </table>
+            
+            <h3 class="section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS (${aesDetalhes.length} AEs)</h3>
     `;
     
     Object.keys(agrupadas).sort().forEach(tema => {
-        html += `<h4 class="pdf-tema-title">📚 ${tema}</h4>`;
-        html += `<table class="pdf-ae-table">
+        html += `<h4 class="tema-title">📚 ${tema}</h4>`;
+        html += `<table class="ae-table">
             <thead>
                 <tr>
-                    <th class="pdf-col-codigo">Código</th>
+                    <th class="col-codigo">Código</th>
                     <th>Descrição / Título</th>
-                    <th class="pdf-col-bncc">Habilidade BNCC</th>
-                    <th class="pdf-col-escopo">Escopo / Aulas</th>
+                    <th class="col-bncc">Habilidade BNCC</th>
+                    <th class="col-escopo">Escopo / Aulas</th>
                 </tr>
             </thead>
             <tbody>`;
         
         agrupadas[tema].forEach(ae => {
             html += `<tr>
-                <td class="pdf-col-codigo">${ae.codigo || ''}</td>
+                <td class="col-codigo">${ae.codigo || ''}</td>
                 <td>${ae.titulo || 'Sem descrição'}</td>
-                <td class="pdf-col-bncc">${ae.habilidade_bncc || '-'}</td>
-                <td class="pdf-col-escopo">${ae.escopo_resumido || '-'}</td>
+                <td class="col-bncc">${ae.habilidade_bncc || '-'}</td>
+                <td class="col-escopo">${ae.escopo_resumido || '-'}</td>
             </tr>`;
         });
         
@@ -383,68 +440,33 @@ async function gerarPDFPlanejamento() {
     
     if (obs.value) {
         html += `
-        <h3 class="pdf-section-title">📝 OBSERVAÇÕES DO PROFESSOR</h3>
-        <div class="pdf-obs-box">${obs.value}</div>
+        <h3 class="section-title">📝 OBSERVAÇÕES DO PROFESSOR</h3>
+        <div class="obs-box">${obs.value}</div>
         `;
     }
     
     html += `
-        <div class="pdf-signature">
-            <p>_______________________________________________</p>
-            <p><strong>${emailProfessor}</strong></p>
-            <p>Professor(a) Responsável</p>
+            <div class="signature">
+                <p>_______________________________________________</p>
+                <p><strong>${emailProfessor}</strong></p>
+                <p>Professor(a) Responsável</p>
+            </div>
         </div>
-    </div>`;
+    </body>
+    </html>`;
     
-    try {
-        toast('📄 Gerando PDF em modo paisagem...', 'info');
-        
-        const element = document.createElement('div');
-        element.innerHTML = html;
-        element.style.position = 'fixed';
-        element.style.left = '-9999px';
-        element.style.top = '0';
-        element.style.background = 'white';
-        document.body.appendChild(element);
-        
-        // 🎯 CONFIGURAÇÃO MÁGICA PARA CENTRALIZAR:
-        const opt = {
-            margin: 0, // 🎯 Margem ZERO no jsPDF (o CSS já cuida das margens!)
-            filename: `Planejamento_${bimestreTexto.replace(' ', '_')}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { 
-                scale: 2,
-                useCORS: true,
-                letterRendering: true,
-                scrollX: 0,
-                scrollY: 0,
-                windowWidth: 1123, // 🎯 Largura em pixels do A4 paisagem (297mm @ 96dpi)
-                width: 1123
-            },
-            jsPDF: { 
-                unit: 'px',
-                format: [1123, 794], // 🎯 A4 paisagem em pixels (297x210mm @ 96dpi)
-                orientation: 'landscape',
-                hotfixes: ['px_scaling']
-            },
-            pagebreak: { 
-                mode: ['css', 'legacy'],
-                before: '.pdf-tema-title',
-                avoid: ['tr', 'th', '.pdf-header', '.pdf-signature', '.pdf-info-table']
-            }
-        };
-        
-        await html2pdf().set(opt).from(element).save();
-        document.body.removeChild(element);
-        
-        toast('✅ PDF gerado e centralizado!', 'success');
-    } catch (e) {
-        console.error('❌ Erro ao gerar PDF:', e);
-        toast('Erro ao gerar PDF: ' + e.message, 'error');
-        if (document.body.contains(element)) {
-            document.body.removeChild(element);
-        }
+    // Abre uma nova janela com o HTML
+    const novaJanela = window.open('', '_blank', 'width=1200,height=800');
+    if (!novaJanela) {
+        toast('❌ Pop-up bloqueado! Permita pop-ups para gerar o PDF.', 'error');
+        return;
     }
+    
+    novaJanela.document.open();
+    novaJanela.document.write(html);
+    novaJanela.document.close();
+    
+    toast('📄 Pré-visualização aberta! Clique em "IMPRIMIR / SALVAR PDF"', 'success');
 }
 
 // ========================================================================
