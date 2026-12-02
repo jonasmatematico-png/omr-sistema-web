@@ -185,120 +185,6 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 📄 FINALIZAR PLANEJAMENTO (salva + gera PDF)
-// ========================================================================
-async function finalizarPlanejamento() {
-    // Primeiro salva como finalizado
-    await salvarPlanejamento('finalizado');
-    
-    // Aguarda 1 segundo e gera o PDF
-    setTimeout(() => {
-        gerarPDFPlanejamento();
-    }, 1000);
-}
-
-// ========================================================================
-// 💾 SALVAR PLANEJAMENTO BIMESTRAL (VERSÃO CORRIGIDA)
-// ========================================================================
-async function salvarPlanejamento(status) {
-    const selTurma = document.getElementById('selTurmaPlanejamento');
-    const selAno = document.getElementById('selAnoPlanejamento');
-    const selBimestre = document.getElementById('selBimestrePlanejamento');
-    const obs = document.getElementById('obsPlanejamento');
-    
-    const turmaId = parseInt(selTurma.value);  // ✅ Converte para número
-    const ano = parseInt(selAno.value);
-    const bimestre = parseInt(selBimestre.value);
-    const professorId = getUsuarioLogadoId();
-    
-    console.log('🔍 DEBUG - Dados do formulário:', { turmaId, ano, bimestre, professorId });
-    
-    if (!turmaId || !ano || !bimestre) {
-        toast('Preencha turma, ano e bimestre!', 'error');
-        return;
-    }
-    
-    if (!professorId) {
-        toast('Erro: usuário não identificado!', 'error');
-        return;
-    }
-    
-    // Pega as AEs marcadas
-    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
-    const aesMarcadas = Array.from(checkboxes).map(cb => ({
-        id: parseInt(cb.value),  // ✅ Converte para número
-        codigo: cb.dataset.codigo
-    }));
-    
-    console.log('🔍 DEBUG - AEs marcadas:', aesMarcadas.length);
-    
-    if (aesMarcadas.length === 0 && status === 'finalizado') {
-        toast('Selecione pelo menos uma AE para finalizar!', 'error');
-        return;
-    }
-    
-    try {
-        // ✅ Busca sem .single() para não dar erro quando não existe
-        const { data: existentes, error: errorBusca } = await supabase
-            .from('planejamentos')
-            .select('id')
-            .eq('professor_id', professorId)
-            .eq('turma_id', turmaId)
-            .eq('ano_letivo', ano)
-            .eq('bimestre', bimestre);
-        
-        if (errorBusca) {
-            console.error('❌ Erro na busca:', errorBusca);
-            toast('Erro ao verificar planejamento existente: ' + errorBusca.message, 'error');
-            return;
-        }
-        
-        const existente = existentes && existentes.length > 0 ? existentes[0] : null;
-        console.log('🔍 DEBUG - Planejamento existente:', existente);
-        
-        const dadosPlanejamento = {
-            professor_id: professorId,
-            turma_id: turmaId,
-            ano_letivo: ano,
-            bimestre: bimestre,
-            aprendizagens_essenciais: JSON.stringify(aesMarcadas),
-            observacoes: obs.value || '',
-            status: status,
-            updated_at: new Date().toISOString()
-        };
-        
-        let response;
-        if (existente) {
-            console.log('✏️ Atualizando planejamento existente ID:', existente.id);
-            response = await supabase
-                .from('planejamentos')
-                .update(dadosPlanejamento)
-                .eq('id', existente.id)
-                .select();
-        } else {
-            console.log('➕ Criando novo planejamento');
-            response = await supabase
-                .from('planejamentos')
-                .insert([dadosPlanejamento])
-                .select();
-        }
-        
-        if (response.error) {
-            console.error('❌ Erro ao salvar:', response.error);
-            toast('Erro ao salvar: ' + response.error.message, 'error');
-            return;
-        }
-        
-        console.log('✅ Salvamento bem-sucedido:', response.data);
-        toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
-        
-    } catch (e) {
-        console.error('❌ Erro crítico:', e);
-        toast('Falha ao salvar: ' + e.message, 'error');
-    }
-}
-
-// ========================================================================
 // 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (CENTRALIZADO E PAISAGEM)
 // ========================================================================
 async function gerarPDFPlanejamento() {
@@ -560,6 +446,121 @@ async function gerarPDFPlanejamento() {
         }
     }
 }
+
+// ========================================================================
+// 📄 FINALIZAR PLANEJAMENTO (salva + gera PDF)
+// ========================================================================
+async function finalizarPlanejamento() {
+    // Primeiro salva como finalizado
+    await salvarPlanejamento('finalizado');
+    
+    // Aguarda 1 segundo e gera o PDF
+    setTimeout(() => {
+        gerarPDFPlanejamento();
+    }, 1000);
+}
+
+// ========================================================================
+// 💾 SALVAR PLANEJAMENTO BIMESTRAL (VERSÃO CORRIGIDA)
+// ========================================================================
+async function salvarPlanejamento(status) {
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    const obs = document.getElementById('obsPlanejamento');
+    
+    const turmaId = parseInt(selTurma.value);  // ✅ Converte para número
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    const professorId = getUsuarioLogadoId();
+    
+    console.log('🔍 DEBUG - Dados do formulário:', { turmaId, ano, bimestre, professorId });
+    
+    if (!turmaId || !ano || !bimestre) {
+        toast('Preencha turma, ano e bimestre!', 'error');
+        return;
+    }
+    
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+    
+    // Pega as AEs marcadas
+    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
+    const aesMarcadas = Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),  // ✅ Converte para número
+        codigo: cb.dataset.codigo
+    }));
+    
+    console.log('🔍 DEBUG - AEs marcadas:', aesMarcadas.length);
+    
+    if (aesMarcadas.length === 0 && status === 'finalizado') {
+        toast('Selecione pelo menos uma AE para finalizar!', 'error');
+        return;
+    }
+    
+    try {
+        // ✅ Busca sem .single() para não dar erro quando não existe
+        const { data: existentes, error: errorBusca } = await supabase
+            .from('planejamentos')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre);
+        
+        if (errorBusca) {
+            console.error('❌ Erro na busca:', errorBusca);
+            toast('Erro ao verificar planejamento existente: ' + errorBusca.message, 'error');
+            return;
+        }
+        
+        const existente = existentes && existentes.length > 0 ? existentes[0] : null;
+        console.log('🔍 DEBUG - Planejamento existente:', existente);
+        
+        const dadosPlanejamento = {
+            professor_id: professorId,
+            turma_id: turmaId,
+            ano_letivo: ano,
+            bimestre: bimestre,
+            aprendizagens_essenciais: JSON.stringify(aesMarcadas),
+            observacoes: obs.value || '',
+            status: status,
+            updated_at: new Date().toISOString()
+        };
+        
+        let response;
+        if (existente) {
+            console.log('✏️ Atualizando planejamento existente ID:', existente.id);
+            response = await supabase
+                .from('planejamentos')
+                .update(dadosPlanejamento)
+                .eq('id', existente.id)
+                .select();
+        } else {
+            console.log('➕ Criando novo planejamento');
+            response = await supabase
+                .from('planejamentos')
+                .insert([dadosPlanejamento])
+                .select();
+        }
+        
+        if (response.error) {
+            console.error('❌ Erro ao salvar:', response.error);
+            toast('Erro ao salvar: ' + response.error.message, 'error');
+            return;
+        }
+        
+        console.log('✅ Salvamento bem-sucedido:', response.data);
+        toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
+        
+    } catch (e) {
+        console.error('❌ Erro crítico:', e);
+        toast('Falha ao salvar: ' + e.message, 'error');
+    }
+}
+
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
