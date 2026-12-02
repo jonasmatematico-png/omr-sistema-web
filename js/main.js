@@ -185,7 +185,7 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (VERSÃO CORRIGIDA - MÚLTIPLAS PÁGINAS)
+// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (MODO PAISAGEM - A4 HORIZONTAL)
 // ========================================================================
 async function gerarPDFPlanejamento() {
     const selTurma = document.getElementById('selTurmaPlanejamento');
@@ -196,7 +196,6 @@ async function gerarPDFPlanejamento() {
     const turmaId = parseInt(selTurma.value);
     const ano = parseInt(selAno.value);
     const bimestre = parseInt(selBimestre.value);
-    const professorId = getUsuarioLogadoId();
     const emailProfessor = localStorage.getItem('sb_email') || '____________________';
     
     if (!turmaId || !ano || !bimestre) {
@@ -216,7 +215,7 @@ async function gerarPDFPlanejamento() {
         return;
     }
     
-    // Busca os detalhes das AEs marcadas
+    // Busca os detalhes das AEs
     const idsAEs = aesMarcadas.map(a => a.id);
     const { data: aesDetalhes, error } = await supabase
         .from('aprendizagens_essenciais')
@@ -248,7 +247,7 @@ async function gerarPDFPlanejamento() {
         agrupadas[tema].push(ae);
     });
     
-    // Monta o HTML do PDF com estilos para múltiplas páginas
+    // Monta o HTML otimizado para PAISAGEM (A4 horizontal)
     let html = `
     <style>
         body { 
@@ -258,61 +257,65 @@ async function gerarPDFPlanejamento() {
             padding: 0;
         }
         .pdf-container {
-            padding: 20px;
-            max-width: 800px;
+            padding: 15px;
+            width: 277mm; /* 297mm - 20mm de margens */
             margin: 0 auto;
         }
         .pdf-header {
             text-align: center;
             border-bottom: 3px double #000;
-            padding-bottom: 15px;
-            margin-bottom: 20px;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
             page-break-after: avoid;
         }
         .pdf-header h2 {
             margin: 0;
-            font-size: 13px;
+            font-size: 12px;
             letter-spacing: 1px;
         }
         .pdf-header h3 {
-            margin: 5px 0;
-            font-size: 15px;
+            margin: 4px 0;
+            font-size: 14px;
             font-weight: bold;
         }
         .pdf-header p {
-            margin: 10px 0 0 0;
-            font-size: 16px;
+            margin: 8px 0 0 0;
+            font-size: 15px;
             font-weight: bold;
         }
         .pdf-info-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
-            font-size: 12px;
+            margin-bottom: 15px;
+            font-size: 11px;
             page-break-inside: avoid;
         }
         .pdf-info-table td {
-            padding: 6px;
+            padding: 5px 8px;
             border: 1px solid #000;
         }
         .pdf-section-title {
             color: #4f46e5;
             border-bottom: 2px solid #4f46e5;
-            padding-bottom: 5px;
-            margin-top: 20px;
+            padding-bottom: 4px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 14px;
             page-break-after: avoid;
         }
         .pdf-tema-title {
-            margin-top: 15px;
+            margin-top: 12px;
+            margin-bottom: 6px;
             color: #008080;
-            font-size: 13px;
+            font-size: 12px;
+            font-weight: bold;
             page-break-after: avoid;
         }
         .pdf-ae-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
-            font-size: 11px;
+            font-size: 10px;
             page-break-inside: auto;
         }
         .pdf-ae-table tr {
@@ -321,28 +324,32 @@ async function gerarPDFPlanejamento() {
         }
         .pdf-ae-table th {
             border: 1px solid #000;
-            padding: 5px;
+            padding: 4px 6px;
             text-align: left;
             background: #f0f0f0;
-            font-size: 11px;
+            font-size: 10px;
+            font-weight: bold;
         }
         .pdf-ae-table td {
             border: 1px solid #000;
-            padding: 5px;
+            padding: 4px 6px;
             vertical-align: top;
         }
+        .pdf-col-codigo { width: 70px; font-family: monospace; font-weight: bold; }
+        .pdf-col-bncc { width: 100px; font-size: 9px; }
+        .pdf-col-escopo { width: 200px; font-size: 9px; color: #555; }
         .pdf-obs-box {
             border: 1px solid #000;
             padding: 10px;
-            min-height: 60px;
-            font-size: 12px;
+            min-height: 50px;
+            font-size: 11px;
             white-space: pre-wrap;
             page-break-inside: avoid;
         }
         .pdf-signature {
-            margin-top: 40px;
+            margin-top: 30px;
             text-align: center;
-            font-size: 11px;
+            font-size: 10px;
             color: #333;
             page-break-inside: avoid;
         }
@@ -357,36 +364,41 @@ async function gerarPDFPlanejamento() {
         
         <table class="pdf-info-table">
             <tr>
-                <td style="width: 50%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
-                <td style="width: 50%;"><strong>Turma:</strong> ${nomeTurma}</td>
+                <td style="width: 33%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="width: 33%;"><strong>Turma:</strong> ${nomeTurma}</td>
+                <td style="width: 34%;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
             </tr>
             <tr>
-                <td><strong>Bimestre:</strong> ${bimestreTexto}</td>
-                <td><strong>Data:</strong> ${dataHoje}</td>
+                <td colspan="3"><strong>Data de emissão:</strong> ${dataHoje}</td>
             </tr>
         </table>
         
-        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS</h3>
+        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS (${aesDetalhes.length} AEs)</h3>
     `;
     
     Object.keys(agrupadas).sort().forEach(tema => {
         html += `<h4 class="pdf-tema-title">📚 ${tema}</h4>`;
         html += `<table class="pdf-ae-table">
-            <tr>
-                <th style="width: 80px;">Código</th>
-                <th>Descrição</th>
-                <th style="width: 100px;">BNCC</th>
-            </tr>`;
+            <thead>
+                <tr>
+                    <th class="pdf-col-codigo">Código</th>
+                    <th>Descrição / Título</th>
+                    <th class="pdf-col-bncc">Habilidade BNCC</th>
+                    <th class="pdf-col-escopo">Escopo / Aulas</th>
+                </tr>
+            </thead>
+            <tbody>`;
         
         agrupadas[tema].forEach(ae => {
             html += `<tr>
-                <td style="font-family: monospace; font-weight: bold;">${ae.codigo || ''}</td>
-                <td>${ae.titulo || ae.escopo_resumido || ''}</td>
-                <td>${ae.habilidade_bncc || '-'}</td>
+                <td class="pdf-col-codigo">${ae.codigo || ''}</td>
+                <td>${ae.titulo || 'Sem descrição'}</td>
+                <td class="pdf-col-bncc">${ae.habilidade_bncc || '-'}</td>
+                <td class="pdf-col-escopo">${ae.escopo_resumido || '-'}</td>
             </tr>`;
         });
         
-        html += `</table>`;
+        html += `</tbody></table>`;
     });
     
     if (obs.value) {
@@ -404,13 +416,13 @@ async function gerarPDFPlanejamento() {
         </div>
     </div>`;
     
-    // Gera o PDF com configuração para múltiplas páginas
+    // Gera o PDF em MODO PAISAGEM
     try {
-        toast('📄 Gerando PDF...', 'info');
+        toast('📄 Gerando PDF em modo paisagem...', 'info');
         
         const element = document.createElement('div');
         element.innerHTML = html;
-        element.style.width = '210mm'; // Largura A4
+        element.style.width = '277mm'; // Largura útil do A4 paisagem (297 - 20mm margens)
         element.style.background = 'white';
         document.body.appendChild(element);
         
@@ -428,21 +440,21 @@ async function gerarPDFPlanejamento() {
             jsPDF: { 
                 unit: 'mm', 
                 format: 'a4', 
-                orientation: 'portrait',
+                orientation: 'landscape', // 🌄 MODO PAISAGEM!
                 compress: true
             },
             pagebreak: { 
                 mode: ['avoid-all', 'css', 'legacy'],
                 before: '.pdf-tema-title',
                 after: '.pdf-section-title',
-                avoid: ['tr', 'th', '.pdf-ae-table']
+                avoid: ['tr', 'th', '.pdf-ae-table', '.pdf-header', '.pdf-signature']
             }
         };
         
         await html2pdf().set(opt).from(element).save();
         document.body.removeChild(element);
         
-        toast('✅ PDF gerado com sucesso!', 'success');
+        toast('✅ PDF gerado em modo paisagem!', 'success');
     } catch (e) {
         console.error('❌ Erro ao gerar PDF:', e);
         toast('Erro ao gerar PDF: ' + e.message, 'error');
