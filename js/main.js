@@ -185,286 +185,6 @@ async function carregarAEsPlanejamento() {
 }
 
 // ========================================================================
-// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (MODO PAISAGEM - A4 HORIZONTAL)
-// ========================================================================
-async function gerarPDFPlanejamento() {
-    const selTurma = document.getElementById('selTurmaPlanejamento');
-    const selAno = document.getElementById('selAnoPlanejamento');
-    const selBimestre = document.getElementById('selBimestrePlanejamento');
-    const obs = document.getElementById('obsPlanejamento');
-    
-    const turmaId = parseInt(selTurma.value);
-    const ano = parseInt(selAno.value);
-    const bimestre = parseInt(selBimestre.value);
-    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
-    
-    if (!turmaId || !ano || !bimestre) {
-        toast('Selecione turma, ano e bimestre!', 'error');
-        return;
-    }
-    
-    // Pega as AEs marcadas
-    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
-    const aesMarcadas = Array.from(checkboxes).map(cb => ({
-        id: parseInt(cb.value),
-        codigo: cb.dataset.codigo
-    }));
-    
-    if (aesMarcadas.length === 0) {
-        toast('Selecione pelo menos uma AE!', 'error');
-        return;
-    }
-    
-    // Busca os detalhes das AEs
-    const idsAEs = aesMarcadas.map(a => a.id);
-    const { data: aesDetalhes, error } = await supabase
-        .from('aprendizagens_essenciais')
-        .select('*')
-        .in('id', idsAEs)
-        .order('codigo', { ascending: true });
-    
-    if (error || !aesDetalhes) {
-        toast('Erro ao carregar detalhes das AEs', 'error');
-        return;
-    }
-    
-    // Busca o nome da turma
-    const { data: turmaData } = await supabase
-        .from('turmas')
-        .select('nome, ano, serie')
-        .eq('id', turmaId)
-        .single();
-    
-    const nomeTurma = turmaData ? `${turmaData.serie || turmaData.ano}º ${turmaData.nome}` : `Turma ${turmaId}`;
-    const bimestreTexto = ['1º', '2º', '3º', '4º'][bimestre - 1] + ' Bimestre';
-    const dataHoje = new Date().toLocaleDateString('pt-BR');
-    
-    // Agrupa por unidade temática
-    const agrupadas = {};
-    aesDetalhes.forEach(ae => {
-        const tema = ae.unidade_tematica || 'Outros';
-        if (!agrupadas[tema]) agrupadas[tema] = [];
-        agrupadas[tema].push(ae);
-    });
-    
-    // Monta o HTML otimizado para PAISAGEM (A4 horizontal)
-    let html = `
-    <style>
-        body { 
-            font-family: 'Times New Roman', serif; 
-            color: #000; 
-            margin: 0; 
-            padding: 0;
-        }
-        .pdf-container {
-            padding: 15px;
-            width: 277mm; /* 297mm - 20mm de margens */
-            margin: 0 auto;
-        }
-        .pdf-header {
-            text-align: center;
-            border-bottom: 3px double #000;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-            page-break-after: avoid;
-        }
-        .pdf-header h2 {
-            margin: 0;
-            font-size: 12px;
-            letter-spacing: 1px;
-        }
-        .pdf-header h3 {
-            margin: 4px 0;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .pdf-header p {
-            margin: 8px 0 0 0;
-            font-size: 15px;
-            font-weight: bold;
-        }
-        .pdf-info-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 15px;
-            font-size: 11px;
-            page-break-inside: avoid;
-        }
-        .pdf-info-table td {
-            padding: 5px 8px;
-            border: 1px solid #000;
-        }
-        .pdf-section-title {
-            color: #4f46e5;
-            border-bottom: 2px solid #4f46e5;
-            padding-bottom: 4px;
-            margin-top: 15px;
-            margin-bottom: 10px;
-            font-size: 14px;
-            page-break-after: avoid;
-        }
-        .pdf-tema-title {
-            margin-top: 12px;
-            margin-bottom: 6px;
-            color: #008080;
-            font-size: 12px;
-            font-weight: bold;
-            page-break-after: avoid;
-        }
-        .pdf-ae-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-            font-size: 10px;
-            page-break-inside: auto;
-        }
-        .pdf-ae-table tr {
-            page-break-inside: avoid;
-            page-break-after: auto;
-        }
-        .pdf-ae-table th {
-            border: 1px solid #000;
-            padding: 4px 6px;
-            text-align: left;
-            background: #f0f0f0;
-            font-size: 10px;
-            font-weight: bold;
-        }
-        .pdf-ae-table td {
-            border: 1px solid #000;
-            padding: 4px 6px;
-            vertical-align: top;
-        }
-        .pdf-col-codigo { width: 70px; font-family: monospace; font-weight: bold; }
-        .pdf-col-bncc { width: 100px; font-size: 9px; }
-        .pdf-col-escopo { width: 200px; font-size: 9px; color: #555; }
-        .pdf-obs-box {
-            border: 1px solid #000;
-            padding: 10px;
-            min-height: 50px;
-            font-size: 11px;
-            white-space: pre-wrap;
-            page-break-inside: avoid;
-        }
-        .pdf-signature {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 10px;
-            color: #333;
-            page-break-inside: avoid;
-        }
-    </style>
-    
-    <div class="pdf-container">
-        <div class="pdf-header">
-            <h2>SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
-            <h3>EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
-            <p>PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
-        </div>
-        
-        <table class="pdf-info-table">
-            <tr>
-                <td style="width: 33%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
-                <td style="width: 33%;"><strong>Turma:</strong> ${nomeTurma}</td>
-                <td style="width: 34%;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
-            </tr>
-            <tr>
-                <td colspan="3"><strong>Data de emissão:</strong> ${dataHoje}</td>
-            </tr>
-        </table>
-        
-        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS (${aesDetalhes.length} AEs)</h3>
-    `;
-    
-    Object.keys(agrupadas).sort().forEach(tema => {
-        html += `<h4 class="pdf-tema-title">📚 ${tema}</h4>`;
-        html += `<table class="pdf-ae-table">
-            <thead>
-                <tr>
-                    <th class="pdf-col-codigo">Código</th>
-                    <th>Descrição / Título</th>
-                    <th class="pdf-col-bncc">Habilidade BNCC</th>
-                    <th class="pdf-col-escopo">Escopo / Aulas</th>
-                </tr>
-            </thead>
-            <tbody>`;
-        
-        agrupadas[tema].forEach(ae => {
-            html += `<tr>
-                <td class="pdf-col-codigo">${ae.codigo || ''}</td>
-                <td>${ae.titulo || 'Sem descrição'}</td>
-                <td class="pdf-col-bncc">${ae.habilidade_bncc || '-'}</td>
-                <td class="pdf-col-escopo">${ae.escopo_resumido || '-'}</td>
-            </tr>`;
-        });
-        
-        html += `</tbody></table>`;
-    });
-    
-    if (obs.value) {
-        html += `
-        <h3 class="pdf-section-title">📝 OBSERVAÇÕES DO PROFESSOR</h3>
-        <div class="pdf-obs-box">${obs.value}</div>
-        `;
-    }
-    
-    html += `
-        <div class="pdf-signature">
-            <p>_______________________________________________</p>
-            <p><strong>${emailProfessor}</strong></p>
-            <p>Professor(a) Responsável</p>
-        </div>
-    </div>`;
-    
-    // Gera o PDF em MODO PAISAGEM
-    try {
-        toast('📄 Gerando PDF em modo paisagem...', 'info');
-        
-        const element = document.createElement('div');
-        element.innerHTML = html;
-        element.style.width = '277mm'; // Largura útil do A4 paisagem (297 - 20mm margens)
-        element.style.background = 'white';
-        document.body.appendChild(element);
-        
-        const opt = {
-            margin: [10, 10, 10, 10], // top, left, bottom, right em mm
-            filename: `Planejamento_${bimestreTexto.replace(' ', '_')}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { 
-                scale: 2,
-                useCORS: true,
-                letterRendering: true,
-                scrollY: 0,
-                windowWidth: element.scrollWidth
-            },
-            jsPDF: { 
-                unit: 'mm', 
-                format: 'a4', 
-                orientation: 'landscape', // 🌄 MODO PAISAGEM!
-                compress: true
-            },
-            pagebreak: { 
-                mode: ['avoid-all', 'css', 'legacy'],
-                before: '.pdf-tema-title',
-                after: '.pdf-section-title',
-                avoid: ['tr', 'th', '.pdf-ae-table', '.pdf-header', '.pdf-signature']
-            }
-        };
-        
-        await html2pdf().set(opt).from(element).save();
-        document.body.removeChild(element);
-        
-        toast('✅ PDF gerado em modo paisagem!', 'success');
-    } catch (e) {
-        console.error('❌ Erro ao gerar PDF:', e);
-        toast('Erro ao gerar PDF: ' + e.message, 'error');
-        if (document.body.contains(element)) {
-            document.body.removeChild(element);
-        }
-    }
-}
-
-// ========================================================================
 // 📄 FINALIZAR PLANEJAMENTO (salva + gera PDF)
 // ========================================================================
 async function finalizarPlanejamento() {
@@ -578,6 +298,268 @@ async function salvarPlanejamento(status) {
     }
 }
 
+// ========================================================================
+// 📄 GERAR PDF DO PLANEJAMENTO BIMESTRAL (CENTRALIZADO E PAISAGEM)
+// ========================================================================
+async function gerarPDFPlanejamento() {
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    const obs = document.getElementById('obsPlanejamento');
+    
+    const turmaId = parseInt(selTurma.value);
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    const emailProfessor = localStorage.getItem('sb_email') || '____________________';
+    
+    if (!turmaId || !ano || !bimestre) {
+        toast('Selecione turma, ano e bimestre!', 'error');
+        return;
+    }
+    
+    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
+    const aesMarcadas = Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),
+        codigo: cb.dataset.codigo
+    }));
+    
+    if (aesMarcadas.length === 0) {
+        toast('Selecione pelo menos uma AE!', 'error');
+        return;
+    }
+    
+    const idsAEs = aesMarcadas.map(a => a.id);
+    const { data: aesDetalhes, error } = await supabase
+        .from('aprendizagens_essenciais')
+        .select('*')
+        .in('id', idsAEs)
+        .order('codigo', { ascending: true });
+    
+    if (error || !aesDetalhes) {
+        toast('Erro ao carregar detalhes das AEs', 'error');
+        return;
+    }
+    
+    const { data: turmaData } = await supabase
+        .from('turmas')
+        .select('nome, ano, serie')
+        .eq('id', turmaId)
+        .single();
+    
+    const nomeTurma = turmaData ? `${turmaData.serie || turmaData.ano}º ${turmaData.nome}` : `Turma ${turmaId}`;
+    const bimestreTexto = ['1º', '2º', '3º', '4º'][bimestre - 1] + ' Bimestre';
+    const dataHoje = new Date().toLocaleDateString('pt-BR');
+    
+    const agrupadas = {};
+    aesDetalhes.forEach(ae => {
+        const tema = ae.unidade_tematica || 'Outros';
+        if (!agrupadas[tema]) agrupadas[tema] = [];
+        agrupadas[tema].push(ae);
+    });
+    
+    // HTML com container CENTRALIZADO e largura exata da página A4 paisagem
+    let html = `
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Times New Roman', serif; 
+            color: #000; 
+            margin: 0; 
+            padding: 0;
+        }
+        .pdf-page {
+            width: 277mm; /* 297mm - 20mm de margem (10+10) */
+            margin: 0 auto; /* 🎯 CENTRALIZA! */
+            padding: 0;
+            background: white;
+        }
+        .pdf-header {
+            text-align: center;
+            border-bottom: 3px double #000;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            page-break-after: avoid;
+        }
+        .pdf-header h2 { margin: 0; font-size: 12px; letter-spacing: 1px; }
+        .pdf-header h3 { margin: 4px 0; font-size: 14px; font-weight: bold; }
+        .pdf-header p { margin: 8px 0 0 0; font-size: 15px; font-weight: bold; }
+        .pdf-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            font-size: 11px;
+            page-break-inside: avoid;
+        }
+        .pdf-info-table td { padding: 5px 8px; border: 1px solid #000; }
+        .pdf-section-title {
+            color: #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+            padding-bottom: 4px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            page-break-after: avoid;
+        }
+        .pdf-tema-title {
+            margin-top: 12px;
+            margin-bottom: 6px;
+            color: #008080;
+            font-size: 12px;
+            font-weight: bold;
+            page-break-after: avoid;
+        }
+        .pdf-ae-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 10px;
+            page-break-inside: auto;
+        }
+        .pdf-ae-table tr { page-break-inside: avoid; }
+        .pdf-ae-table th {
+            border: 1px solid #000;
+            padding: 4px 6px;
+            text-align: left;
+            background: #f0f0f0;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .pdf-ae-table td {
+            border: 1px solid #000;
+            padding: 4px 6px;
+            vertical-align: top;
+        }
+        .pdf-col-codigo { width: 70px; font-family: monospace; font-weight: bold; }
+        .pdf-col-bncc { width: 100px; font-size: 9px; }
+        .pdf-col-escopo { font-size: 9px; color: #555; }
+        .pdf-obs-box {
+            border: 1px solid #000;
+            padding: 10px;
+            min-height: 50px;
+            font-size: 11px;
+            white-space: pre-wrap;
+            page-break-inside: avoid;
+        }
+        .pdf-signature {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 10px;
+            color: #333;
+            page-break-inside: avoid;
+        }
+    </style>
+    
+    <div class="pdf-page">
+        <div class="pdf-header">
+            <h2>SECRETARIA MUNICIPAL DA EDUCAÇÃO DE BATATAIS</h2>
+            <h3>EMEB PROFESSORA ESTHER VIANNA BOLOGNA</h3>
+            <p>PLANEJAMENTO BIMESTRAL - ${bimestreTexto} ${ano}</p>
+        </div>
+        
+        <table class="pdf-info-table">
+            <tr>
+                <td style="width: 33%;"><strong>Professor(a):</strong> ${emailProfessor}</td>
+                <td style="width: 33%;"><strong>Turma:</strong> ${nomeTurma}</td>
+                <td style="width: 34%;"><strong>Bimestre:</strong> ${bimestreTexto}</td>
+            </tr>
+            <tr>
+                <td colspan="3"><strong>Data de emissão:</strong> ${dataHoje}</td>
+            </tr>
+        </table>
+        
+        <h3 class="pdf-section-title">🎯 APRENDIZAGENS ESSENCIAIS SELECIONADAS (${aesDetalhes.length} AEs)</h3>
+    `;
+    
+    Object.keys(agrupadas).sort().forEach(tema => {
+        html += `<h4 class="pdf-tema-title">📚 ${tema}</h4>`;
+        html += `<table class="pdf-ae-table">
+            <thead>
+                <tr>
+                    <th class="pdf-col-codigo">Código</th>
+                    <th>Descrição / Título</th>
+                    <th class="pdf-col-bncc">Habilidade BNCC</th>
+                    <th class="pdf-col-escopo">Escopo / Aulas</th>
+                </tr>
+            </thead>
+            <tbody>`;
+        
+        agrupadas[tema].forEach(ae => {
+            html += `<tr>
+                <td class="pdf-col-codigo">${ae.codigo || ''}</td>
+                <td>${ae.titulo || 'Sem descrição'}</td>
+                <td class="pdf-col-bncc">${ae.habilidade_bncc || '-'}</td>
+                <td class="pdf-col-escopo">${ae.escopo_resumido || '-'}</td>
+            </tr>`;
+        });
+        
+        html += `</tbody></table>`;
+    });
+    
+    if (obs.value) {
+        html += `
+        <h3 class="pdf-section-title">📝 OBSERVAÇÕES DO PROFESSOR</h3>
+        <div class="pdf-obs-box">${obs.value}</div>
+        `;
+    }
+    
+    html += `
+        <div class="pdf-signature">
+            <p>_______________________________________________</p>
+            <p><strong>${emailProfessor}</strong></p>
+            <p>Professor(a) Responsável</p>
+        </div>
+    </div>`;
+    
+    try {
+        toast('📄 Gerando PDF em modo paisagem...', 'info');
+        
+        const element = document.createElement('div');
+        element.innerHTML = html;
+        element.style.position = 'fixed';
+        element.style.left = '-9999px';
+        element.style.top = '0';
+        element.style.background = 'white';
+        document.body.appendChild(element);
+        
+        // 🎯 CONFIGURAÇÃO MÁGICA PARA CENTRALIZAR:
+        const opt = {
+            margin: 0, // 🎯 Margem ZERO no jsPDF (o CSS já cuida das margens!)
+            filename: `Planejamento_${bimestreTexto.replace(' ', '_')}_${ano}_${nomeTurma.replace(/\s+/g, '_')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { 
+                scale: 2,
+                useCORS: true,
+                letterRendering: true,
+                scrollX: 0,
+                scrollY: 0,
+                windowWidth: 1123, // 🎯 Largura em pixels do A4 paisagem (297mm @ 96dpi)
+                width: 1123
+            },
+            jsPDF: { 
+                unit: 'px',
+                format: [1123, 794], // 🎯 A4 paisagem em pixels (297x210mm @ 96dpi)
+                orientation: 'landscape',
+                hotfixes: ['px_scaling']
+            },
+            pagebreak: { 
+                mode: ['css', 'legacy'],
+                before: '.pdf-tema-title',
+                avoid: ['tr', 'th', '.pdf-header', '.pdf-signature', '.pdf-info-table']
+            }
+        };
+        
+        await html2pdf().set(opt).from(element).save();
+        document.body.removeChild(element);
+        
+        toast('✅ PDF gerado e centralizado!', 'success');
+    } catch (e) {
+        console.error('❌ Erro ao gerar PDF:', e);
+        toast('Erro ao gerar PDF: ' + e.message, 'error');
+        if (document.body.contains(element)) {
+            document.body.removeChild(element);
+        }
+    }
+}
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
