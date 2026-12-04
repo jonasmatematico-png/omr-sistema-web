@@ -596,24 +596,30 @@ async function carregarTelaHoje() {
     document.getElementById('regData').value = hoje;
 
     // 2. Carrega as turmas do professor no select
-    const selTurma = document.getElementById('regTurma');
-    selTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    // Quando o professor muda a AE, preenche as habilidades
+document.getElementById('regAE')?.addEventListener('change', async function() {
+    const aeId = this.value;
+    const habilidadesField = document.getElementById('regHabilidades');
     
+    if (!aeId) {
+        habilidadesField.value = '';
+        return;
+    }
+
     try {
-        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(localStorage.getItem('sb_email'))}`);
-        const resultado = await response.json();
-        
-        selTurma.innerHTML = '<option value="">-- Selecione a Turma --</option>';
-        if (resultado.sucesso && resultado.turmas) {
-            resultado.turmas.forEach(turma => {
-                selTurma.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
-            });
-            document.getElementById('statTurmasAtivas').textContent = resultado.turmas.length;
+        const { data: ae } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('habilidade_bncc, titulo')
+            .eq('id', parseInt(aeId))
+            .single();
+
+        if (ae) {
+            habilidadesField.value = ae.habilidade_bncc || 'Não informada';
         }
     } catch (e) {
-        console.error('Erro ao carregar turmas:', e);
-        selTurma.innerHTML = '<option value="">Erro de conexão</option>';
+        console.error('Erro ao buscar habilidades:', e);
     }
+});
 
     // 3. Carrega resumo da semana e últimos registros
     carregarResumoSemana(professorId);
@@ -674,9 +680,21 @@ async function salvarRegistroRapido() {
     const professorId = getUsuarioLogadoId();
     const data = document.getElementById('regData').value;
     const turmaId = parseInt(document.getElementById('regTurma').value);
+    const numeroAula = parseInt(document.getElementById('regNumeroAula').value) || 1;
     const aeId = document.getElementById('regAE').value ? parseInt(document.getElementById('regAE').value) : null;
+    const habilidades = document.getElementById('regHabilidades').value;
+    const conteudo = document.getElementById('regConteudo').value;
+    const objetivos = document.getElementById('regObjetivos').value;
+    const metodologia = document.getElementById('regMetodologia').value;
+    const recursos = document.getElementById('regRecursos').value;
+    const totalAlunos = parseInt(document.getElementById('regTotalAlunos').value) || 0;
+    const presentes = parseInt(document.getElementById('regPresentes').value) || 0;
+    const ausentes = parseInt(document.getElementById('regAusentes').value) || 0;
+    const avaliacao = document.getElementById('regAvaliacao').value;
+    const tarefas = document.getElementById('regTarefas').value;
+    const dificuldades = document.getElementById('regDificuldades').value;
+    const encaminhamentos = document.getElementById('regEncaminhamentos').value;
     const status = document.querySelector('input[name="statusAula"]:checked').value;
-    const obs = document.getElementById('regObs').value;
 
     if (!data || !turmaId) {
         toast('Preencha a data e a turma!', 'error');
@@ -688,19 +706,35 @@ async function salvarRegistroRapido() {
             professor_id: professorId,
             turma_id: turmaId,
             data_aula: data,
+            numero_aula: numeroAula,
             ae_id: aeId,
+            conteudo_trabalhado: conteudo,
+            objetivos: objetivos,
+            recursos_utilizados: metodologia + (recursos ? ' | Recursos: ' + recursos : ''),
+            total_alunos: totalAlunos,
+            alunos_presentes: presentes,
+            alunos_ausentes: ausentes,
+            dificuldades_observadas: dificuldades,
+            encaminhamentos: encaminhamentos,
             status: status,
-            dificuldades_observadas: obs,
             created_at: new Date().toISOString()
         }]);
 
         if (error) throw error;
 
-        toast('✅ Aula registrada com sucesso em 20s!', 'success');
+        toast('✅ Registro de aula salvo com sucesso!', 'success');
         
-        // Limpa o formulário para o próximo registro
+        // Limpa o formulário
         document.getElementById('regAE').value = '';
-        document.getElementById('regObs').value = '';
+        document.getElementById('regHabilidades').value = '';
+        document.getElementById('regConteudo').value = '';
+        document.getElementById('regObjetivos').value = '';
+        document.getElementById('regMetodologia').value = '';
+        document.getElementById('regRecursos').value = '';
+        document.getElementById('regAvaliacao').value = '';
+        document.getElementById('regTarefas').value = '';
+        document.getElementById('regDificuldades').value = '';
+        document.getElementById('regEncaminhamentos').value = '';
         
         // Atualiza a tela
         carregarResumoSemana(professorId);

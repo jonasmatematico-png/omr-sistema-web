@@ -108,20 +108,154 @@
                 </div>
             </div>
 
-        </section><!-- 📅 FLUXO DIÁRIO -->
-<section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
-    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')" aria-expanded="false" aria-controls="omr-grupo-fluxo">
-        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
-        <span class="omr-chevron">▾</span>
-    </button>
-    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
-        <div class="omr-grupo-inner">
-            <button type="button" class="menu-item omr-folha" data-modulo="fluxo_diario" data-view="view-hoje" onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
-                <span class="omr-folha-icone">📅</span> Tela "Hoje"
-            </button>
+        <!-- VIEW: TELA HOJE (FLUXO DIÁRIO - DIÁRIO COMPLETO) -->
+<div id="view-hoje" class="view">
+    <h2>⚡ Fluxo Diário: Registro de Aula</h2>
+    
+    <!-- Cards de Resumo -->
+    <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div class="card" style="text-align: center; border-left: 4px solid #10b981;">
+            <h3 style="margin: 0; font-size: 28px; color: #10b981;" id="statAulasSemana">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Aulas esta semana</p>
+        </div>
+        <div class="card" style="text-align: center; border-left: 4px solid #f59e0b;">
+            <h3 style="margin: 0; font-size: 28px; color: #f59e0b;" id="statPendencias">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Pendências / Retomadas</p>
+        </div>
+        <div class="card" style="text-align: center; border-left: 4px solid #3b82f6;">
+            <h3 style="margin: 0; font-size: 28px; color: #3b82f6;" id="statTurmasAtivas">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Turmas Ativas</p>
         </div>
     </div>
-</section>
+
+    <!-- Formulário Completo do Diário -->
+    <div class="card" style="border: 2px solid #10b981; background: #f0fdf4;">
+        <h3 style="margin-top: 0; color: #065f46;">📝 Registro de Aula (Diário Oficial)</h3>
+        
+        <!-- Dados Básicos -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>📅 Data</label>
+                <input type="date" id="regData" style="width: 100%;" required>
+            </div>
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="regTurma" style="width: 100%;" required>
+                    <option value="">Carregando...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🔢 Nº da Aula</label>
+                <input type="number" id="regNumeroAula" value="1" min="1" style="width: 100%;">
+            </div>
+        </div>
+
+        <!-- AE e Habilidades -->
+        <div class="form-group">
+            <label>🎯 Aprendizagem Essencial (AE) Trabalhada</label>
+            <select id="regAE" style="width: 100%;">
+                <option value="">Selecione a turma primeiro...</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>📚 Habilidades BNCC (preenchido automaticamente da AE)</label>
+            <input type="text" id="regHabilidades" readonly style="width: 100%; background: #f3f4f6;" placeholder="Será preenchido ao selecionar a AE">
+        </div>
+
+        <!-- Conteúdo e Objetivos -->
+        <div class="form-group">
+            <label>📖 Conteúdo Trabalhado</label>
+            <textarea id="regConteudo" rows="3" placeholder="Ex: Sistema de numeração decimal, valor posicional, composição e decomposição de números naturais." style="width: 100%;"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>🎯 Objetivos de Aprendizagem</label>
+            <textarea id="regObjetivos" rows="2" placeholder="Ex: Compreender o valor posicional dos algarismos no sistema decimal." style="width: 100%;"></textarea>
+        </div>
+
+        <!-- Metodologia e Recursos -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>📋 Metodologia / Estratégias</label>
+                <textarea id="regMetodologia" rows="2" placeholder="Ex: Aula expositiva dialogada, resolução de problemas em dupla." style="width: 100%;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🛠️ Recursos Utilizados</label>
+                <textarea id="regRecursos" rows="2" placeholder="Ex: Livro didático, material dourado, projetor." style="width: 100%;"></textarea>
+            </div>
+        </div>
+
+        <!-- Frequência -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>👥 Total de Alunos</label>
+                <input type="number" id="regTotalAlunos" value="0" min="0" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>✅ Alunos Presentes</label>
+                <input type="number" id="regPresentes" value="0" min="0" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>❌ Alunos Ausentes</label>
+                <input type="number" id="regAusentes" value="0" min="0" style="width: 100%;">
+            </div>
+        </div>
+
+        <!-- Avaliação e Tarefas -->
+        <div class="form-group">
+            <label>📝 Avaliação / Verificação de Aprendizagem</label>
+            <textarea id="regAvaliacao" rows="2" placeholder="Ex: Exercícios no caderno, participação oral, atividade em dupla." style="width: 100%;"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>🏠 Tarefas para Casa</label>
+            <textarea id="regTarefas" rows="2" placeholder="Ex: Páginas 45-47 do livro didático." style="width: 100%;"></textarea>
+        </div>
+
+        <!-- Dificuldades e Encaminhamentos -->
+        <div class="form-group">
+            <label>⚠️ Dificuldades Observadas</label>
+            <textarea id="regDificuldades" rows="2" placeholder="Ex: 5 alunos tiveram dificuldade com valor posicional. Precisam de reforço." style="width: 100%;"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>🔄 Encaminhamentos / Retomadas Necessárias</label>
+            <textarea id="regEncaminhamentos" rows="2" placeholder="Ex: Retomar valor posicional na próxima aula com material concreto." style="width: 100%;"></textarea>
+        </div>
+
+        <!-- Status -->
+        <div class="form-group">
+            <label>✅ Status da Aula</label>
+            <div style="display: flex; gap: 15px; margin-top: 5px;">
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="registrado" checked> Registrada
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="planejado"> Planejada (ainda não ocorreu)
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="remarcado"> Remarcada / Adaptada
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="cancelado"> Cancelada
+                </label>
+            </div>
+        </div>
+
+        <button class="btn btn-success" style="width: 100%; padding: 14px; font-size: 16px; font-weight: bold;" onclick="salvarRegistroRapido()">
+            💾 SALVAR REGISTRO DE AULA
+        </button>
+    </div>
+
+    <!-- Últimos Registros -->
+    <div class="card" style="margin-top: 20px;">
+        <h3 style="margin-top: 0;">🕒 Últimos Registros</h3>
+        <div id="listaUltimosRegistros" style="max-height: 400px; overflow-y: auto;">
+            <p style="text-align: center; color: #888;">Carregando...</p>
+        </div>
+    </div>
+</div>
 
         <!-- 📅 PLANEJAMENTO BIMESTRAL -->
 <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
