@@ -107,7 +107,21 @@
                     </button>
                 </div>
             </div>
-        </section>
+
+        </section><!-- 📅 FLUXO DIÁRIO -->
+<section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
+    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')" aria-expanded="false" aria-controls="omr-grupo-fluxo">
+        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
+        <span class="omr-chevron">▾</span>
+    </button>
+    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
+        <div class="omr-grupo-inner">
+            <button type="button" class="menu-item omr-folha" data-modulo="fluxo_diario" data-view="view-hoje" onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
+                <span class="omr-folha-icone">📅</span> Tela "Hoje"
+            </button>
+        </div>
+    </div>
+</section>
 
         <!-- 📅 PLANEJAMENTO BIMESTRAL -->
 <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
@@ -1170,6 +1184,80 @@
             <div style="margin-top:20px; text-align:right;">
                 <button class="btn btn-success" onclick="copiarPlanoParaArea()">📋 Copiar Tudo para Impressão</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW: TELA HOJE (FLUXO DIÁRIO) -->
+<div id="view-hoje" class="view">
+    <h2>⚡ Fluxo Diário: Registro Rápido</h2>
+    
+    <!-- Cards de Resumo -->
+    <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+        <div class="card" style="text-align: center; border-left: 4px solid #10b981;">
+            <h3 style="margin: 0; font-size: 28px; color: #10b981;" id="statAulasSemana">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Aulas esta semana</p>
+        </div>
+        <div class="card" style="text-align: center; border-left: 4px solid #f59e0b;">
+            <h3 style="margin: 0; font-size: 28px; color: #f59e0b;" id="statPendencias">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Pendências / Retomadas</p>
+        </div>
+        <div class="card" style="text-align: center; border-left: 4px solid #3b82f6;">
+            <h3 style="margin: 0; font-size: 28px; color: #3b82f6;" id="statTurmasAtivas">0</h3>
+            <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Turmas Ativas</p>
+        </div>
+    </div>
+
+    <!-- Formulário de Registro Rápido (20 segundos) -->
+    <div class="card" style="border: 2px solid #10b981; background: #f0fdf4;">
+        <h3 style="margin-top: 0; color: #065f46;">📝 Registrar Aula de Hoje (Meta: 20 segundos)</h3>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>📅 Data</label>
+                <input type="date" id="regData" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="regTurma" style="width: 100%;">
+                    <option value="">Carregando...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🎯 AE Trabalhada (do Planejamento)</label>
+                <select id="regAE" style="width: 100%;">
+                    <option value="">Selecione a turma primeiro...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>✅ A aula ocorreu conforme o planejado?</label>
+            <div style="display: flex; gap: 15px; margin-top: 5px;">
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="registrado" checked> Sim, tudo certo!
+                </label>
+                <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="radio" name="statusAula" value="remarcado"> Não, precisei adaptar/remarcar
+                </label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>📌 Observações rápidas / Dificuldades da turma (Opcional)</label>
+            <textarea id="regObs" rows="2" placeholder="Ex: 3 alunos tiveram dificuldade com frações. Precisa de retomada." style="width: 100%;"></textarea>
+        </div>
+
+        <button class="btn btn-success" style="width: 100%; padding: 14px; font-size: 16px; font-weight: bold;" onclick="salvarRegistroRapido()">
+            ⚡ REGISTRAR AGORA (20s)
+        </button>
+    </div>
+
+    <!-- Últimos Registros -->
+    <div class="card" style="margin-top: 20px;">
+        <h3 style="margin-top: 0;">🕒 Últimos Registros</h3>
+        <div id="listaUltimosRegistros" style="max-height: 300px; overflow-y: auto;">
+            <p style="text-align: center; color: #888;">Carregando...</p>
         </div>
     </div>
 </div>

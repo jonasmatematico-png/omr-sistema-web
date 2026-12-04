@@ -583,6 +583,204 @@ async function salvarPlanejamento(status) {
     }
 }
 
+// ========================================================================
+// ⚡ TELA "HOJE" - FLUXO DIÁRIO (REGISTRO EM 20 SEGUNDOS)
+// ========================================================================
+
+async function carregarTelaHoje() {
+    const professorId = getUsuarioLogadoId();
+    if (!professorId) return;
+
+    // 1. Define a data de hoje como padrão
+    const hoje = new Date().toISOString().split('T')[0];
+    document.getElementById('regData').value = hoje;
+
+    // 2. Carrega as turmas do professor no select
+    const selTurma = document.getElementById('regTurma');
+    selTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    
+    try {
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(localStorage.getItem('sb_email'))}`);
+        const resultado = await response.json();
+        
+        selTurma.innerHTML = '<option value="">-- Selecione a Turma --</option>';
+        if (resultado.sucesso && resultado.turmas) {
+            resultado.turmas.forEach(turma => {
+                selTurma.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
+            });
+            document.getElementById('statTurmasAtivas').textContent = resultado.turmas.length;
+        }
+    } catch (e) {
+        console.error('Erro ao carregar turmas:', e);
+        selTurma.innerHTML = '<option value="">Erro de conexão</option>';
+    }
+
+    // 3. Carrega resumo da semana e últimos registros
+    carregarResumoSemana(professorId);
+    carregarUltimosRegistros(professorId);
+}
+
+// Quando o professor muda a turma, carrega as AEs do planejamento atual
+document.getElementById('regTurma')?.addEventListener('change', async function() {
+    const turmaId = this.value;
+    const selAE = document.getElementById('regAE');
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !professorId) {
+        selAE.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+        return;
+    }
+
+    selAE.innerHTML = '<option value="">⏳ Buscando AEs do planejamento...</option>';
+
+    try {
+        // Busca o planejamento FINALIZADO ou RASCUNHO mais recente desta turma
+        const { data: planejamento } = await supabase
+            .from('planejamentos')
+            .select('aprendizagens_essenciais')
+            .eq('professor_id', professorId)
+            .eq('turma_id', parseInt(turmaId))
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+
+        if (planejamento && planejamento.aprendizagens_essenciais) {
+            const aesMarcadas = JSON.parse(planejamento.aprendizagens_essenciais);
+            
+            // Busca os detalhes dessas AEs
+            const ids = aesMarcadas.map(a => a.id);
+            const { data: detalhes } = await supabase
+                .from('aprendizagens_essenciais')
+                .select('id, codigo, titulo')
+                .in('id', ids)
+                .order('codigo', { ascending: true });
+
+            selAE.innerHTML = '<option value="">-- Selecione a AE trabalhada --</option>';
+            if (detalhes) {
+                detalhes.forEach(ae => {
+                    selAE.innerHTML += `<option value="${ae.id}">${ae.codigo} - ${ae.titulo.substring(0, 60)}...</option>`;
+                });
+            }
+        } else {
+            selAE.innerHTML = '<option value="">⚠️ Nenhum planejamento encontrado para esta turma</option>';
+        }
+    } catch (e) {
+        console.error('Erro ao carregar AEs:', e);
+        selAE.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
+});
+
+async function salvarRegistroRapido() {
+    const professorId = getUsuarioLogadoId();
+    const data = document.getElementById('regData').value;
+    const turmaId = parseInt(document.getElementById('regTurma').value);
+    const aeId = document.getElementById('regAE').value ? parseInt(document.getElementById('regAE').value) : null;
+    const status = document.querySelector('input[name="statusAula"]:checked').value;
+    const obs = document.getElementById('regObs').value;
+
+    if (!data || !turmaId) {
+        toast('Preencha a data e a turma!', 'error');
+        return;
+    }
+
+    try {
+        const { error } = await supabase.from('registro_aula').insert([{
+            professor_id: professorId,
+            turma_id: turmaId,
+            data_aula: data,
+            ae_id: aeId,
+            status: status,
+            dificuldades_observadas: obs,
+            created_at: new Date().toISOString()
+        }]);
+
+        if (error) throw error;
+
+        toast('✅ Aula registrada com sucesso em 20s!', 'success');
+        
+        // Limpa o formulário para o próximo registro
+        document.getElementById('regAE').value = '';
+        document.getElementById('regObs').value = '';
+        
+        // Atualiza a tela
+        carregarResumoSemana(professorId);
+        carregarUltimosRegistros(professorId);
+
+    } catch (e) {
+        console.error('Erro ao salvar registro:', e);
+        toast('Erro ao registrar: ' + e.message, 'error');
+    }
+}
+
+async function carregarUltimosRegistros(professorId) {
+    const container = document.getElementById('listaUltimosRegistros');
+    container.innerHTML = '<p style="text-align:center;">⏳ Carregando...</p>';
+
+    try {
+        const { data, error } = await supabase
+            .from('registro_aula')
+            .select('*, turmas(nome), aprendizagens_essenciais(codigo)')
+            .eq('professor_id', professorId)
+            .order('data_aula', { ascending: false })
+            .limit(5);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+            container.innerHTML = data.map(reg => {
+                const dataFormatada = new Date(reg.data_aula).toLocaleDateString('pt-BR');
+                const statusIcon = reg.status === 'registrado' ? '✅' : '⚠️';
+                const aeTexto = reg.aprendizagens_essenciais ? `<br><small style="color:#4f46e5;">🎯 ${reg.aprendizagens_essenciais.codigo}</small>` : '';
+                
+                return `
+                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
+                        <span>${statusIcon} ${dataFormatada} - ${reg.turmas?.nome || 'Turma'}</span>
+                    </div>
+                    <div style="font-size:12px; color:#555; margin-top:4px;">
+                        ${aeTexto}
+                        ${reg.dificuldades_observadas ? `<br>📌 ${reg.dificuldades_observadas}` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        } else {
+            container.innerHTML = '<p style="text-align:center; color:#888;">Nenhum registro ainda. Seja o primeiro!</p>';
+        }
+    } catch (e) {
+        container.innerHTML = '<p style="text-align:center; color:red;">Erro ao carregar.</p>';
+    }
+}
+
+async function carregarResumoSemana(professorId) {
+    // Contagem simples de aulas registradas nos últimos 7 dias
+    const seteDiasAtras = new Date();
+    seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
+    
+    try {
+        const { count, error } = await supabase
+            .from('registro_aula')
+            .select('*', { count: 'exact', head: true })
+            .eq('professor_id', professorId)
+            .gte('data_aula', seteDiasAtras.toISOString().split('T')[0]);
+            
+        if (!error) {
+            document.getElementById('statAulasSemana').textContent = count || 0;
+        }
+        
+        // Contagem de pendências (status remarcado)
+        const { count: countPend } = await supabase
+            .from('registro_aula')
+            .select('*', { count: 'exact', head: true })
+            .eq('professor_id', professorId)
+            .eq('status', 'remarcado');
+            
+        if (!error) {
+            document.getElementById('statPendencias').textContent = countPend || 0;
+        }
+    } catch (e) {
+        console.error('Erro no resumo:', e);
+    }
+}
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA (DEVE FICAR FORA DE QUALQUER FUNÇÃO)
