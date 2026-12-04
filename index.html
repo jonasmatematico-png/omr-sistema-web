@@ -18,13 +18,47 @@
 <body>
 
     <!-- ======================================================================== -->
-    <!-- 1. TELA DE LOGIN -->
+    <!-- 1. TELA DE LOGIN (FORMULÁRIO COMPLETO) -->
     <!-- ======================================================================== -->
     <div id="auth-screen" class="auth-screen">
-        <!-- O conteúdo do login é injetado ou mantido aqui pelo auth.js -->
         <div class="auth-box">
-            <h2 style="text-align: center; color: #008080; margin-bottom: 20px;">OMR 2.0</h2>
-            <p style="text-align: center; color: #666; margin-bottom: 20px;">Carregando sistema...</p>
+            <h2 style="text-align: center; color: #008080; margin-bottom: 10px;">OMR 2.0</h2>
+            <p style="text-align: center; color: #666; margin-bottom: 20px; font-size: 14px;">Sistema de Gestão Pedagógica</p>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" id="tabLogin" onclick="mudarAbaAuth('login')">Entrar</div>
+                <div class="auth-tab" id="tabRegister" onclick="mudarAbaAuth('register')">Cadastrar</div>
+            </div>
+
+            <!-- Formulário de Login -->
+            <form id="formLogin" class="auth-form" onsubmit="fazerLogin(event)">
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="loginEmail" placeholder="seu@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="loginSenha" placeholder="Sua senha" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">ENTRAR</button>
+            </form>
+
+            <!-- Formulário de Cadastro (oculto por padrão) -->
+            <form id="formRegister" class="auth-form hidden" onsubmit="fazerCadastro(event)">
+                <div class="form-group">
+                    <label>Nome Completo</label>
+                    <input type="text" id="regNome" placeholder="Seu nome" required>
+                </div>
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="regEmail" placeholder="seu@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="regSenha" placeholder="Mínimo 6 caracteres" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">CADASTRAR</button>
+            </form>
         </div>
     </div>
 
