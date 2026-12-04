@@ -18,57 +18,77 @@
 </head>
 <body>
 
-<!-- TELA DE LOGIN -->
-<div id="authScreen" class="auth-screen">
-    <div class="auth-box">
-        <h1 style="text-align: center; color: #008080; margin-bottom: 24px;">OMR Sistema 2.0</h1>
-        <div class="auth-tabs">
-            <div class="auth-tab active" onclick="trocarTab('login')">Entrar</div>
-            <div class="auth-tab" onclick="trocarTab('signup')">Criar Conta</div>
-        </div>
-        <div id="loginForm" class="auth-form">
-            <input type="email" id="loginEmail" placeholder="E-mail">
-            <input type="password" id="loginPassword" placeholder="Senha">
-            <button onclick="fazerLogin()">Entrar</button>
-        </div>
-        <div id="signupForm" class="auth-form hidden">
-            <input type="email" id="signupEmail" placeholder="E-mail">
-            <input type="password" id="signupPassword" placeholder="Senha (mínimo 6 caracteres)">
-            <button onclick="criarConta()">Criar Conta</button>
-        </div>
-    </div>
-</div>
+<body>
+    <!-- TELA DE LOGIN (fica fora da main-screen) -->
+    <div id="auth-screen" class="auth-screen"> ... </div>
 
-<!-- TELA PRINCIPAL -->
-<div id="mainScreen" class="main-screen hidden">
-
-    <!-- 🧭 MENU LATERAL V2 -->
-<div id="omrMenuScrim" class="omr-scrim" onclick="omrMenuFechar()" aria-hidden="true"></div>
-
-<div id="omrMenuFab" class="omr-fab">
-    <button id="omrMenuBtn" type="button" class="omr-fab-btn" onclick="omrMenuAbrir()" aria-label="Abrir menu" aria-expanded="false" aria-controls="omrSidebar">
-        <span class="omr-fab-icone"><span></span><span></span><span></span></span>
-        <span class="omr-fab-texto">Menu</span>
-    </button>
-    <button id="omrMenuContexto" type="button" class="omr-contexto" onclick="omrMenuAbrir()" title="Página atual — clique para abrir o menu">📝 Criar Prova Aberta</button>
-</div>
-
-<aside id="omrSidebar" class="sidebar omr-drawer" role="navigation" aria-label="Menu principal">
-    <div class="omr-drawer-topo">
-        <div class="omr-marca">
-            <div class="omr-logo">
-                <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-                    <defs><linearGradient id="omrLogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00e5c7"/><stop offset="1" stop-color="#b388ff"/></linearGradient></defs>
-                    <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#omrLogoG)"/>
-                    <path d="M10 17l4 4 8-9" stroke="#0e1426" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
+    <!-- TELA PRINCIPAL DO SISTEMA -->
+    <div id="main-screen" class="main-screen" style="display: none;">
+        
+        <!-- 1. MENU LATERAL (SIDEBAR) -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>OMR 2.0</h1>
+                <p>Sistema de Gestão Pedagógica</p>
             </div>
-            <div><h1>OMR Sistema</h1><p>Gestão de Avaliações</p></div>
-        </div>
-        <button type="button" class="omr-fechar" onclick="omrMenuFechar()" aria-label="Fechar menu">✕</button>
-    </div>
+            
+            <!-- AQUI FICAM OS BOTÕES DO MENU -->
+            <nav class="sidebar-menu">
+                <!-- Botão Provas -->
+                <!-- Botão Planejamento -->
+                
+                <!-- Botão Fluxo Diário (O que sumia antes) -->
+                <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')">
+                        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
+                        <span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-view="view-hoje" onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
+                                <span class="omr-folha-icone">📅</span> Tela "Hoje"
+                            </button>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Outros botões... -->
+            </nav>
 
-    <div class="omr-drawer-body">
+            <div class="sidebar-footer">
+                <!-- Info do usuário e botão logout -->
+            </div>
+        </div>
+        <!-- FIM DO MENU LATERAL -->
+
+
+        <!-- 2. ÁREA DE CONTEÚDO (CONTENT) -->
+        <div class="content">
+            
+            <!-- VIEW: PROVAS -->
+            <div id="view-provas" class="view"> ... </div>
+
+            <!-- VIEW: PLANEJAMENTO -->
+            <div id="view-planejamento" class="view"> ... </div>
+
+            <!-- ✅ VIEW: FLUXO DIÁRIO (TEM QUE ESTAR AQUI DENTRO!) -->
+            <div id="view-hoje" class="view">
+                <h2>⚡ Fluxo Diário: Registro de Aula</h2>
+                
+                <!-- Cards de Resumo -->
+                <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                    <!-- ... todo o conteúdo do formulário que te passei antes ... -->
+                </div>
+            </div>
+            <!-- ✅ FIM DA VIEW FLUXO DIÁRIO -->
+
+        </div>
+        <!-- FIM DA ÁREA DE CONTEÚDO -->
+
+    </div>
+    <!-- FIM DA TELA PRINCIPAL -->
+</body>
+
         <!-- 📝 PROVAS ABERTAS: criar + corrigir juntas -->
         <section class="omr-grupo" data-grupo="abertas" style="--g:0,229,199; --i:0;">
             <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('abertas')" aria-expanded="true" aria-controls="omr-grupo-abertas">
