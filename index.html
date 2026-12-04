@@ -108,6 +108,36 @@
                 </div>
             </div>
 
+        <!-- 📅 PLANEJAMENTO BIMESTRAL -->
+<section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
+    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
+        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
+        <span class="omr-chevron">▾</span>
+    </button>
+    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
+        <div class="omr-grupo-inner">
+            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
+                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- ⚡ FLUXO DIÁRIO (SEM data-modulo PARA APARECER!) -->
+<section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
+    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')" aria-expanded="false" aria-controls="omr-grupo-fluxo">
+        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
+        <span class="omr-chevron">▾</span>
+    </button>
+    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
+        <div class="omr-grupo-inner">
+            <button type="button" class="menu-item omr-folha" data-view="view-hoje" onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
+                <span class="omr-folha-icone">📅</span> Tela "Hoje"
+            </button>
+        </div>
+    </div>
+</section>
+
         <!-- VIEW: TELA HOJE (FLUXO DIÁRIO - DIÁRIO COMPLETO) -->
 <div id="view-hoje" class="view">
     <h2>⚡ Fluxo Diário: Registro de Aula</h2>
@@ -256,21 +286,6 @@
         </div>
     </div>
 </div>
-
-        <!-- 📅 PLANEJAMENTO BIMESTRAL -->
-<section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
-    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
-        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
-        <span class="omr-chevron">▾</span>
-    </button>
-    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
-        <div class="omr-grupo-inner">
-            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
-                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
-            </button>
-        </div>
-    </div>
-</section>
 
         <!-- 🧩 INCLUSÃO: os 4 itens dentro de um grupo só -->
         <section class="omr-grupo" data-grupo="inclusao" style="--g:179,136,255; --i:2;">
