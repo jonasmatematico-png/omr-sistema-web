@@ -748,40 +748,74 @@ async function salvarRegistroRapido() {
 
 async function carregarUltimosRegistros(professorId) {
     const container = document.getElementById('listaUltimosRegistros');
-    container.innerHTML = '<p style="text-align:center;">⏳ Carregando...</p>';
+    if (!container) return;
+    
+    container.innerHTML = '<p style="text-align:center; color:#888;">⏳ Carregando histórico...</p>';
 
     try {
+        // Tenta buscar com os detalhes (JOIN)
         const { data, error } = await supabase
             .from('registro_aula')
-            .select('*, turmas(nome), aprendizagens_essenciais(codigo)')
+            .select(`
+                *,
+                turmas (nome),
+                aprendizagens_essenciais (codigo)
+            `)
             .eq('professor_id', professorId)
             .order('data_aula', { ascending: false })
             .limit(5);
 
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-            container.innerHTML = data.map(reg => {
-                const dataFormatada = new Date(reg.data_aula).toLocaleDateString('pt-BR');
-                const statusIcon = reg.status === 'registrado' ? '✅' : '⚠️';
-                const aeTexto = reg.aprendizagens_essenciais ? `<br><small style="color:#4f46e5;">🎯 ${reg.aprendizagens_essenciais.codigo}</small>` : '';
+        if (error) {
+            console.warn('⚠️ Erro no JOIN, tentando busca simplificada:', error);
+            
+            // PLANO B: Busca simplificada sem JOIN se o primeiro falhar
+            const { data: dataSimples, error: errorSimples } = await supabase
+                .from('registro_aula')
+                .select('*')
+                .eq('professor_id', professorId)
+                .order('data_aula', { ascending: false })
+                .limit(5);
                 
-                return `
-                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
-                    <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
-                        <span>${statusIcon} ${dataFormatada} - ${reg.turmas?.nome || 'Turma'}</span>
-                    </div>
-                    <div style="font-size:12px; color:#555; margin-top:4px;">
-                        ${aeTexto}
-                        ${reg.dificuldades_observadas ? `<br>📌 ${reg.dificuldades_observadas}` : ''}
-                    </div>
-                </div>`;
-            }).join('');
-        } else {
-            container.innerHTML = '<p style="text-align:center; color:#888;">Nenhum registro ainda. Seja o primeiro!</p>';
+            if (errorSimples) throw errorSimples;
+            renderizarRegistros(dataSimples, container, false);
+            return;
         }
+
+        renderizarRegistros(data, container, true);
+
     } catch (e) {
-        container.innerHTML = '<p style="text-align:center; color:red;">Erro ao carregar.</p>';
+        console.error('❌ Erro ao carregar últimos registros:', e);
+        container.innerHTML = '<p style="text-align:center; color:#dc3545;">Erro ao carregar histórico.</p>';
+    }
+}
+
+// Função auxiliar para desenhar a lista na tela
+function renderizarRegistros(data, container, comDetalhes) {
+    if (data && data.length > 0) {
+        container.innerHTML = data.map(reg => {
+            const dataFormatada = new Date(reg.data_aula).toLocaleDateString('pt-BR');
+            const statusIcon = reg.status === 'registrado' ? '✅' : '⚠️';
+            
+            // Se tiver detalhes do JOIN, usa o nome. Se não, mostra o ID.
+            const nomeTurma = (comDetalhes && reg.turmas) ? reg.turmas.nome : `Turma (ID: ${reg.turma_id})`;
+            
+            const aeTexto = (comDetalhes && reg.aprendizagens_essenciais) 
+                ? `<br><small style="color:#4f46e5; font-weight:bold;">🎯 AE: ${reg.aprendizagens_essenciais.codigo}</small>` 
+                : '';
+            
+            return `
+            <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
+                <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
+                    <span>${statusIcon} ${dataFormatada} — ${nomeTurma}</span>
+                </div>
+                <div style="font-size:12px; color:#555; margin-top:4px;">
+                    ${aeTexto}
+                    ${reg.dificuldades_observadas ? `<br>📌 <em>${reg.dificuldades_observadas}</em>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+    } else {
+        container.innerHTML = '<p style="text-align:center; color:#888; padding: 20px;">Nenhum registro ainda.<br>Seja o primeiro a registrar uma aula!</p>';
     }
 }
 
