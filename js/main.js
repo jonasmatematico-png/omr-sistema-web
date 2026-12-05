@@ -832,7 +832,7 @@ async function carregarTelaPlanejamentoAnual() {
 }
 
 // ========================================================================
-// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL (CORRIGIDO: USA ANO ESCOLAR)
+// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL (EXTRAI ANO DO NOME)
 // ========================================================================
 async function carregarAEsAnual() {
     console.log('🔍 [ANUAL] Iniciando carregamento de AEs...');
@@ -856,7 +856,7 @@ async function carregarAEsAnual() {
     container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Descobrindo ano escolar da turma...</p>';
     
     try {
-        // 🔍 PASSO 1: Descobrir o ano escolar da turma (6, 7, 8 ou 9)
+        // 🔍 PASSO 1: Buscar dados da turma
         console.log('🔍 [ANUAL] Buscando dados da turma...');
         
         const { data: turmaData, error: errorTurma } = await supabase
@@ -873,16 +873,26 @@ async function carregarAEsAnual() {
         
         console.log('🔍 [ANUAL] Dados da turma:', turmaData);
         
-        // Pega o ano escolar (pode estar em 'serie' ou 'ano')
-        const anoEscolar = parseInt(turmaData.serie || turmaData.ano);
-        console.log('🔍 [ANUAL] Ano escolar detectado:', anoEscolar);
+        // 🔍 PASSO 2: Extrair ano escolar (prioridade: serie > ano > nome)
+        let anoEscolar = parseInt(turmaData.serie) || parseInt(turmaData.ano);
         
-        if (!anoEscolar || anoEscolar < 1 || anoEscolar > 9) {
-            container.innerHTML = `<p style="color: #dc3545; text-align: center;">⚠️ Ano escolar inválido: ${anoEscolar}</p>`;
+        // Se serie e ano são null, extrai do nome (ex: "6º Ano A" → 6)
+        if (!anoEscolar || isNaN(anoEscolar)) {
+            const match = turmaData.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) {
+                anoEscolar = parseInt(match[1]);
+                console.log('🔍 [ANUAL] Ano extraído do nome:', anoEscolar);
+            }
+        }
+        
+        console.log('🔍 [ANUAL] Ano escolar final:', anoEscolar);
+        
+        if (!anoEscolar || isNaN(anoEscolar) || anoEscolar < 1 || anoEscolar > 9) {
+            container.innerHTML = `<p style="color: #dc3545; text-align: center;">⚠️ Não foi possível identificar o ano escolar da turma "${turmaData.nome}".<br>Verifique se o nome contém o ano (ex: "6º Ano A").</p>`;
             return;
         }
         
-        // 🔍 PASSO 2: Buscar as AEs do ano escolar correto
+        // 🔍 PASSO 3: Buscar as AEs do ano escolar correto
         container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ' + anoEscolar + 'º ano...</p>';
         
         console.log('🔍 [ANUAL] Buscando AEs com ano =', anoEscolar);
