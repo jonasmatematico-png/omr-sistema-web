@@ -838,42 +838,70 @@ async function carregarAEsAnual() {
     console.log('🔍 [ANUAL] Iniciando carregamento de AEs...');
     
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
-    const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
     const container = document.getElementById('containerAEsAnual');
     
-    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano:', ano);
+    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano Letivo:', anoLetivo);
     
     if (!container) {
         console.error('❌ [ANUAL] Container não encontrado!');
         return;
     }
     
-    if (!turmaId || !ano) {
+    if (!turmaId || !anoLetivo) {
         container.innerHTML = '<p style="color: #dc3545; text-align: center; font-size: 13px;">⚠️ Selecione a turma e o ano primeiro!</p>';
         return;
     }
     
-    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ano ' + ano + '...</p>';
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs...</p>';
     
     try {
-        console.log('🔍 [ANUAL] Consultando Supabase...');
+        // 🔍 TESTE 1: Buscar sem filtro de ano para ver o que tem
+        console.log('🔍 [ANUAL] Buscando TODAS as AEs (sem filtro de ano)...');
         
+        const { data: todasAEs, error: errorTodas } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('id, codigo, titulo, ano, bimestre')
+            .limit(10);
+        
+        console.log('🔍 [ANUAL] Primeiras 10 AEs encontradas:', todasAEs);
+        
+        if (errorTodas) {
+            console.error('❌ [ANUAL] Erro:', errorTodas);
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + errorTodas.message + '</p>';
+            return;
+        }
+        
+        if (!todasAEs || todasAEs.length === 0) {
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">⚠️ Nenhuma AE cadastrada no sistema!</p>';
+            return;
+        }
+        
+        // Mostra os anos disponíveis
+        const anosDisponiveis = [...new Set(todasAEs.map(ae => ae.ano))];
+        console.log('🔍 [ANUAL] Anos disponíveis na tabela:', anosDisponiveis);
+        
+        // 🔍 TESTE 2: Agora busca filtrando pelo ano correto
         const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo')
-            .eq('ano', ano)
+            .eq('ano', anoLetivo)
             .order('codigo', { ascending: true });
         
-        console.log('🔍 [ANUAL] Resultado:', { total: aes?.length || 0, error });
+        console.log('🔍 [ANUAL] Resultado filtrado:', { total: aes?.length || 0, error });
         
         if (error) {
-            console.error('❌ [ANUAL] Erro na consulta:', error);
             container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + error.message + '</p>';
             return;
         }
         
         if (!aes || aes.length === 0) {
-            container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE encontrada para o ano ' + ano + '.</p>';
+            container.innerHTML = `
+                <div style="text-align: center; padding: 10px;">
+                    <p style="color: #f59e0b; font-size: 13px; font-weight: bold;">⚠️ Nenhuma AE encontrada para ano = ${anoLetivo}</p>
+                    <p style="color: #666; font-size: 12px;">Anos disponíveis: ${anosDisponiveis.join(', ')}</p>
+                    <p style="color: #666; font-size: 12px; margin-top: 8px;">Dica: A coluna "ano" provavelmente guarda o ano escolar (6, 7, 8, 9) e não o ano letivo (2026, 2027).</p>
+                </div>`;
             return;
         }
         
