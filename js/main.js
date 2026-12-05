@@ -960,17 +960,18 @@ async function carregarAEsDiarioPorTurma() {
             return;
         }
 
-        // Gera os CHECKBOXES
-        container.innerHTML = aes.map(ae => `
-            <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; color: #333;">
-                <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
-                       data-bncc="${ae.habilidade_bncc || ''}" 
-                       data-titulo="${ae.titulo || ''}" 
-                       data-escopo="${ae.escopo_resumido || ''}" 
-                       onchange="atualizarCamposDiario()" style="margin-top: 3px;">
-                <span><strong>${ae.codigo}</strong> - ${ae.titulo}</span>
-            </label>
-        `).join('');
+        // Gera os CHECKBOXES (versão compacta e alinhada à esquerda)
+container.innerHTML = aes.map(ae => `
+    <label style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; padding: 4px 6px; cursor: pointer; font-size: 12px; color: #1f2937; border-radius: 4px; transition: background 0.15s;">
+        <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
+               data-bncc="${ae.habilidade_bncc || ''}" 
+               data-titulo="${ae.titulo || ''}" 
+               data-escopo="${ae.escopo_resumido || ''}" 
+               onchange="atualizarCamposDiario()" 
+               style="margin: 2px 0 0 0; flex-shrink: 0; cursor: pointer;">
+        <span style="line-height: 1.3;"><strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}</span>
+    </label>
+`).join('');
 
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro crítico:', e);
