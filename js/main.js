@@ -827,31 +827,53 @@ async function carregarTelaPlanejamentoAnual() {
 }
 
 // ========================================================================
-// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL
+// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL (VERSÃO COM DEBUG)
 // ========================================================================
 async function carregarAEsAnual() {
+    console.log('🔍 [ANUAL] Iniciando carregamento de AEs...');
+    
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
     const ano = parseInt(document.getElementById('selAnoAnual').value);
     const container = document.getElementById('containerAEsAnual');
     
-    if (!turmaId || !ano) {
-        container.innerHTML = '<p style="color: #888; text-align: center;">Selecione turma e ano...</p>';
+    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano:', ano);
+    console.log('🔍 [ANUAL] Container existe?', !!container);
+    
+    if (!container) {
+        console.error('❌ [ANUAL] Container não encontrado no HTML!');
         return;
     }
     
-    container.innerHTML = '<p style="color: #4f46e5; text-align: center;">⏳ Carregando AEs...</p>';
+    if (!turmaId || !ano) {
+        container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma e o ano...</p>';
+        return;
+    }
+    
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ano ' + ano + '...</p>';
     
     try {
-        const { data: aes } = await supabase
+        console.log('🔍 [ANUAL] Consultando Supabase...');
+        
+        const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo')
             .eq('ano', ano)
             .order('codigo', { ascending: true });
-            
-        if (!aes || aes.length === 0) {
-            container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada.</p>';
+        
+        console.log('🔍 [ANUAL] Resultado:', { total: aes?.length || 0, error });
+        
+        if (error) {
+            console.error('❌ [ANUAL] Erro na consulta:', error);
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + error.message + '</p>';
             return;
         }
+        
+        if (!aes || aes.length === 0) {
+            container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE encontrada para o ano ' + ano + '.</p>';
+            return;
+        }
+        
+        console.log('✅ [ANUAL] Gerando ' + aes.length + ' checkboxes...');
         
         container.innerHTML = aes.map(ae => `
             <div style="display: flex; align-items: flex-start; margin-bottom: 4px; padding: 2px 0;">
@@ -863,7 +885,13 @@ async function carregarAEsAnual() {
                 </span>
             </div>
         `).join('');
-    } catch (e) { console.error('Erro AEs anual:', e); }
+        
+        console.log('✅ [ANUAL] Checkboxes renderizados com sucesso!');
+        
+    } catch (e) {
+        console.error('❌ [ANUAL] Erro crítico:', e);
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + e.message + '</p>';
+    }
 }
 
 function atualizarAEsAnual() {
