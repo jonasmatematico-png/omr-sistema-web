@@ -651,6 +651,35 @@ async function salvarRegistroRapido() {
 }
 
 // ========================================================================
+// 🏫 MAPA DE TURMAS (cache para mostrar nomes em vez de IDs)
+// ========================================================================
+let mapaTurmasCache = null;
+
+async function carregarMapaTurmas() {
+    // Se já tem cache, usa ele
+    if (mapaTurmasCache) return mapaTurmasCache;
+    
+    mapaTurmasCache = {};
+    
+    try {
+        const email = localStorage.getItem('sb_email');
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const resultado = await response.json();
+        
+        if (resultado.sucesso && resultado.turmas) {
+            resultado.turmas.forEach(turma => {
+                mapaTurmasCache[turma.id] = turma.nome;
+            });
+            console.log(`✅ Mapa de turmas criado: ${Object.keys(mapaTurmasCache).length} turmas`);
+        }
+    } catch (e) {
+        console.error('❌ Erro ao criar mapa de turmas:', e);
+    }
+    
+    return mapaTurmasCache;
+}
+
+// ========================================================================
 // 🕒 ÚLTIMOS REGISTROS (VERSÃO SIMPLIFICADA - SEM JOIN)
 // ========================================================================
 async function carregarUltimosRegistros(professorId) {
@@ -661,7 +690,7 @@ async function carregarUltimosRegistros(professorId) {
 
     try {
         console.log('🔍 [HISTÓRICO] Buscando registros para professor:', professorId);
-
+        await carregarMapaTurmas(); // ← ADICIONE ESTA LINHA AQUI
         const { data, error } = await supabase
             .from('registro_aula')
             .select('*')
@@ -731,7 +760,7 @@ function renderizarRegistros(data, container) {
         return `
         <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
             <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
-                <span>${statusIcon} ${dataFormatada} — Turma ID: ${reg.turma_id}</span>
+                <span>${statusIcon} ${dataFormatada} — ${mapaTurmasCache[reg.turma_id] || 'Turma ID: ' + reg.turma_id}</span>
                 <span style="font-size: 11px; color: #666;">Aula ${reg.numero_aula || 1}</span>
             </div>
             ${aesHtml}
