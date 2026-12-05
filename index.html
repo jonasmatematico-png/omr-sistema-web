@@ -384,14 +384,17 @@
             <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3)..."></textarea>
         </div>
 
-        <!-- NOVO CAMPO: AEs PRIORITÁRIAS -->
-        <div class="form-group">
-            <label>🎯 Aprendizagens Essenciais (AEs) Prioritárias do Ano</label>
-            <div id="containerAEsAnual" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 6px; background: #f9fafb;">
-                <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma para carregar as AEs...</p>
-            </div>
-            <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
-        </div>
+        <!-- NOVO CAMPO: AEs PRIORITÁRIAS COM BOTÃO MANUAL -->
+<div class="form-group">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <label style="margin: 0;">🎯 Aprendizagens Essenciais (AEs) Prioritárias do Ano</label>
+        <button type="button" class="btn btn-sm btn-primary" onclick="carregarAEsAnual()">🔄 Carregar AEs</button>
+    </div>
+    <div id="containerAEsAnual" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 6px; background: #f9fafb;">
+        <p style="color: #888; text-align: center; font-size: 13px;">Clique em "Carregar AEs" após selecionar a turma e o ano...</p>
+    </div>
+    <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
+</div>
 
         <div class="form-row">
             <div class="form-group">
