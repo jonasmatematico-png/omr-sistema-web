@@ -746,6 +746,9 @@ async function salvarRegistroRapido() {
     }
 }
 
+// ========================================================================
+// 🕒 ÚLTIMOS REGISTROS (ATUALIZADA PARA MÚLTIPLAS AEs)
+// ========================================================================
 async function carregarUltimosRegistros(professorId) {
     const container = document.getElementById('listaUltimosRegistros');
     if (!container) return;
@@ -753,40 +756,78 @@ async function carregarUltimosRegistros(professorId) {
     container.innerHTML = '<p style="text-align:center; color:#888;">⏳ Carregando histórico...</p>';
 
     try {
-        // Tenta buscar com os detalhes (JOIN)
+        // Busca os últimos 5 registros
         const { data, error } = await supabase
             .from('registro_aula')
-            .select(`
-                *,
-                turmas (nome),
-                aprendizagens_essenciais (codigo)
-            `)
+            .select('*, turmas(nome)')
             .eq('professor_id', professorId)
             .order('data_aula', { ascending: false })
             .limit(5);
 
-        if (error) {
-            console.warn('⚠️ Erro no JOIN, tentando busca simplificada:', error);
-            
-            // PLANO B: Busca simplificada sem JOIN se o primeiro falhar
-            const { data: dataSimples, error: errorSimples } = await supabase
-                .from('registro_aula')
-                .select('*')
-                .eq('professor_id', professorId)
-                .order('data_aula', { ascending: false })
-                .limit(5);
-                
-            if (errorSimples) throw errorSimples;
-            renderizarRegistros(dataSimples, container, false);
-            return;
-        }
+        if (error) throw error;
 
-        renderizarRegistros(data, container, true);
+        if (data && data.length > 0) {
+            // Para cada registro, busca os detalhes das AEs
+            const registrosComDetalhes = await Promise.all(
+                data.map(async (reg) => {
+                    let aesDetalhes = [];
+                    
+                    // Se tiver ae_ids, busca os detalhes
+                    if (reg.ae_ids && Array.isArray(reg.ae_ids) && reg.ae_ids.length > 0) {
+                        const { data: aes } = await supabase
+                            .from('aprendizagens_essenciais')
+                            .select('id, codigo, titulo')
+                            .in('id', reg.ae_ids)
+                            .order('codigo', { ascending: true });
+                        
+                        aesDetalhes = aes || [];
+                    }
+                    
+                    return { ...reg, aesDetalhes };
+                })
+            );
+
+            renderizarRegistros(registrosComDetalhes, container);
+
+        } else {
+            container.innerHTML = '<p style="text-align:center; color:#888; padding: 20px;">Nenhum registro ainda.<br>Seja o primeiro a registrar uma aula!</p>';
+        }
 
     } catch (e) {
         console.error('❌ Erro ao carregar últimos registros:', e);
         container.innerHTML = '<p style="text-align:center; color:#dc3545;">Erro ao carregar histórico.</p>';
     }
+}
+
+// Função auxiliar para desenhar a lista na tela
+function renderizarRegistros(data, container) {
+    container.innerHTML = data.map(reg => {
+        const dataFormatada = new Date(reg.data_aula).toLocaleDateString('pt-BR');
+        const statusIcon = reg.status === 'registrado' ? '✅' : '⚠️';
+        const nomeTurma = reg.turmas?.nome || `Turma (ID: ${reg.turma_id})`;
+        
+        // Monta a lista de AEs
+        let aesHtml = '';
+        if (reg.aesDetalhes && reg.aesDetalhes.length > 0) {
+            aesHtml = reg.aesDetalhes.map(ae => 
+                `<div style="font-size: 11px; color: #4f46e5; margin-top: 3px;">
+                    🎯 <strong>${ae.codigo}</strong> - ${(ae.titulo || '').substring(0, 60)}...
+                </div>`
+            ).join('');
+        } else {
+            aesHtml = '<div style="font-size: 11px; color: #999; margin-top: 3px;">📌 Sem AEs registradas</div>';
+        }
+        
+        return `
+        <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
+                <span>${statusIcon} ${dataFormatada} — ${nomeTurma}</span>
+                <span style="font-size: 11px; color: #666;">Aula ${reg.numero_aula || 1}</span>
+            </div>
+            ${aesHtml}
+            ${reg.dificuldades_observadas ? `<div style="font-size: 11px; color: #666; margin-top: 4px; font-style: italic;">📌 ${reg.dificuldades_observadas}</div>` : ''}
+        </div>`;
+    }).join('');
 }
 
 // Função auxiliar para desenhar a lista na tela
