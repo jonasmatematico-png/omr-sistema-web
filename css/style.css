@@ -9,21 +9,99 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .auth-form input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
 .auth-form button { padding: 14px; background: #008080; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
 .auth-form button:hover { background: #006666; }
-.main-screen { display: flex; min-height: 100vh; }
-.sidebar { width: 260px; background: white; box-shadow: 2px 0 10px rgba(0,0,0,0.05); padding: 20px 0; display: flex; flex-direction: column; }
+
+/* ============================================================
+   CORREÇÃO DE LAYOUT: MAIN-SCREEN FLEX
+   ============================================================ */
+.main-screen { 
+    display: none; /* Controlado pelo JS via classe .hidden */
+    min-height: 100vh; 
+}
+
+/* Quando o JS remove a classe 'hidden', o flex é ativado */
+.main-screen:not(.hidden) {
+    display: flex !important;
+}
+
+.sidebar { 
+    width: 260px; 
+    flex: 0 0 260px; 
+    min-height: 100vh;
+    background: white; 
+    box-shadow: 2px 0 10px rgba(0,0,0,0.05); 
+    padding: 20px 0; 
+    display: flex; 
+    flex-direction: column; 
+}
 .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid #eee; }
 .sidebar-header h1 { font-size: 20px; color: #008080; }
 .sidebar-header p { font-size: 13px; color: #666; margin-top: 4px; }
-.menu-item { padding: 14px 20px; cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #333; }
-.menu-item:hover { background: #f5f5f5; }
-.menu-item.active { background: #e0f7fa; border-left-color: #008080; color: #008080; font-weight: 600; }
+
+/* ============================================================
+   CORREÇÃO DE CORES E LEGIBILIDADE DO MENU
+   ============================================================ */
+.menu-item { 
+    padding: 14px 20px; 
+    cursor: pointer; 
+    transition: all 0.2s; 
+    border-left: 3px solid transparent; 
+    display: flex; 
+    align-items: center; 
+    gap: 10px; 
+    font-size: 14px; 
+    color: #1f2937 !important; /* Cinza escuro para leitura perfeita */
+    font-weight: 500;
+}
+.menu-item:hover { 
+    background: #e0f7fa !important; 
+    color: #006666 !important; 
+}
+.menu-item.active { 
+    background: #e0f7fa !important; 
+    border-left-color: #008080 !important; 
+    color: #008080 !important; 
+    font-weight: 600; 
+}
+
+/* Botões de grupo do menu */
+.omr-grupo-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: #f8fafc !important;
+    border: none;
+    border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #1f2937 !important;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.omr-grupo-btn:hover {
+    background: #e0f7fa !important;
+    color: #006666 !important;
+}
+.omr-grupo-btn span {
+    color: inherit !important;
+}
+
 .sidebar-footer { margin-top: auto; padding: 20px; border-top: 1px solid #eee; }
 .user-info { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .user-avatar { width: 36px; height: 36px; background: #008080; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; }
 .user-email { font-size: 13px; color: #666; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-logout { width: 100%; padding: 10px; background: #f5f5f5; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background 0.2s; }
 .btn-logout:hover { background: #e0e0e0; }
-.content { flex: 1; padding: 30px; overflow-y: auto; }
+
+.content { 
+    flex: 1; 
+    min-width: 0; 
+    padding: 30px; 
+    overflow-y: auto; 
+    background: #f5f5f5;
+}
+
 /* Controle de exibição das telas (views) */
 .view { 
     display: none; 
@@ -37,7 +115,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
 /* Quando a view está ativa, ela aparece */
 .view.active { 
-    display: block; 
+    display: block !important; 
 }
 
 .view h2 { 
@@ -105,109 +183,59 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .cartao img { width: 100%; max-width: 150px; margin-bottom: 8px; }
 .cartao-nome { font-size: 14px; font-weight: 600; color: #333; }
 .cartao-turma { font-size: 12px; color: #666; margin-top: 4px; }
+
 /* ======================================================================== */
 /* 🖨️ CORREÇÃO DEFINITIVA: KATEX NA IMPRESSÃO (EVITAR SOBREPOSIÇÃO)         */
 /* ======================================================================== */
-
 @media print {
-    /* 🚨 FORÇA O KATEX A USAR LAYOUT ESTÁTICO (SEM POSITION ABSOLUTE) */
-    .katex, 
-    .katex *,
-    .katex-display {
+    .katex, .katex *, .katex-display {
         position: relative !important;
         display: inline-block !important;
         page-break-inside: avoid !important;
         transform: none !important;
     }
-    
-    /* Evita quebras de página no meio de fórmulas */
     .katex-display {
         margin: 12px 0 !important;
         page-break-before: auto !important;
         page-break-after: auto !important;
         display: block !important;
     }
-    
-    /* Garante que cada questão/parágrafo não seja cortado */
-    .plano-aula-container p,
-    .plano-aula-container li,
-    .plano-aula-container h3,
-    .plano-aula-container h4,
-    .plano-aula-container .katex-display,
-    .plano-aula-container .secao-titulo {
+    .plano-aula-container p, .plano-aula-container li, .plano-aula-container h3,
+    .plano-aula-container h4, .plano-aula-container .katex-display, .plano-aula-container .secao-titulo {
         page-break-inside: avoid !important;
         orphans: 3 !important;
         widows: 3 !important;
     }
-    
-    /* Aumenta espaçamento entre linhas para não sobrepor */
     .plano-aula-container {
         line-height: 1.8 !important;
         font-size: 12pt !important;
     }
-    
-    /* Remove sombras e efeitos visuais que confundem a impressão */
     .plano-aula-container * {
         box-shadow: none !important;
         text-shadow: none !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
-    
-    /* Margens seguras para impressão A4 */
     @page {
         margin: 2cm !important;
         size: A4 !important;
     }
-    
-    /* 🚨 CORREÇÃO CRÍTICA: Evita que o conteúdo "vaze" entre páginas */
-    body {
-        overflow: visible !important;
-    }
-    
-    .plano-aula-container {
-        overflow: visible !important;
-        height: auto !important;
-        max-height: none !important;
-    }
+    body { overflow: visible !important; }
+    .plano-aula-container { overflow: visible !important; height: auto !important; max-height: none !important; }
 }
+
 /* ======================================================================== */
 /* ️ PLANO B: FORÇAR LAYOUT SIMPLES NA IMPRESSÃO (SEM KATEX COMPLEXO)      */
 /* ======================================================================== */
-
 @media print {
-    /* Remove TODAS as classes do KaTeX e substitui por texto simples */
     .katex {
         display: inline !important;
         font-family: 'Times New Roman', Times, serif !important;
         font-size: 14pt !important;
     }
-    
-    .katex .frac {
-        display: inline-block !important;
-        vertical-align: middle !important;
-    }
-    
-    .katex .numerator {
-        display: block !important;
-        text-align: center !important;
-        border-bottom: 1px solid black !important;
-    }
-    
-    .katex .denominator {
-        display: block !important;
-        text-align: center !important;
-    }
-    
-    /* Garante que cada página comece limpa */
-    .plano-aula-container > * {
-        page-break-after: auto !important;
-        page-break-before: auto !important;
-    }
-    
-    /* Força quebra de página limpa */
-    .plano-aula-container {
-        display: block !important;
-        width: 100% !important;
-    }
+    .katex .frac { display: inline-block !important; vertical-align: middle !important; }
+    .katex .numerator { display: block !important; text-align: center !important; border-bottom: 1px solid black !important; }
+    .katex .denominator { display: block !important; text-align: center !important; }
+    .plano-aula-container > * { page-break-after: auto !important; page-break-before: auto !important; }
+    .plano-aula-container { display: block !important; width: 100% !important; }
 }
