@@ -412,12 +412,16 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label>🎯 Aprendizagem Essencial (AE) Trabalhada</label>
-                        <select id="regAE" style="width: 100%;">
-                            <option value="">Selecione a turma primeiro...</option>
-                        </select>
-                    </div>
+                    <!-- AE e Habilidades (MÚLTIPLA SELEÇÃO) -->
+        <div class="form-group">
+            <label>🎯 Aprendizagens Essenciais (AEs) Trabalhadas (Marque quantas precisar)</label>
+            <div id="regAEContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #f9fafb;">
+                <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para carregar as AEs do planejamento...</p>
+            </div>
+            <!-- Campo oculto para salvar o array de IDs no banco -->
+            <input type="hidden" id="regAEsSelecionadas" value="[]">
+       6px; background: #f3f4f6;" placeholder="Será preenchido automaticamente">
+        </div>
 
                     <div class="form-group">
                         <label>📚 Habilidades BNCC (preenchido automaticamente)</label>

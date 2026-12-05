@@ -851,7 +851,7 @@ async function carregarResumoSemana(professorId) {
 }
 
 // ========================================================================
-// ⚡ TELA HOJE — CARREGAMENTO COM RASTREADORES (DEBUG)
+// ⚡ TELA HOJE — CARREGAMENTO COM CHECKBOXES MÚLTIPLOS
 // ========================================================================
 
 async function carregarTelaHoje() {
@@ -861,20 +861,14 @@ async function carregarTelaHoje() {
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
     
-    if (regData) {
-        const hoje = new Date().toISOString().split('T')[0];
-        regData.value = hoje;
-    }
+    if (regData) regData.value = new Date().toISOString().split('T')[0];
 
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
         try {
-            // Tenta usar a função global do sistema primeiro
             if (typeof carregarTurmasPermitidas === 'function') {
                 await carregarTurmasPermitidas('regTurma');
             }
-            
-            // Fallback se não funcionar
             if (regTurma.options.length <= 1) {
                 const email = localStorage.getItem('sb_email');
                 const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
@@ -887,23 +881,15 @@ async function carregarTelaHoje() {
                 }
             }
             
-            // Atualiza card
             const total = Array.from(regTurma.options).filter(o => o.value).length;
             const stat = document.getElementById('statTurmasAtivas');
             if (stat) stat.textContent = total;
 
-            // Liga o evento de mudança
+            // Liga o evento de mudança da turma
             regTurma.onchange = carregarAEsDiarioPorTurma;
-            
         } catch (e) {
             console.error('❌ [DIÁRIO] Erro ao carregar turmas:', e);
         }
-    }
-
-    // Liga o evento de preenchimento automático
-    const regAE = document.getElementById('regAE');
-    if (regAE) {
-        regAE.onchange = preencherDadosAEDiario;
     }
 
     if (professorId) {
@@ -913,33 +899,28 @@ async function carregarTelaHoje() {
 }
 
 // ========================================================================
-// 🎯 BUSCAR AEs DO PLANEJAMENTO (VERSÃO DETETIVE)
+// 🎯 BUSCAR AEs E GERAR CHECKBOXES
 // ========================================================================
 async function carregarAEsDiarioPorTurma() {
-    console.log('🔍 [DIÁRIO] Iniciando busca de AEs...');
-    
     const regTurma = document.getElementById('regTurma');
-    const selAE = document.getElementById('regAE');
+    const container = document.getElementById('regAEContainer');
     const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
-
-    if (!regTurma || !selAE || !professorId) {
-        console.error('❌ [DIÁRIO] Elementos ou ID do professor não encontrados!');
-        return;
-    }
-
     const turmaId = parseInt(regTurma.value);
-    console.log('🔍 [DIÁRIO] Turma ID:', turmaId, '| Professor ID:', professorId);
 
-    if (!turmaId) {
-        selAE.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+    // Limpa campos ao mudar de turma
+    document.getElementById('regHabilidades').value = '';
+    document.getElementById('regObjetivos').value = '';
+    document.getElementById('regConteudo').value = '';
+    document.getElementById('regAEsSelecionadas').value = '[]';
+
+    if (!turmaId || !professorId) {
+        container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima...</p>';
         return;
     }
 
-    selAE.innerHTML = '<option value="">⏳ Buscando planejamento...</option>';
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Buscando planejamento...</p>';
 
     try {
-        // 1. Busca o planejamento
-        console.log('🔍 [DIÁRIO] Consultando Supabase...');
         const { data: planejamento, error: errPlan } = await supabase
             .from('planejamentos')
             .select('aprendizagens_essenciais')
@@ -949,91 +930,140 @@ async function carregarAEsDiarioPorTurma() {
             .limit(1)
             .maybeSingle();
 
-        if (errPlan) {
-            console.error('❌ [DIÁRIO] Erro no Supabase:', errPlan);
-            selAE.innerHTML = '<option value="">Erro ao buscar planejamento</option>';
+        if (errPlan || !planejamento || !planejamento.aprendizagens_essenciais) {
+            container.innerHTML = `
+                <div style="text-align: center; padding: 10px;">
+                    <p style="color: #dc3545; font-size: 13px; font-weight: bold;">⚠️ Nenhum planejamento encontrado!</p>
+                    <p style="color: #666; font-size: 12px;">Vá em "Planejamento Bimestral", selecione esta turma e salve um planejamento primeiro.</p>
+                </div>`;
             return;
         }
 
-        console.log('🔍 [DIÁRIO] Planejamento encontrado:', planejamento);
-
-        if (!planejamento || !planejamento.aprendizagens_essenciais) {
-            selAE.innerHTML = '<option value="">⚠️ Nenhum planejamento encontrado. Vá em "Planejamento Bimestral" e salve um para esta turma!</option>';
-            return;
-        }
-
-        // 2. Processa as AEs
         let aesMarcadas = [];
-        try {
-            aesMarcadas = JSON.parse(planejamento.aprendizagens_essenciais);
-        } catch (e) {
-            console.error('❌ [DIÁRIO] Erro ao ler JSON:', e);
-        }
+        try { aesMarcadas = JSON.parse(planejamento.aprendizagens_essenciais); } catch (e) {}
 
         const ids = aesMarcadas.map(a => parseInt(a.id)).filter(Boolean);
-        console.log('🔍 [DIÁRIO] IDs das AEs marcadas:', ids);
 
         if (!ids.length) {
-            selAE.innerHTML = '<option value="">⚠️ Planejamento existe, mas nenhuma AE foi marcada nele.</option>';
+            container.innerHTML = '<p style="color: #f59e0b; text-align: center; font-size: 13px;">⚠️ Planejamento existe, mas nenhuma AE foi marcada nele.</p>';
             return;
         }
 
-        // 3. Busca os detalhes das AEs
         const { data: aes, error: errAEs } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, habilidade_bncc, escopo_resumido')
             .in('id', ids)
             .order('codigo', { ascending: true });
 
-        if (errAEs) {
-            console.error('❌ [DIÁRIO] Erro ao buscar detalhes das AEs:', errAEs);
+        if (errAEs || !aes) {
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar AEs.</p>';
             return;
         }
 
-        console.log('✅ [DIÁRIO] AEs carregadas com sucesso:', aes);
-
-        // 4. Preenche o select
-        selAE.innerHTML = '<option value="">-- Selecione a AE trabalhada --</option>';
-        aes.forEach(ae => {
-            const opt = document.createElement('option');
-            opt.value = ae.id;
-            opt.textContent = `${ae.codigo} - ${(ae.titulo || '').substring(0, 80)}...`;
-            // Guardamos os dados no option para preencher os campos de texto depois!
-            opt.dataset.bncc = ae.habilidade_bncc || '';
-            opt.dataset.titulo = ae.titulo || '';
-            opt.dataset.escopo = ae.escopo_resumido || '';
-            selAE.appendChild(opt);
-        });
+        // Gera os CHECKBOXES
+        container.innerHTML = aes.map(ae => `
+            <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; color: #333;">
+                <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
+                       data-bncc="${ae.habilidade_bncc || ''}" 
+                       data-titulo="${ae.titulo || ''}" 
+                       data-escopo="${ae.escopo_resumido || ''}" 
+                       onchange="atualizarCamposDiario()" style="margin-top: 3px;">
+                <span><strong>${ae.codigo}</strong> - ${ae.titulo}</span>
+            </label>
+        `).join('');
 
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro crítico:', e);
-        selAE.innerHTML = '<option value="">Erro crítico ao carregar</option>';
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
     }
 }
 
 // ========================================================================
-// 📚 AUTOMATIZAÇÃO: PREENCHER CAMPOS AO SELECIONAR A AE
+// 📚 AUTOMATIZAÇÃO: PREENCHER CAMPOS AO MARCAR/DESMARCAR CHECKBOXES
 // ========================================================================
-function preencherDadosAEDiario() {
-    console.log('📝 [DIÁRIO] Preenchendo campos automaticamente...');
-    const selAE = document.getElementById('regAE');
-    if (!selAE) return;
-
-    const option = selAE.options[selAE.selectedIndex];
-    if (!option || !option.value) return;
-
-    const habilidades = document.getElementById('regHabilidades');
-    const conteudo = document.getElementById('regConteudo');
-    const objetivos = document.getElementById('regObjetivos');
-
-    // Preenche automaticamente!
-    if (habilidades) habilidades.value = option.dataset.bncc || '';
+function atualizarCamposDiario() {
+    const checks = document.querySelectorAll('.ae-diario-check:checked');
+    const hiddenField = document.getElementById('regAEsSelecionadas');
     
-    // Só preenche se o campo estiver vazio (para não sobrescrever se o professor já digitou algo)
-    if (conteudo && !conteudo.value) conteudo.value = option.dataset.escopo || '';
-    if (objetivos && !objetivos.value) objetivos.value = option.dataset.titulo || '';
+    let bnccs = [], titulos = [], escopos = [], ids = [];
+
+    checks.forEach(chk => {
+        ids.push(chk.value);
+        if (chk.dataset.bncc) bnccs.push(chk.dataset.bncc);
+        if (chk.dataset.titulo) titulos.push(chk.dataset.titulo);
+        if (chk.dataset.escopo) escopos.push(chk.dataset.escopo);
+    });
+
+    // Salva os IDs no campo oculto para o banco
+    hiddenField.value = JSON.stringify(ids);
+
+    // Preenche os campos de texto juntando as informações com quebras de linha
+    const campoHabilidades = document.getElementById('regHabilidades');
+    const campoObjetivos = document.getElementById('regObjetivos');
+    const campoConteudo = document.getElementById('regConteudo');
+
+    if (campoHabilidades) campoHabilidades.value = bnccs.join(', ');
     
-    console.log('✅ [DIÁRIO] Campos preenchidos!');
+    // Só preenche automaticamente se o professor ainda não tiver digitado nada manualmente
+    if (campoObjetivos && !campoObjetivos.value) campoObjetivos.value = titulos.length > 0 ? '- ' + titulos.join('\n- ') : '';
+    if (campoConteudo && !campoConteudo.value) campoConteudo.value = escopos.length > 0 ? '- ' + escopos.join('\n- ') : '';
+}
+
+// ========================================================================
+// 💾 SALVAR REGISTRO (ATUALIZADO PARA MÚLTIPLAS AEs)
+// ========================================================================
+async function salvarRegistroRapido() {
+    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+    const data = document.getElementById('regData').value;
+    const turmaId = parseInt(document.getElementById('regTurma').value);
+    const aeIdsJson = document.getElementById('regAEsSelecionadas').value; // Pega o array de IDs
+    const status = document.querySelector('input[name="statusAula"]:checked').value;
+    const dificuldades = document.getElementById('regDificuldades').value;
+    const encaminhamentos = document.getElementById('regEncaminhamentos').value;
+
+    if (!data || !turmaId) {
+        toast('Preencha a data e a turma!', 'error');
+        return;
+    }
+
+    try {
+        const { error } = await supabase.from('registro_aula').insert([{
+            professor_id: professorId,
+            turma_id: turmaId,
+            data_aula: data,
+            ae_ids: aeIdsJson, // Salva o array de IDs (ex: [1, 5, 12])
+            conteudo_trabalhado: document.getElementById('regConteudo').value,
+            objetivos: document.getElementById('regObjetivos').value,
+            recursos_utilizados: document.getElementById('regMetodologia').value + (document.getElementById('regRecursos').value ? ' | Recursos: ' + document.getElementById('regRecursos').value : ''),
+            total_alunos: parseInt(document.getElementById('regTotalAlunos').value) || 0,
+            alunos_presentes: parseInt(document.getElementById('regPresentes').value) || 0,
+            alunos_ausentes: parseInt(document.getElementById('regAusentes').value) || 0,
+            dificuldades_observadas: dificuldades,
+            encaminhamentos: encaminhamentos,
+            status: status,
+            created_at: new Date().toISOString()
+        }]);
+
+        if (error) throw error;
+
+        toast('✅ Registro de aula salvo com sucesso!', 'success');
+        
+        // Limpa formulário
+        document.querySelectorAll('.ae-diario-check').forEach(c => c.checked = false);
+        document.getElementById('regHabilidades').value = '';
+        document.getElementById('regObjetivos').value = '';
+        document.getElementById('regConteudo').value = '';
+        document.getElementById('regDificuldades').value = '';
+        document.getElementById('regEncaminhamentos').value = '';
+        document.getElementById('regAEsSelecionadas').value = '[]';
+        
+        if (typeof carregarResumoSemana === 'function') carregarResumoSemana(professorId);
+        if (typeof carregarUltimosRegistros === 'function') carregarUltimosRegistros(professorId);
+
+    } catch (e) {
+        console.error('Erro ao salvar:', e);
+        toast('Erro ao registrar: ' + e.message, 'error');
+    }
 }
 
 // ========================================================================
