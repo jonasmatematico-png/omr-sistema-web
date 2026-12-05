@@ -960,16 +960,16 @@ async function carregarAEsDiarioPorTurma() {
             return;
         }
 
-        // Gera os CHECKBOXES (versão compacta e alinhada à esquerda)
+        //// Gera os CHECKBOXES (espaçamentos reduzidos e alinhados à esquerda)
 container.innerHTML = aes.map(ae => `
-    <label style="display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; padding: 4px 6px; cursor: pointer; font-size: 12px; color: #1f2937; border-radius: 4px; transition: background 0.15s;">
+    <label style="display: flex; align-items: flex-start; gap: 4px; margin-bottom: 3px; padding: 2px 0; cursor: pointer; font-size: 12px; color: #1f2937;">
         <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
                data-bncc="${ae.habilidade_bncc || ''}" 
                data-titulo="${ae.titulo || ''}" 
                data-escopo="${ae.escopo_resumido || ''}" 
                onchange="atualizarCamposDiario()" 
-               style="margin: 2px 0 0 0; flex-shrink: 0; cursor: pointer;">
-        <span style="line-height: 1.3;"><strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}</span>
+               style="margin: 0; flex-shrink: 0; cursor: pointer;">
+        <span style="line-height: 1.2;"><strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}</span>
     </label>
 `).join('');
 
