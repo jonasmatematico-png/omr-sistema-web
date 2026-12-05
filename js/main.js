@@ -804,6 +804,131 @@ async function carregarResumoSemana(professorId) {
 }
 
 // ========================================================================
+// 📅 PLANEJAMENTO ANUAL - CARREGAR TELA E TURMAS
+// ========================================================================
+async function carregarTelaPlanejamentoAnual() {
+    const select = document.getElementById('selTurmaAnual');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    
+    const emailLogado = localStorage.getItem('sb_email');
+    if (!emailLogado) return;
+
+    try {
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
+        const resultado = await response.json();
+        
+        select.innerHTML = '<option value="">-- Selecione a turma --</option>';
+        
+        if (resultado.sucesso && resultado.turmas) {
+            resultado.turmas.forEach(turma => {
+                select.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
+            });
+        }
+    } catch (e) {
+        console.error('❌ Erro ao carregar turmas no Anual:', e);
+    }
+}
+
+// ========================================================================
+// 🔍 BUSCAR PLANEJAMENTO ANUAL EXISTENTE
+// ========================================================================
+async function buscarPlanejamentoAnual() {
+    const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
+    const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+
+    if (!turmaId || !ano || !professorId) return;
+
+    try {
+        const { data, error } = await supabase
+            .from('planejamento_anual')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (data) {
+            document.getElementById('inpDisciplinaAnual').value = data.disciplina || 'Matemática';
+            document.getElementById('txtObjetivosAnual').value = data.objetivos_gerais || '';
+            document.getElementById('txtMetodologiaAnual').value = data.metodologia_anual || '';
+            document.getElementById('txtRecursosAnual').value = data.recursos_permanentes || '';
+            document.getElementById('txtAvaliacaoAnual').value = data.avaliacao_anual || '';
+            document.getElementById('inpMetaAprovacao').value = data.meta_aprovacao || 70;
+            document.getElementById('inpMetaParticipacao').value = data.meta_participacao || 80;
+            
+            toast('📂 Planejamento anual carregado!', 'info');
+        } else {
+            // Limpa os campos se não existir
+            document.getElementById('txtObjetivosAnual').value = '';
+            document.getElementById('txtMetodologiaAnual').value = '';
+            document.getElementById('txtRecursosAnual').value = '';
+            document.getElementById('txtAvaliacaoAnual').value = '';
+        }
+    } catch (e) {
+        console.error('❌ Erro ao buscar planejamento anual:', e);
+    }
+}
+
+// ========================================================================
+// 💾 SALVAR PLANEJAMENTO ANUAL
+// ========================================================================
+async function salvarPlanejamentoAnual(status) {
+    const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
+    const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+
+    if (!turmaId || !ano || !professorId) {
+        toast('Selecione a turma e o ano!', 'error');
+        return;
+    }
+
+    const dados = {
+        professor_id: professorId,
+        turma_id: turmaId,
+        ano_letivo: ano,
+        disciplina: document.getElementById('inpDisciplinaAnual').value,
+        objetivos_gerais: document.getElementById('txtObjetivosAnual').value,
+        metodologia_anual: document.getElementById('txtMetodologiaAnual').value,
+        recursos_permanentes: document.getElementById('txtRecursosAnual').value,
+        avaliacao_anual: document.getElementById('txtAvaliacaoAnual').value,
+        meta_aprovacao: parseFloat(document.getElementById('inpMetaAprovacao').value),
+        meta_participacao: parseFloat(document.getElementById('inpMetaParticipacao').value),
+        status: status,
+        updated_at: new Date().toISOString()
+    };
+
+    try {
+        // Verifica se já existe
+        const { data: existente } = await supabase
+            .from('planejamento_anual')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .maybeSingle();
+
+        let response;
+        if (existente) {
+            response = await supabase.from('planejamento_anual').update(dados).eq('id', existente.id);
+        } else {
+            response = await supabase.from('planejamento_anual').insert([dados]);
+        }
+
+        if (response.error) throw response.error;
+
+        toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
+    } catch (e) {
+        console.error('❌ Erro ao salvar:', e);
+        toast('Erro ao salvar: ' + e.message, 'error');
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
