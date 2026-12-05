@@ -116,20 +116,25 @@
                     </div>
                 </section>
 
-                <!-- 📅 PLANEJAMENTO BIMESTRAL -->
-                <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
-                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
-                        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
-                        <span class="omr-chevron">▾</span>
-                    </button>
-                    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
-                        <div class="omr-grupo-inner">
-                            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
-                                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
-                            </button>
-                        </div>
-                    </div>
-                </section>
+               <!-- 📅 PLANEJAMENTO BIMESTRAL -->
+<section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
+    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
+        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
+        <span class="omr-chevron">▾</span>
+    </button>
+    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
+        <div class="omr-grupo-inner">
+            <!-- NOVO BOTÃO: PLANEJAMENTO ANUAL -->
+            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual" onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
+                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
+            </button>
+            
+            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
+                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
+            </button>
+        </div>
+    </div>
+</section>
 
                 <!-- ⚡ FLUXO DIÁRIO -->
                 <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
@@ -325,37 +330,71 @@
                 </div>
             </div>
 
-            <!-- VIEW: PLANEJAMENTO BIMESTRAL -->
-            <div id="view-planejamento" class="view">
-                <h2>📅 Planejamento Bimestral</h2>
-                <div class="card">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>🏫 Turma</label>
-                            <select id="selTurmaPlanejamento" onchange="carregarAEsPlanejamento()">
-                                <option value="">Carregando turmas...</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>🎓 Série / Ano</label>
-                            <select id="selAnoPlanejamento" onchange="carregarAEsPlanejamento()">
-                                <option value="6">6º Ano</option>
-                                <option value="7">7º Ano</option>
-                                <option value="8">8º Ano</option>
-                                <option value="9">9º Ano</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>📊 Bimestre</label>
-                            <select id="selBimestrePlanejamento" onchange="carregarAEsPlanejamento()">
-                                <option value="1">1º Bimestre</option>
-                                <option value="2">2º Bimestre</option>
-                                <option value="3">3º Bimestre</option>
-                                <option value="4">4º Bimestre</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
+            <!-- VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
+<div id="view-planejamento-anual" class="view">
+    <h2>📅 Planejamento Anual (Visão Macro)</h2>
+    <p style="color: #666; margin-bottom: 20px;">Defina os objetivos e metas para o ano letivo. Estes dados servirão de base para os planejamentos bimestrais e semanais.</p>
+    
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="selTurmaAnual" onchange="buscarPlanejamentoAnual()">
+                    <option value="">Carregando turmas...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🎓 Ano Letivo</label>
+                <select id="selAnoAnual" onchange="buscarPlanejamentoAnual()">
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📚 Disciplina</label>
+                <input type="text" id="inpDisciplinaAnual" value="Matemática">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>🎯 Objetivos Gerais do Ano</label>
+            <textarea id="txtObjetivosAnual" rows="3" placeholder="Ex: Desenvolver o raciocínio lógico-matemático, resolver problemas do cotidiano..."></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>📋 Metodologia Geral</label>
+                <textarea id="txtMetodologiaAnual" rows="2" placeholder="Ex: Aulas expositivas dialogadas, atividades práticas em grupo..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>🛠️ Recursos Permanentes</label>
+                <textarea id="txtRecursosAnual" rows="2" placeholder="Ex: Livro didático, material dourado, projetor, jogos..."></textarea>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>📊 Avaliação Anual</label>
+            <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3), participação..."></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏆 Meta de Aprovação (%)</label>
+                <input type="number" id="inpMetaAprovacao" value="70" min="0" max="100">
+            </div>
+            <div class="form-group">
+                <label>🤝 Meta de Participação (%)</label>
+                <input type="number" id="inpMetaParticipacao" value="80" min="0" max="100">
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('rascunho')">💾 SALVAR RASCUNHO</button>
+            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('finalizado')">✅ FINALIZAR PLANEJAMENTO ANUAL</button>
+        </div>
+    </div>
+</div>
+
                 <div class="card">
                     <h3>🎯 Aprendizagens Essenciais (AEs)</h3>
                     <p style="color: #666; font-size: 13px;">Marque as AEs que você pretende trabalhar neste bimestre:</p>
