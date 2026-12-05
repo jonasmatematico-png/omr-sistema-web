@@ -960,18 +960,20 @@ async function carregarAEsDiarioPorTurma() {
             return;
         }
 
-        // Gera os CHECKBOXES (versão original que funcionou bem)
+       // Gera os CHECKBOXES (layout corrigido: checkbox e texto juntos)
 container.innerHTML = aes.map(ae => `
-    <label style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; cursor: pointer; font-size: 13px; color: #333;">
+    <div style="display: flex; align-items: flex-start; margin-bottom: 6px; padding: 4px 0;">
         <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
                data-bncc="${ae.habilidade_bncc || ''}" 
                data-titulo="${ae.titulo || ''}" 
                data-escopo="${ae.escopo_resumido || ''}" 
-               onchange="atualizarCamposDiario()" style="margin-top: 3px;">
-        <span><strong>${ae.codigo}</strong> - ${ae.titulo}</span>
-    </label>
+               onchange="atualizarCamposDiario()" 
+               style="margin: 2px 8px 0 0; flex-shrink: 0; cursor: pointer; width: 16px; height: 16px;">
+        <span style="font-size: 12px; color: #1f2937; line-height: 1.3;">
+            <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
+        </span>
+    </div>
 `).join('');
-
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro crítico:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
