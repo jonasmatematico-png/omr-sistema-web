@@ -331,9 +331,10 @@
             </div>
 
             <!-- VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
+<!-- VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
 <div id="view-planejamento-anual" class="view">
     <h2>📅 Planejamento Anual (Visão Macro)</h2>
-    <p style="color: #666; margin-bottom: 20px;">Defina os objetivos e metas para o ano letivo. Estes dados servirão de base para os planejamentos bimestrais e semanais.</p>
+    <p style="color: #666; margin-bottom: 20px;">Defina os objetivos, projetos e metas para o ano letivo.</p>
     
     <div class="card">
         <div class="form-row">
@@ -358,23 +359,38 @@
 
         <div class="form-group">
             <label>🎯 Objetivos Gerais do Ano</label>
-            <textarea id="txtObjetivosAnual" rows="3" placeholder="Ex: Desenvolver o raciocínio lógico-matemático, resolver problemas do cotidiano..."></textarea>
+            <textarea id="txtObjetivosAnual" rows="3" placeholder="Ex: Desenvolver o raciocínio lógico-matemático..."></textarea>
         </div>
 
         <div class="form-row">
             <div class="form-group">
                 <label>📋 Metodologia Geral</label>
-                <textarea id="txtMetodologiaAnual" rows="2" placeholder="Ex: Aulas expositivas dialogadas, atividades práticas em grupo..."></textarea>
+                <textarea id="txtMetodologiaAnual" rows="2" placeholder="Ex: Aulas expositivas dialogadas..."></textarea>
             </div>
             <div class="form-group">
                 <label>🛠️ Recursos Permanentes</label>
-                <textarea id="txtRecursosAnual" rows="2" placeholder="Ex: Livro didático, material dourado, projetor, jogos..."></textarea>
+                <textarea id="txtRecursosAnual" rows="2" placeholder="Ex: Livro didático, material dourado..."></textarea>
             </div>
+        </div>
+
+        <!-- NOVO CAMPO: PROJETOS -->
+        <div class="form-group">
+            <label>🚀 Projetos Anuais</label>
+            <textarea id="txtProjetosAnual" rows="3" placeholder="Ex: Feira de Matemática, Olimpíada OBMEP, Projeto Horta..."></textarea>
         </div>
 
         <div class="form-group">
             <label>📊 Avaliação Anual</label>
-            <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3), participação..."></textarea>
+            <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3)..."></textarea>
+        </div>
+
+        <!-- NOVO CAMPO: AEs PRIORITÁRIAS -->
+        <div class="form-group">
+            <label>🎯 Aprendizagens Essenciais (AEs) Prioritárias do Ano</label>
+            <div id="containerAEsAnual" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 6px; background: #f9fafb;">
+                <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma para carregar as AEs...</p>
+            </div>
+            <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
         </div>
 
         <div class="form-row">
@@ -390,7 +406,7 @@
 
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('rascunho')">💾 SALVAR RASCUNHO</button>
-            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('finalizado')">✅ FINALIZAR PLANEJAMENTO ANUAL</button>
+            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('finalizado')">✅ FINALIZAR</button>
         </div>
     </div>
 </div>

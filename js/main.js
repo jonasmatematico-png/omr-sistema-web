@@ -811,24 +811,65 @@ async function carregarTelaPlanejamentoAnual() {
     if (!select) return;
     
     select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
-    
     const emailLogado = localStorage.getItem('sb_email');
     if (!emailLogado) return;
 
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
         const resultado = await response.json();
-        
         select.innerHTML = '<option value="">-- Selecione a turma --</option>';
-        
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
                 select.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
             });
         }
-    } catch (e) {
-        console.error('❌ Erro ao carregar turmas no Anual:', e);
+    } catch (e) { console.error('Erro turmas anual:', e); }
+}
+
+// ========================================================================
+// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL
+// ========================================================================
+async function carregarAEsAnual() {
+    const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
+    const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const container = document.getElementById('containerAEsAnual');
+    
+    if (!turmaId || !ano) {
+        container.innerHTML = '<p style="color: #888; text-align: center;">Selecione turma e ano...</p>';
+        return;
     }
+    
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center;">⏳ Carregando AEs...</p>';
+    
+    try {
+        const { data: aes } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('id, codigo, titulo')
+            .eq('ano', ano)
+            .order('codigo', { ascending: true });
+            
+        if (!aes || aes.length === 0) {
+            container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada.</p>';
+            return;
+        }
+        
+        container.innerHTML = aes.map(ae => `
+            <div style="display: flex; align-items: flex-start; margin-bottom: 4px; padding: 2px 0;">
+                <input type="checkbox" class="ae-anual-check" value="${ae.id}" 
+                       onchange="atualizarAEsAnual()" 
+                       style="margin: 2px 8px 0 0; flex-shrink: 0; cursor: pointer;">
+                <span style="font-size: 12px; color: #1f2937;">
+                    <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
+                </span>
+            </div>
+        `).join('');
+    } catch (e) { console.error('Erro AEs anual:', e); }
+}
+
+function atualizarAEsAnual() {
+    const checks = document.querySelectorAll('.ae-anual-check:checked');
+    const ids = Array.from(checks).map(c => parseInt(c.value));
+    document.getElementById('regAEsSelecionadasAnual').value = JSON.stringify(ids);
 }
 
 // ========================================================================
@@ -837,9 +878,15 @@ async function carregarTelaPlanejamentoAnual() {
 async function buscarPlanejamentoAnual() {
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
     const ano = parseInt(document.getElementById('selAnoAnual').value);
-    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+    
+    // Pega o ID direto do Supabase para evitar erro de RLS
+    const { data: { user } } = await supabase.auth.getUser();
+    const professorId = user?.id;
 
     if (!turmaId || !ano || !professorId) return;
+
+    // Carrega as AEs da turma/ano
+    await carregarAEsAnual();
 
     try {
         const { data, error } = await supabase
@@ -857,35 +904,41 @@ async function buscarPlanejamentoAnual() {
             document.getElementById('txtObjetivosAnual').value = data.objetivos_gerais || '';
             document.getElementById('txtMetodologiaAnual').value = data.metodologia_anual || '';
             document.getElementById('txtRecursosAnual').value = data.recursos_permanentes || '';
+            document.getElementById('txtProjetosAnual').value = data.projetos || ''; // NOVO
             document.getElementById('txtAvaliacaoAnual').value = data.avaliacao_anual || '';
             document.getElementById('inpMetaAprovacao').value = data.meta_aprovacao || 70;
             document.getElementById('inpMetaParticipacao').value = data.meta_participacao || 80;
             
+            // Marca as AEs salvas
+            if (data.ae_ids && Array.isArray(data.ae_ids)) {
+                data.ae_ids.forEach(id => {
+                    const chk = document.querySelector(`.ae-anual-check[value="${id}"]`);
+                    if (chk) chk.checked = true;
+                });
+                atualizarAEsAnual();
+            }
             toast('📂 Planejamento anual carregado!', 'info');
-        } else {
-            // Limpa os campos se não existir
-            document.getElementById('txtObjetivosAnual').value = '';
-            document.getElementById('txtMetodologiaAnual').value = '';
-            document.getElementById('txtRecursosAnual').value = '';
-            document.getElementById('txtAvaliacaoAnual').value = '';
         }
-    } catch (e) {
-        console.error('❌ Erro ao buscar planejamento anual:', e);
-    }
+    } catch (e) { console.error('Erro buscar anual:', e); }
 }
 
 // ========================================================================
-// 💾 SALVAR PLANEJAMENTO ANUAL
+// 💾 SALVAR PLANEJAMENTO ANUAL (CORRIGIDO PARA RLS)
 // ========================================================================
 async function salvarPlanejamentoAnual(status) {
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
     const ano = parseInt(document.getElementById('selAnoAnual').value);
-    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+    
+    // 🔒 CORREÇÃO DO RLS: Pega o ID direto da sessão do Supabase
+    const { data: { user } } = await supabase.auth.getUser();
+    const professorId = user?.id;
 
     if (!turmaId || !ano || !professorId) {
-        toast('Selecione a turma e o ano!', 'error');
+        toast('Selecione a turma, ano e faça login!', 'error');
         return;
     }
+
+    const aeIdsJson = document.getElementById('regAEsSelecionadasAnual').value;
 
     const dados = {
         professor_id: professorId,
@@ -895,15 +948,16 @@ async function salvarPlanejamentoAnual(status) {
         objetivos_gerais: document.getElementById('txtObjetivosAnual').value,
         metodologia_anual: document.getElementById('txtMetodologiaAnual').value,
         recursos_permanentes: document.getElementById('txtRecursosAnual').value,
+        projetos: document.getElementById('txtProjetosAnual').value, // NOVO
         avaliacao_anual: document.getElementById('txtAvaliacaoAnual').value,
         meta_aprovacao: parseFloat(document.getElementById('inpMetaAprovacao').value),
         meta_participacao: parseFloat(document.getElementById('inpMetaParticipacao').value),
+        ae_ids: JSON.parse(aeIdsJson), // NOVO
         status: status,
         updated_at: new Date().toISOString()
     };
 
     try {
-        // Verifica se já existe
         const { data: existente } = await supabase
             .from('planejamento_anual')
             .select('id')
@@ -920,10 +974,9 @@ async function salvarPlanejamentoAnual(status) {
         }
 
         if (response.error) throw response.error;
-
-        toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
+        toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo'}!`, 'success');
     } catch (e) {
-        console.error('❌ Erro ao salvar:', e);
+        console.error('Erro ao salvar:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
     }
 }
