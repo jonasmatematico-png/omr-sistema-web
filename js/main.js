@@ -804,15 +804,12 @@ async function carregarResumoSemana(professorId) {
 }
 
 // ========================================================================
-// 📅 PLANEJAMENTO ANUAL - CARREGAR TELA E TURMAS
+// 📅 PLANEJAMENTO ANUAL - CARREGAR TELA E TURMAS (COM ANO EMBUTIDO)
 // ========================================================================
 async function carregarTelaPlanejamentoAnual() {
     console.log('📅 [ANUAL] Tela aberta, carregando turmas...');
     const select = document.getElementById('selTurmaAnual');
-    if (!select) {
-        console.error('❌ [ANUAL] Select de turma não encontrado!');
-        return;
-    }
+    if (!select) return;
     
     select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
     const emailLogado = localStorage.getItem('sb_email');
@@ -824,90 +821,60 @@ async function carregarTelaPlanejamentoAnual() {
         select.innerHTML = '<option value="">-- Selecione a turma --</option>';
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
-                select.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
+                // 🔍 Extrai o ano do nome (ex: "6º Ano A" → 6)
+                let anoEscolar = 0;
+                const match = turma.nome.match(/(\d+)[º°ª]?\s*(ano|série|serie)/i);
+                if (match) {
+                    anoEscolar = parseInt(match[1]);
+                }
+                
+                const option = document.createElement('option');
+                option.value = turma.id;
+                option.textContent = turma.nome;
+                option.dataset.ano = anoEscolar; // Guarda o ano no option!
+                select.appendChild(option);
             });
-            console.log(`✅ [ANUAL] ${resultado.turmas.length} turmas carregadas`);
+            console.log(`✅ [ANUAL] ${resultado.turmas.length} turmas carregadas com ano escolar`);
         }
     } catch (e) { console.error('❌ [ANUAL] Erro turmas:', e); }
 }
 
 // ========================================================================
-// 🎯 CARREGAR AEs PARA O PLANEJAMENTO ANUAL (EXTRAI ANO DO NOME)
+// 🎯 CARREGAR AEs (VERSÃO SIMPLES: USA ANO DO OPTION)
 // ========================================================================
 async function carregarAEsAnual() {
     console.log('🔍 [ANUAL] Iniciando carregamento de AEs...');
     
-    const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
+    const selectTurma = document.getElementById('selTurmaAnual');
     const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
     const container = document.getElementById('containerAEsAnual');
     
-    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano Letivo:', anoLetivo);
+    if (!container) return;
     
-    if (!container) {
-        console.error('❌ [ANUAL] Container não encontrado!');
+    const turmaId = parseInt(selectTurma.value);
+    const optionSelecionado = selectTurma.options[selectTurma.selectedIndex];
+    const anoEscolar = parseInt(optionSelecionado?.dataset?.ano || 0);
+    
+    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano Escolar:', anoEscolar, '| Ano Letivo:', anoLetivo);
+    
+    if (!turmaId || !anoEscolar) {
+        container.innerHTML = '<p style="color: #dc3545; text-align: center; font-size: 13px;">⚠️ Selecione uma turma válida (com ano no nome, ex: "6º Ano A").</p>';
         return;
     }
     
-    if (!turmaId || !anoLetivo) {
-        container.innerHTML = '<p style="color: #dc3545; text-align: center; font-size: 13px;">⚠️ Selecione a turma e o ano primeiro!</p>';
-        return;
-    }
-    
-    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Descobrindo ano escolar da turma...</p>';
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ' + anoEscolar + 'º ano...</p>';
     
     try {
-        // 🔍 PASSO 1: Buscar dados da turma
-        console.log('🔍 [ANUAL] Buscando dados da turma...');
-        
-        const { data: turmaData, error: errorTurma } = await supabase
-            .from('turmas')
-            .select('nome, serie, ano')
-            .eq('id', turmaId)
-            .single();
-        
-        if (errorTurma) {
-            console.error('❌ [ANUAL] Erro ao buscar turma:', errorTurma);
-            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + errorTurma.message + '</p>';
-            return;
-        }
-        
-        console.log('🔍 [ANUAL] Dados da turma:', turmaData);
-        
-        // 🔍 PASSO 2: Extrair ano escolar (prioridade: serie > ano > nome)
-        let anoEscolar = parseInt(turmaData.serie) || parseInt(turmaData.ano);
-        
-        // Se serie e ano são null, extrai do nome (ex: "6º Ano A" → 6)
-        if (!anoEscolar || isNaN(anoEscolar)) {
-            const match = turmaData.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
-            if (match) {
-                anoEscolar = parseInt(match[1]);
-                console.log('🔍 [ANUAL] Ano extraído do nome:', anoEscolar);
-            }
-        }
-        
-        console.log('🔍 [ANUAL] Ano escolar final:', anoEscolar);
-        
-        if (!anoEscolar || isNaN(anoEscolar) || anoEscolar < 1 || anoEscolar > 9) {
-            container.innerHTML = `<p style="color: #dc3545; text-align: center;">⚠️ Não foi possível identificar o ano escolar da turma "${turmaData.nome}".<br>Verifique se o nome contém o ano (ex: "6º Ano A").</p>`;
-            return;
-        }
-        
-        // 🔍 PASSO 3: Buscar as AEs do ano escolar correto
-        container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ' + anoEscolar + 'º ano...</p>';
-        
-        console.log('🔍 [ANUAL] Buscando AEs com ano =', anoEscolar);
-        
-        const { data: aes, error: errorAEs } = await supabase
+        const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, bimestre')
             .eq('ano', anoEscolar)
             .order('codigo', { ascending: true });
         
-        console.log('🔍 [ANUAL] Resultado:', { total: aes?.length || 0, error: errorAEs });
+        console.log('🔍 [ANUAL] Resultado:', { total: aes?.length || 0, error });
         
-        if (errorAEs) {
-            console.error('❌ [ANUAL] Erro na consulta:', errorAEs);
-            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + errorAEs.message + '</p>';
+        if (error) {
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + error.message + '</p>';
             return;
         }
         
@@ -915,8 +882,6 @@ async function carregarAEsAnual() {
             container.innerHTML = `<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE encontrada para o ${anoEscolar}º ano.</p>`;
             return;
         }
-        
-        console.log('✅ [ANUAL] Gerando ' + aes.length + ' checkboxes...');
         
         container.innerHTML = aes.map(ae => `
             <div style="display: flex; align-items: flex-start; margin-bottom: 4px; padding: 2px 0;">
@@ -930,10 +895,10 @@ async function carregarAEsAnual() {
             </div>
         `).join('');
         
-        console.log('✅ [ANUAL] Checkboxes renderizados!');
+        console.log('✅ [ANUAL] ' + aes.length + ' AEs carregadas!');
         
     } catch (e) {
-        console.error('❌ [ANUAL] Erro crítico:', e);
+        console.error('❌ [ANUAL] Erro:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + e.message + '</p>';
     }
 }
@@ -945,22 +910,21 @@ function atualizarAEsAnual() {
     console.log('✅ [ANUAL] AEs selecionadas:', ids.length);
 }
 
-// ========================================================================
-// 🔍 BUSCAR PLANEJAMENTO ANUAL EXISTENTE
-// ========================================================================
 async function buscarPlanejamentoAnual() {
     console.log('🔍 [ANUAL] Buscando planejamento existente...');
     
-    const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
-    const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const selectTurma = document.getElementById('selTurmaAnual');
+    const turmaId = parseInt(selectTurma.value);
+    const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
+    const optionSelecionado = selectTurma.options[selectTurma.selectedIndex];
+    const anoEscolar = parseInt(optionSelecionado?.dataset?.ano || 0);
     const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
 
-    if (!turmaId || !ano || !professorId) {
-        console.log('⚠️ [ANUAL] Dados incompletos:', { turmaId, ano, professorId });
-        return;
-    }
+    console.log('🔍 [ANUAL] Turma:', turmaId, '| Ano Escolar:', anoEscolar, '| Ano Letivo:', anoLetivo);
 
-    // Carrega as AEs automaticamente
+    if (!turmaId || !anoLetivo || !professorId) return;
+
+    // Carrega as AEs
     await carregarAEsAnual();
 
     try {
@@ -969,13 +933,13 @@ async function buscarPlanejamentoAnual() {
             .select('*')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
-            .eq('ano_letivo', ano)
+            .eq('ano_letivo', anoLetivo)
             .maybeSingle();
 
         if (error) throw error;
 
         if (data) {
-            console.log('✅ [ANUAL] Planejamento encontrado:', data);
+            console.log('✅ [ANUAL] Planejamento encontrado');
             document.getElementById('inpDisciplinaAnual').value = data.disciplina || 'Matemática';
             document.getElementById('txtObjetivosAnual').value = data.objetivos_gerais || '';
             document.getElementById('txtMetodologiaAnual').value = data.metodologia_anual || '';
@@ -985,7 +949,6 @@ async function buscarPlanejamentoAnual() {
             document.getElementById('inpMetaAprovacao').value = data.meta_aprovacao || 70;
             document.getElementById('inpMetaParticipacao').value = data.meta_participacao || 80;
             
-            // Marca as AEs salvas
             if (data.ae_ids && Array.isArray(data.ae_ids)) {
                 data.ae_ids.forEach(id => {
                     const chk = document.querySelector(`.ae-anual-check[value="${id}"]`);
@@ -994,12 +957,8 @@ async function buscarPlanejamentoAnual() {
                 atualizarAEsAnual();
             }
             toast('📂 Planejamento anual carregado!', 'info');
-        } else {
-            console.log('ℹ️ [ANUAL] Nenhum planejamento existente para esta combinação');
         }
-    } catch (e) { 
-        console.error('❌ [ANUAL] Erro buscar:', e); 
-    }
+    } catch (e) { console.error('❌ [ANUAL] Erro:', e); }
 }
 
 // ========================================================================
