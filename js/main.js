@@ -48,7 +48,7 @@ async function carregarTurmasPlanejamento() {
 }
 
 // ========================================================================
-// 🎯 CARREGAR APRENDIZAGENS ESSENCIAIS (AEs) + PLANEJAMENTO SALVO
+// 🎯 CARREGAR AEs DO PLANEJAMENTO BIMESTRAL (CORRIGIDO: USA ANO ESCOLAR)
 // ========================================================================
 async function carregarAEsPlanejamento() {
     const container = document.getElementById('listaAEsPlanejamento');
@@ -60,11 +60,11 @@ async function carregarAEsPlanejamento() {
     if (!container || !selTurma || !selAno || !selBimestre) return;
     
     const turmaId = parseInt(selTurma.value);
-    const ano = parseInt(selAno.value);
+    const anoLetivo = parseInt(selAno.value);
     const bimestre = parseInt(selBimestre.value);
     const professorId = getUsuarioLogadoId();
     
-    if (!turmaId || !ano || !bimestre || !professorId) {
+    if (!turmaId || !anoLetivo || !bimestre || !professorId) {
         container.innerHTML = '<p style="text-align: center; color: #888;">Selecione turma, ano e bimestre para carregar as AEs...</p>';
         return;
     }
@@ -72,31 +72,60 @@ async function carregarAEsPlanejamento() {
     container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando...</p>';
     
     try {
+        // 🔍 PASSO 1: Descobrir o ano escolar da turma (6, 7, 8 ou 9)
+        const { data: turmaData, error: errorTurma } = await supabase
+            .from('turmas')
+            .select('nome, serie, ano')
+            .eq('id', turmaId)
+            .single();
+        
+        if (errorTurma) throw errorTurma;
+        
+        // Extrai ano escolar (prioridade: serie > ano > nome)
+        let anoEscolar = parseInt(turmaData.serie) || parseInt(turmaData.ano);
+        
+        if (!anoEscolar || isNaN(anoEscolar)) {
+            const match = turmaData.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) {
+                anoEscolar = parseInt(match[1]);
+            }
+        }
+        
+        if (!anoEscolar || isNaN(anoEscolar) || anoEscolar < 1 || anoEscolar > 9) {
+            container.innerHTML = `<p style="color: #dc3545; text-align: center;">⚠️ Não foi possível identificar o ano escolar da turma "${turmaData.nome}".</p>`;
+            return;
+        }
+        
+        console.log('🔍 [BIMESTRAL] Ano escolar detectado:', anoEscolar);
+        
+        // 🔍 PASSO 2: Buscar o planejamento existente
         const { data: planejamentoExistente, error: errorPlan } = await supabase
             .from('planejamentos')
             .select('*')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
-            .eq('ano_letivo', ano)
+            .eq('ano_letivo', anoLetivo)
             .eq('bimestre', bimestre)
             .maybeSingle();
         
         if (errorPlan) console.error('⚠️ Erro ao buscar planejamento:', errorPlan);
         
+        // 🔍 PASSO 3: Buscar as AEs do ano escolar correto
         const { data: aes, error: errorAE } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb')
-            .eq('ano', ano)
+            .eq('ano', anoEscolar)
             .eq('bimestre', bimestre)
             .order('codigo', { ascending: true });
         
         if (errorAE) throw errorAE;
         
         if (!aes || aes.length === 0) {
-            container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada para este ano/bimestre.</p>';
+            container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para o ${anoEscolar}º ano, ${bimestre}º bimestre.</p>`;
             return;
         }
         
+        // 🔍 PASSO 4: Pega as AEs já marcadas no planejamento existente
         let aesMarcadasIds = [];
         if (planejamentoExistente && planejamentoExistente.aprendizagens_essenciais) {
             try {
@@ -107,10 +136,12 @@ async function carregarAEsPlanejamento() {
             }
         }
         
+        // 🔍 PASSO 5: Preenche o campo de observações se existir
         if (obsField && planejamentoExistente) {
             obsField.value = planejamentoExistente.observacoes || '';
         }
         
+        // 🔍 PASSO 6: Monta o HTML das AEs (agrupadas por unidade temática)
         const agrupadas = {};
         aes.forEach(ae => {
             const tema = ae.unidade_tematica || 'Outros';
@@ -121,6 +152,7 @@ async function carregarAEsPlanejamento() {
         let html = '';
         let contador = 0;
         
+        // Banner de status
         if (planejamentoExistente) {
             const statusCor = planejamentoExistente.status === 'finalizado' ? '#10b981' : '#f59e0b';
             const statusTexto = planejamentoExistente.status === 'finalizado' ? '✅ FINALIZADO' : '📝 RASCUNHO';
@@ -140,7 +172,8 @@ async function carregarAEsPlanejamento() {
                     ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>` 
                     : '';
                 
-                html += `<label style="display: block; background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb;">
+                html += `
+                <label style="display: block; background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb;">
                     <div style="display: flex; align-items: flex-start; gap: 10px;">
                         <input type="checkbox" class="ae-checkbox" value="${ae.id}" data-codigo="${ae.codigo}" ${marcada} style="margin-top: 3px; width: 18px; height: 18px;">
                         <div style="flex: 1;">
@@ -159,10 +192,10 @@ async function carregarAEsPlanejamento() {
         });
         
         container.innerHTML = html;
-        console.log(`✅ ${contador} AEs carregadas (${aesMarcadasIds.length} já marcadas)`);
+        console.log(`✅ [BIMESTRAL] ${contador} AEs carregadas (${aesMarcadasIds.length} já marcadas)`);
         
     } catch (e) {
-        console.error('❌ Erro crítico:', e);
+        console.error('❌ [BIMESTRAL] Erro crítico:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Falha de conexão.</p>';
     }
 }
