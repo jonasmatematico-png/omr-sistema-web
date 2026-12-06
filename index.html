@@ -413,55 +413,118 @@
             </div>
 
             <!-- ============================================================ -->
-            <!-- ✅ VIEW: PLANEJAMENTO BIMESTRAL (CORRIGIDO - AGORA TEM SUA PRÓPRIA VIEW!) -->
-            <!-- ============================================================ -->
-            <div id="view-planejamento" class="view">
-                <h2>📅 Planejamento Bimestral</h2>
-                <p style="color: #666; margin-bottom: 20px;">Selecione a turma, ano e bimestre para carregar as AEs.</p>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>🏫 Turma</label>
-                        <select id="selTurmaPlanejamento" onchange="carregarAEsPlanejamento()">
-                            <option value="">Carregando turmas...</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>🎓 Ano Letivo</label>
-                        <select id="selAnoPlanejamento" onchange="carregarAEsPlanejamento()">
-                            <option value="2026" selected>2026</option>
-                            <option value="2027">2027</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>📆 Bimestre</label>
-                        <select id="selBimestrePlanejamento" onchange="carregarAEsPlanejamento()">
-                            <option value="1">1º Bimestre</option>
-                            <option value="2">2º Bimestre</option>
-                            <option value="3">3º Bimestre</option>
-                            <option value="4">4º Bimestre</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <h3>🎯 Aprendizagens Essenciais (AEs)</h3>
-                    <p style="color: #666; font-size: 13px;">Marque as AEs que você pretende trabalhar neste bimestre:</p>
-                    <div id="listaAEsPlanejamento" style="max-height: 400px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 8px;">
-                        <p style="text-align: center; color: #888;">Selecione uma turma e bimestre para carregar as AEs...</p>
-                    </div>
-                </div>
-                
-                <div class="card">
-                    <h3>📝 Observações do Professor</h3>
-                    <textarea id="obsPlanejamento" rows="4" placeholder="Ex: Focar em reforço de tabuada para o 6º Ano A..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ddd;"></textarea>
-                </div>
-                
-                <div style="display: flex; gap: 10px; margin-top: 20px;">
-                    <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamento('rascunho')">💾 SALVAR RASCUNHO</button>
-                    <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="finalizarPlanejamento()">📄 FINALIZAR E ENVIAR</button>
-                </div>
+<!-- ✅ VIEW: PLANEJAMENTO BIMESTRAL (COM HERANÇA DO ANUAL) -->
+<!-- ============================================================ -->
+<div id="view-planejamento" class="view">
+    <h2>📅 Planejamento Bimestral</h2>
+    <p style="color: #666; margin-bottom: 20px;">Os campos abaixo são preenchidos automaticamente com o Planejamento Anual. Você pode ajustar conforme necessário.</p>
+    
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="selTurmaPlanejamento" onchange="carregarDadosBimestral()">
+                    <option value="">Carregando turmas...</option>
+                </select>
             </div>
+            <div class="form-group">
+                <label>🎓 Ano Letivo</label>
+                <select id="selAnoPlanejamento" onchange="carregarDadosBimestral()">
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📆 Bimestre</label>
+                <select id="selBimestrePlanejamento" onchange="carregarDadosBimestral()">
+                    <option value="1">1º Bimestre</option>
+                    <option value="2">2º Bimestre</option>
+                    <option value="3">3º Bimestre</option>
+                    <option value="4">4º Bimestre</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Campos herdados do Anual -->
+        <div class="form-row">
+            <div class="form-group">
+                <label>📚 Disciplina (herdado do Anual)</label>
+                <input type="text" id="inpDisciplinaBimestral" value="Matemática">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>🎯 Objetivos Gerais (herdado do Anual — ajuste se necessário)</label>
+            <textarea id="txtObjetivosBimestral" rows="3" placeholder="Será preenchido automaticamente com o Planejamento Anual..."></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>📋 Metodologia (herdado do Anual)</label>
+                <textarea id="txtMetodologiaBimestral" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>🛠️ Recursos (herdado do Anual)</label>
+                <textarea id="txtRecursosBimestral" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>🚀 Projetos (herdado do Anual)</label>
+            <textarea id="txtProjetosBimestral" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>📊 Avaliação (herdado do Anual)</label>
+            <textarea id="txtAvaliacaoBimestral" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏆 Meta de Aprovação (%)</label>
+                <input type="number" id="inpMetaAprovacaoBim" value="70" min="0" max="100">
+            </div>
+            <div class="form-group">
+                <label>🤝 Meta de Participação (%)</label>
+                <input type="number" id="inpMetaParticipacaoBim" value="80" min="0" max="100">
+            </div>
+        </div>
+    </div>
+
+    <!-- AEs com cascata de bimestres -->
+    <div class="card" style="margin-top: 20px;">
+        <h3>🎯 Aprendizagens Essenciais (AEs)</h3>
+        <p style="color: #666; font-size: 13px; margin-bottom: 12px;">
+            <strong>1º Bimestre:</strong> apenas AEs do 1º<br>
+            <strong>2º Bimestre:</strong> AEs do 2º + opcionalmente do 1º<br>
+            <strong>3º Bimestre:</strong> AEs do 3º + opcionalmente do 2º e 1º<br>
+            <strong>4º Bimestre:</strong> AEs do 4º + opcionalmente do 3º, 2º e 1º
+        </p>
+        <div id="filtroBimestresAnteriores" style="margin-bottom: 12px; display: none;">
+            <label style="font-weight: bold; color: #4f46e5;">📚 Incluir AEs de bimestres anteriores (opcional):</label>
+            <div id="checkboxesBimestresAnteriores" style="margin-top: 8px; display: flex; gap: 12px; flex-wrap: wrap;"></div>
+        </div>
+        <div id="listaAEsPlanejamento" style="max-height: 400px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 8px;">
+            <p style="text-align: center; color: #888;">Selecione uma turma e bimestre para carregar as AEs...</p>
+        </div>
+        <input type="hidden" id="regAEsSelecionadasBimestral" value="[]">
+        <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="marcarTodasAEsBimestral()">✅ Marcar Todas</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="desmarcarTodasAEsBimestral()">❌ Desmarcar Todas</button>
+            <span id="contadorAEsBimestral" style="align-self: center; font-weight: bold; color: #4f46e5; font-size: 13px;">0 selecionadas</span>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3>📝 Observações do Professor</h3>
+        <textarea id="obsPlanejamento" rows="4" placeholder="Ex: Focar em reforço de tabuada para o 6º Ano A..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ddd;"></textarea>
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamento('rascunho')">💾 SALVAR RASCUNHO</button>
+        <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="finalizarPlanejamento()">📄 FINALIZAR E ENVIAR</button>
+    </div>
+</div>
 
             <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
             <div id="view-hoje" class="view">

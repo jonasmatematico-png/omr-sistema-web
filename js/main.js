@@ -20,12 +20,8 @@ async function carregarTurmasPlanejamento() {
     if (!select) return;
     
     select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
-    
     const emailLogado = localStorage.getItem('sb_email');
-    if (!emailLogado) {
-        select.innerHTML = '<option value="">Erro: usuário não identificado</option>';
-        return;
-    }
+    if (!emailLogado) return;
 
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
@@ -35,11 +31,12 @@ async function carregarTurmasPlanejamento() {
         
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
-                select.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
+                const option = document.createElement('option');
+                option.value = turma.id;
+                option.textContent = turma.nome;
+                select.appendChild(option);
             });
             console.log(`✅ ${resultado.turmas.length} turmas carregadas no Planejamento!`);
-        } else {
-            select.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
         }
     } catch (e) {
         console.error('❌ Erro ao carregar turmas:', e);
@@ -48,124 +45,212 @@ async function carregarTurmasPlanejamento() {
 }
 
 // ========================================================================
-// 🎯 CARREGAR AEs DO PLANEJAMENTO BIMESTRAL (CORRIGIDO: USA ANO ESCOLAR)
+// 🎯 CARREGAR DADOS DO BIMESTRAL (HERDA DO ANUAL + AEs COM CASCATA)
 // ========================================================================
-async function carregarAEsPlanejamento() {
-    const container = document.getElementById('listaAEsPlanejamento');
-    const selTurma = document.getElementById('selTurmaPlanejamento');
-    const selAno = document.getElementById('selAnoPlanejamento');
-    const selBimestre = document.getElementById('selBimestrePlanejamento');
-    const obsField = document.getElementById('obsPlanejamento');
-    
-    if (!container || !selTurma || !selAno || !selBimestre) return;
-    
-    const turmaId = parseInt(selTurma.value);
-    const anoLetivo = parseInt(selAno.value);
-    const bimestre = parseInt(selBimestre.value);
+async function carregarDadosBimestral() {
+    const turmaId = parseInt(document.getElementById('selTurmaPlanejamento').value);
+    const anoLetivo = parseInt(document.getElementById('selAnoPlanejamento').value);
+    const bimestre = parseInt(document.getElementById('selBimestrePlanejamento').value);
     const professorId = getUsuarioLogadoId();
     
-    if (!turmaId || !anoLetivo || !bimestre || !professorId) {
-        container.innerHTML = '<p style="text-align: center; color: #888;">Selecione turma, ano e bimestre para carregar as AEs...</p>';
-        return;
+    if (!turmaId || !anoLetivo || !bimestre || !professorId) return;
+    
+    // 1. Busca o Planejamento Anual para herdar os campos
+    await carregarDadosDoAnual(turmaId, anoLetivo, professorId);
+    
+    // 2. Carrega as AEs com lógica de cascata
+    await carregarAEsComCascata(turmaId, anoLetivo, bimestre, professorId);
+}
+
+// ========================================================================
+// 📥 HERDAR DADOS DO PLANEJAMENTO ANUAL
+// ========================================================================
+async function carregarDadosDoAnual(turmaId, anoLetivo, professorId) {
+    try {
+        const { data: planAnual } = await supabase
+            .from('planejamento_anual')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', anoLetivo)
+            .maybeSingle();
+        
+        if (planAnual) {
+            document.getElementById('inpDisciplinaBimestral').value = planAnual.disciplina || 'Matemática';
+            document.getElementById('txtObjetivosBimestral').value = planAnual.objetivos_gerais || '';
+            document.getElementById('txtMetodologiaBimestral').value = planAnual.metodologia_anual || '';
+            document.getElementById('txtRecursosBimestral').value = planAnual.recursos_permanentes || '';
+            document.getElementById('txtProjetosBimestral').value = planAnual.projetos || '';
+            document.getElementById('txtAvaliacaoBimestral').value = planAnual.avaliacao_anual || '';
+            document.getElementById('inpMetaAprovacaoBim').value = planAnual.meta_aprovacao || 70;
+            document.getElementById('inpMetaParticipacaoBim').value = planAnual.meta_participacao || 80;
+            console.log('✅ [BIMESTRAL] Dados herdados do Anual');
+        } else {
+            console.log('ℹ️ [BIMESTRAL] Nenhum planejamento anual encontrado para herdar');
+        }
+    } catch (e) {
+        console.error('❌ Erro ao buscar dados do Anual:', e);
     }
+}
+
+// ========================================================================
+// 🎯 CARREGAR AEs COM LÓGICA DE CASCATA (BIMESTRES ANTERIORES)
+// ========================================================================
+async function carregarAEsComCascata(turmaId, anoLetivo, bimestre, professorId) {
+    const container = document.getElementById('listaAEsPlanejamento');
+    const filtroDiv = document.getElementById('filtroBimestresAnteriores');
+    const checkboxesDiv = document.getElementById('checkboxesBimestresAnteriores');
+    
+    if (!container) return;
     
     container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando...</p>';
     
     try {
-        // 🔍 PASSO 1: Descobrir o ano escolar da turma (6, 7, 8 ou 9)
-        const { data: turmaData, error: errorTurma } = await supabase
+        // Descobre o ano escolar da turma
+        const { data: turmaData } = await supabase
             .from('turmas')
             .select('nome, serie, ano')
             .eq('id', turmaId)
             .single();
         
-        if (errorTurma) throw errorTurma;
-        
-        // Extrai ano escolar (prioridade: serie > ano > nome)
-        let anoEscolar = parseInt(turmaData.serie) || parseInt(turmaData.ano);
-        
+        let anoEscolar = parseInt(turmaData?.serie) || parseInt(turmaData?.ano);
         if (!anoEscolar || isNaN(anoEscolar)) {
-            const match = turmaData.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
-            if (match) {
-                anoEscolar = parseInt(match[1]);
-            }
+            const match = turmaData?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
         }
         
-        if (!anoEscolar || isNaN(anoEscolar) || anoEscolar < 1 || anoEscolar > 9) {
-            container.innerHTML = `<p style="color: #dc3545; text-align: center;">⚠️ Não foi possível identificar o ano escolar da turma "${turmaData.nome}".</p>`;
+        if (!anoEscolar || anoEscolar < 1 || anoEscolar > 9) {
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Ano escolar inválido.</p>';
             return;
         }
         
-        console.log('🔍 [BIMESTRAL] Ano escolar detectado:', anoEscolar);
+        // Mostra filtros de bimestres anteriores (se bimestre > 1)
+        if (bimestre > 1) {
+            filtroDiv.style.display = 'block';
+            checkboxesDiv.innerHTML = '';
+            for (let i = 1; i < bimestre; i++) {
+                checkboxesDiv.innerHTML += `
+                    <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; background: #f0f4ff; padding: 6px 12px; border-radius: 4px;">
+                        <input type="checkbox" class="chk-bim-anterior" value="${i}" onchange="atualizarAEsBimestral()">
+                        <span style="font-size: 13px;">${i}º Bimestre</span>
+                    </label>
+                `;
+            }
+        } else {
+            filtroDiv.style.display = 'none';
+        }
         
-        // 🔍 PASSO 2: Buscar o planejamento existente
-        const { data: planejamentoExistente, error: errorPlan } = await supabase
+        // Busca as AEs
+        await atualizarAEsBimestral();
+        
+    } catch (e) {
+        console.error('❌ Erro ao carregar AEs:', e);
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
+    }
+}
+
+// ========================================================================
+// 🔄 ATUALIZAR AEs (CHAMADO AO MARCAR/DESMARCAR BIMESTRES ANTERIORES)
+// ========================================================================
+async function atualizarAEsBimestral() {
+    const turmaId = parseInt(document.getElementById('selTurmaPlanejamento').value);
+    const anoLetivo = parseInt(document.getElementById('selAnoPlanejamento').value);
+    const bimestre = parseInt(document.getElementById('selBimestrePlanejamento').value);
+    const professorId = getUsuarioLogadoId();
+    const container = document.getElementById('listaAEsPlanejamento');
+    
+    if (!turmaId || !anoLetivo || !bimestre) return;
+    
+    try {
+        // Descobre ano escolar
+        const { data: turmaData } = await supabase
+            .from('turmas')
+            .select('nome, serie, ano')
+            .eq('id', turmaId)
+            .single();
+        
+        let anoEscolar = parseInt(turmaData?.serie) || parseInt(turmaData?.ano);
+        if (!anoEscolar || isNaN(anoEscolar)) {
+            const match = turmaData?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
+        }
+        
+        // Monta lista de bimestres a buscar
+        const bimestresParaBuscar = [bimestre];
+        document.querySelectorAll('.chk-bim-anterior:checked').forEach(chk => {
+            bimestresParaBuscar.push(parseInt(chk.value));
+        });
+        
+        container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando AEs...</p>';
+        
+        // Busca AEs de todos os bimestres selecionados
+        const { data: aes, error } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb, bimestre')
+            .eq('ano', anoEscolar)
+            .in('bimestre', bimestresParaBuscar)
+            .order('bimestre', { ascending: true })
+            .then(() => supabase
+                .from('aprendizagens_essenciais')
+                .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb, bimestre')
+                .eq('ano', anoEscolar)
+                .in('bimestre', bimestresParaBuscar)
+                .order('codigo', { ascending: true })
+            );
+        
+        // Versão simplificada (sem then duplo):
+        const { data: aes2, error: error2 } = await supabase
+            .from('aprendizagens_essenciais')
+            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb, bimestre')
+            .eq('ano', anoEscolar)
+            .in('bimestre', bimestresParaBuscar)
+            .order('bimestre', { ascending: true });
+        
+        if (error2) throw error2;
+        
+        if (!aes2 || aes2.length === 0) {
+            container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada.</p>';
+            return;
+        }
+        
+        // Busca planejamento existente para marcar AEs salvas
+        const { data: planExistente } = await supabase
             .from('planejamentos')
-            .select('*')
+            .select('aprendizagens_essenciais, observacoes')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
             .eq('ano_letivo', anoLetivo)
             .eq('bimestre', bimestre)
             .maybeSingle();
         
-        if (errorPlan) console.error('⚠️ Erro ao buscar planejamento:', errorPlan);
-        
-        // 🔍 PASSO 3: Buscar as AEs do ano escolar correto
-        const { data: aes, error: errorAE } = await supabase
-            .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb')
-            .eq('ano', anoEscolar)
-            .eq('bimestre', bimestre)
-            .order('codigo', { ascending: true });
-        
-        if (errorAE) throw errorAE;
-        
-        if (!aes || aes.length === 0) {
-            container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para o ${anoEscolar}º ano, ${bimestre}º bimestre.</p>`;
-            return;
-        }
-        
-        // 🔍 PASSO 4: Pega as AEs já marcadas no planejamento existente
         let aesMarcadasIds = [];
-        if (planejamentoExistente && planejamentoExistente.aprendizagens_essenciais) {
+        if (planExistente?.aprendizagens_essenciais) {
             try {
-                const aesObj = JSON.parse(planejamentoExistente.aprendizagens_essenciais);
+                const aesObj = JSON.parse(planExistente.aprendizagens_essenciais);
                 aesMarcadasIds = aesObj.map(a => parseInt(a.id));
-            } catch (e) {
-                console.error('Erro ao parsear AEs salvas:', e);
-            }
+            } catch (e) {}
         }
         
-        // 🔍 PASSO 5: Preenche o campo de observações se existir
-        if (obsField && planejamentoExistente) {
-            obsField.value = planejamentoExistente.observacoes || '';
+        if (planExistente?.observacoes) {
+            document.getElementById('obsPlanejamento').value = planExistente.observacoes;
         }
         
-        // 🔍 PASSO 6: Monta o HTML das AEs (agrupadas por unidade temática)
+        // Agrupa por bimestre e unidade temática
         const agrupadas = {};
-        aes.forEach(ae => {
-            const tema = ae.unidade_tematica || 'Outros';
-            if (!agrupadas[tema]) agrupadas[tema] = [];
-            agrupadas[tema].push(ae);
+        aes2.forEach(ae => {
+            const key = `${ae.bimestre}º Bim - ${ae.unidade_tematica || 'Outros'}`;
+            if (!agrupadas[key]) agrupadas[key] = [];
+            agrupadas[key].push(ae);
         });
         
         let html = '';
         let contador = 0;
         
-        // Banner de status
-        if (planejamentoExistente) {
-            const statusCor = planejamentoExistente.status === 'finalizado' ? '#10b981' : '#f59e0b';
-            const statusTexto = planejamentoExistente.status === 'finalizado' ? '✅ FINALIZADO' : '📝 RASCUNHO';
-            html += `<div style="background: ${statusCor}20; border-left: 4px solid ${statusCor}; padding: 10px; border-radius: 6px; margin-bottom: 16px; font-weight: bold; color: ${statusCor};">
-                ${statusTexto} — Planejamento já existe para esta combinação
-            </div>`;
-        }
-        
-        Object.keys(agrupadas).sort().forEach(tema => {
+        Object.keys(agrupadas).sort().forEach(grupo => {
             html += `<div style="margin-bottom: 16px;">`;
-            html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${tema}</h4>`;
+            html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${grupo}</h4>`;
             
-            agrupadas[tema].forEach(ae => {
+            agrupadas[grupo].forEach(ae => {
                 contador++;
                 const marcada = aesMarcadasIds.includes(ae.id) ? 'checked' : '';
                 const prioridade = ae.prioridade_saeb 
@@ -192,11 +277,127 @@ async function carregarAEsPlanejamento() {
         });
         
         container.innerHTML = html;
-        console.log(`✅ [BIMESTRAL] ${contador} AEs carregadas (${aesMarcadasIds.length} já marcadas)`);
+        console.log(`✅ [BIMESTRAL] ${contador} AEs carregadas`);
         
     } catch (e) {
-        console.error('❌ [BIMESTRAL] Erro crítico:', e);
-        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Falha de conexão.</p>';
+        console.error('❌ Erro ao carregar AEs:', e);
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
+    }
+}
+
+function atualizarContadorAEsBimestral() {
+    const checks = document.querySelectorAll('.ae-checkbox:checked');
+    const ids = Array.from(checks).map(c => parseInt(c.value));
+    document.getElementById('regAEsSelecionadasBimestral').value = JSON.stringify(ids);
+    
+    const contador = document.getElementById('contadorAEsBimestral');
+    if (contador) contador.textContent = ids.length + ' selecionada' + (ids.length !== 1 ? 's' : '');
+}
+
+function marcarTodasAEsBimestral() {
+    document.querySelectorAll('.ae-checkbox').forEach(c => c.checked = true);
+    atualizarContadorAEsBimestral();
+}
+
+function desmarcarTodasAEsBimestral() {
+    document.querySelectorAll('.ae-checkbox').forEach(c => c.checked = false);
+    atualizarContadorAEsBimestral();
+}
+
+// Adiciona listener para atualizar contador quando marcar/desmarcar
+document.addEventListener('change', function(e) {
+    if (e.target.classList.contains('ae-checkbox')) {
+        atualizarContadorAEsBimestral();
+    }
+});
+
+// ========================================================================
+// 💾 SALVAR PLANEJAMENTO BIMESTRAL (ATUALIZADO)
+// ========================================================================
+async function salvarPlanejamento(status) {
+    const selTurma = document.getElementById('selTurmaPlanejamento');
+    const selAno = document.getElementById('selAnoPlanejamento');
+    const selBimestre = document.getElementById('selBimestrePlanejamento');
+    
+    const turmaId = parseInt(selTurma.value);
+    const ano = parseInt(selAno.value);
+    const bimestre = parseInt(selBimestre.value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !ano || !bimestre) {
+        toast('Preencha turma, ano e bimestre!', 'error');
+        return;
+    }
+    
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+    
+    // Pega as AEs marcadas
+    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
+    const aesMarcadas = Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),
+        codigo: cb.dataset.codigo
+    }));
+    
+    if (aesMarcadas.length === 0 && status === 'finalizado') {
+        toast('Selecione pelo menos uma AE para finalizar!', 'error');
+        return;
+    }
+    
+    // Dados do Bimestral (incluindo campos herdados do Anual)
+    const dadosPlanejamento = {
+        professor_id: professorId,
+        turma_id: turmaId,
+        ano_letivo: ano,
+        bimestre: bimestre,
+        disciplina: document.getElementById('inpDisciplinaBimestral').value,
+        objetivos_gerais: document.getElementById('txtObjetivosBimestral').value,
+        metodologia: document.getElementById('txtMetodologiaBimestral').value,
+        recursos: document.getElementById('txtRecursosBimestral').value,
+        projetos: document.getElementById('txtProjetosBimestral').value,
+        avaliacao: document.getElementById('txtAvaliacaoBimestral').value,
+        meta_aprovacao: parseFloat(document.getElementById('inpMetaAprovacaoBim').value) || 70,
+        meta_participacao: parseFloat(document.getElementById('inpMetaParticipacaoBim').value) || 80,
+        aprendizagens_essenciais: JSON.stringify(aesMarcadas),
+        observacoes: document.getElementById('obsPlanejamento').value || '',
+        status: status,
+        updated_at: new Date().toISOString()
+    };
+    
+    try {
+        const { data: existentes } = await supabase
+            .from('planejamentos')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre);
+        
+        const existente = existentes && existentes.length > 0 ? existentes[0] : null;
+        
+        let response;
+        if (existente) {
+            response = await supabase
+                .from('planejamentos')
+                .update(dadosPlanejamento)
+                .eq('id', existente.id)
+                .select();
+        } else {
+            response = await supabase
+                .from('planejamentos')
+                .insert([dadosPlanejamento])
+                .select();
+        }
+        
+        if (response.error) throw response.error;
+        
+        toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
+        
+    } catch (e) {
+        console.error('❌ Erro ao salvar:', e);
+        toast('Erro ao salvar: ' + e.message, 'error');
     }
 }
 
@@ -358,105 +559,6 @@ async function gerarPDFPlanejamento() {
 async function finalizarPlanejamento() {
     await salvarPlanejamento('finalizado');
     setTimeout(() => { gerarPDFPlanejamento(); }, 1000);
-}
-
-// ========================================================================
-// 💾 SALVAR PLANEJAMENTO BIMESTRAL
-// ========================================================================
-async function salvarPlanejamento(status) {
-    const selTurma = document.getElementById('selTurmaPlanejamento');
-    const selAno = document.getElementById('selAnoPlanejamento');
-    const selBimestre = document.getElementById('selBimestrePlanejamento');
-    const obs = document.getElementById('obsPlanejamento');
-    
-    const turmaId = parseInt(selTurma.value);
-    const ano = parseInt(selAno.value);
-    const bimestre = parseInt(selBimestre.value);
-    const professorId = getUsuarioLogadoId();
-    
-    console.log('🔍 DEBUG - Dados do formulário:', { turmaId, ano, bimestre, professorId });
-    
-    if (!turmaId || !ano || !bimestre) {
-        toast('Preencha turma, ano e bimestre!', 'error');
-        return;
-    }
-    
-    if (!professorId) {
-        toast('Erro: usuário não identificado!', 'error');
-        return;
-    }
-    
-    const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
-    const aesMarcadas = Array.from(checkboxes).map(cb => ({
-        id: parseInt(cb.value),
-        codigo: cb.dataset.codigo
-    }));
-    
-    console.log('🔍 DEBUG - AEs marcadas:', aesMarcadas.length);
-    
-    if (aesMarcadas.length === 0 && status === 'finalizado') {
-        toast('Selecione pelo menos uma AE para finalizar!', 'error');
-        return;
-    }
-    
-    try {
-        const { data: existentes, error: errorBusca } = await supabase
-            .from('planejamentos')
-            .select('id')
-            .eq('professor_id', professorId)
-            .eq('turma_id', turmaId)
-            .eq('ano_letivo', ano)
-            .eq('bimestre', bimestre);
-        
-        if (errorBusca) {
-            console.error('❌ Erro na busca:', errorBusca);
-            toast('Erro ao verificar planejamento existente: ' + errorBusca.message, 'error');
-            return;
-        }
-        
-        const existente = existentes && existentes.length > 0 ? existentes[0] : null;
-        console.log('🔍 DEBUG - Planejamento existente:', existente);
-        
-        const dadosPlanejamento = {
-            professor_id: professorId,
-            turma_id: turmaId,
-            ano_letivo: ano,
-            bimestre: bimestre,
-            aprendizagens_essenciais: JSON.stringify(aesMarcadas),
-            observacoes: obs.value || '',
-            status: status,
-            updated_at: new Date().toISOString()
-        };
-        
-        let response;
-        if (existente) {
-            console.log('✏️ Atualizando planejamento existente ID:', existente.id);
-            response = await supabase
-                .from('planejamentos')
-                .update(dadosPlanejamento)
-                .eq('id', existente.id)
-                .select();
-        } else {
-            console.log('➕ Criando novo planejamento');
-            response = await supabase
-                .from('planejamentos')
-                .insert([dadosPlanejamento])
-                .select();
-        }
-        
-        if (response.error) {
-            console.error('❌ Erro ao salvar:', response.error);
-            toast('Erro ao salvar: ' + response.error.message, 'error');
-            return;
-        }
-        
-        console.log('✅ Salvamento bem-sucedido:', response.data);
-        toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
-        
-    } catch (e) {
-        console.error('❌ Erro crítico:', e);
-        toast('Falha ao salvar: ' + e.message, 'error');
-    }
 }
 
 // ========================================================================
