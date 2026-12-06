@@ -385,15 +385,19 @@
         </div>
 
         <!-- NOVO CAMPO: AEs PRIORITÁRIAS COM BOTÃO MANUAL -->
+<!-- AEs PRIORITÁRIAS DO ANO (CARREGAMENTO AUTOMÁTICO) -->
 <div class="form-group">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-        <label style="margin: 0;">🎯 Aprendizagens Essenciais (AEs) Prioritárias do Ano</label>
-        <button type="button" class="btn btn-sm btn-primary" onclick="carregarAEsAnual()">🔄 Carregar AEs</button>
-    </div>
-    <div id="containerAEsAnual" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 6px; background: #f9fafb;">
-        <p style="color: #888; text-align: center; font-size: 13px;">Clique em "Carregar AEs" após selecionar a turma e o ano...</p>
+    <label>🎯 Aprendizagens Essenciais (AEs) do Ano — Marque as Prioritárias</label>
+    <p style="color: #666; font-size: 12px; margin-bottom: 8px;">Todas as AEs do ano escolar aparecem automaticamente. Marque as que serão foco prioritário.</p>
+    <div id="containerAEsAnual" style="max-height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #f9fafb;">
+        <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma para carregar as AEs automaticamente...</p>
     </div>
     <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
+    <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-sm btn-secondary" onclick="marcarTodasAEsAnual()">✅ Marcar Todas</button>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="desmarcarTodasAEsAnual()">❌ Desmarcar Todas</button>
+        <span id="contadorAEsAnual" style="align-self: center; font-weight: bold; color: #4f46e5; font-size: 13px;">0 selecionadas</span>
+    </div>
 </div>
 
         <div class="form-row">
