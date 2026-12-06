@@ -1035,39 +1035,21 @@ async function buscarPlanejamentoAnual() {
 }
 
 // ========================================================================
-// 💾 SALVAR PLANEJAMENTO ANUAL (COM SESSÃO FORÇADA)
+// 💾 SALVAR PLANEJAMENTO ANUAL
 // ========================================================================
 async function salvarPlanejamentoAnual(status) {
     console.log('💾 [ANUAL] Salvando planejamento...', status);
     
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
     const ano = parseInt(document.getElementById('selAnoAnual').value);
+    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
 
-    if (!turmaId || !ano) {
-        toast('Selecione a turma e o ano!', 'error');
+    if (!turmaId || !ano || !professorId) {
+        toast('Selecione a turma, ano e faça login!', 'error');
         return;
     }
-
-    // 🔒 FORÇA A SESSÃO ATIVA ANTES DE SALVAR
-    console.log('🔒 [ANUAL] Verificando sessão...');
-    const { data: { user }, error: sessionError } = await supabase.auth.getUser();
-    
-    if (sessionError || !user) {
-        console.error('❌ [ANUAL] Sessão inválida:', sessionError);
-        toast('Sessão expirada! Faça login novamente.', 'error');
-        return;
-    }
-    
-    const professorId = user.id;
-    console.log('✅ [ANUAL] Sessão válida. Professor ID:', professorId);
 
     const aeIdsJson = document.getElementById('regAEsSelecionadasAnual').value;
-    let aeIdsArray = [];
-    try {
-        aeIdsArray = JSON.parse(aeIdsJson);
-    } catch (e) {
-        console.error('Erro ao parsear ae_ids:', e);
-    }
 
     const dados = {
         professor_id: professorId,
@@ -1079,9 +1061,9 @@ async function salvarPlanejamentoAnual(status) {
         recursos_permanentes: document.getElementById('txtRecursosAnual').value,
         projetos: document.getElementById('txtProjetosAnual').value,
         avaliacao_anual: document.getElementById('txtAvaliacaoAnual').value,
-        meta_aprovacao: parseFloat(document.getElementById('inpMetaAprovacao').value) || 70,
-        meta_participacao: parseFloat(document.getElementById('inpMetaParticipacao').value) || 80,
-        ae_ids: aeIdsArray,
+        meta_aprovacao: parseFloat(document.getElementById('inpMetaAprovacao').value),
+        meta_participacao: parseFloat(document.getElementById('inpMetaParticipacao').value),
+        ae_ids: JSON.parse(aeIdsJson),
         status: status,
         updated_at: new Date().toISOString()
     };
@@ -1089,8 +1071,7 @@ async function salvarPlanejamentoAnual(status) {
     console.log('💾 [ANUAL] Dados a salvar:', dados);
 
     try {
-        // Verifica se já existe
-        const { data: existente, error: errorBusca } = await supabase
+        const { data: existente } = await supabase
             .from('planejamento_anual')
             .select('id')
             .eq('professor_id', professorId)
@@ -1098,35 +1079,17 @@ async function salvarPlanejamentoAnual(status) {
             .eq('ano_letivo', ano)
             .maybeSingle();
 
-        if (errorBusca) {
-            console.error('❌ [ANUAL] Erro na busca:', errorBusca);
-            throw errorBusca;
-        }
-
         let response;
         if (existente) {
             console.log('✏️ [ANUAL] Atualizando ID:', existente.id);
-            response = await supabase
-                .from('planejamento_anual')
-                .update(dados)
-                .eq('id', existente.id)
-                .select();
+            response = await supabase.from('planejamento_anual').update(dados).eq('id', existente.id);
         } else {
             console.log('➕ [ANUAL] Criando novo registro');
-            response = await supabase
-                .from('planejamento_anual')
-                .insert([dados])
-                .select();
+            response = await supabase.from('planejamento_anual').insert([dados]);
         }
 
-        if (response.error) {
-            console.error('❌ [ANUAL] Erro no salvamento:', response.error);
-            throw response.error;
-        }
-
-        console.log('✅ [ANUAL] Salvamento bem-sucedido:', response.data);
-        toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
-        
+        if (response.error) throw response.error;
+        toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo'}!`, 'success');
     } catch (e) {
         console.error('❌ [ANUAL] Erro ao salvar:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
