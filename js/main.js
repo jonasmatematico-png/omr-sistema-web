@@ -804,7 +804,7 @@ async function carregarResumoSemana(professorId) {
 }
 
 // ========================================================================
-// 📅 PLANEJAMENTO ANUAL - CARREGAR TURMAS (COM ANO EMBUTIDO)
+// 📅 PLANEJAMENTO ANUAL - CARREGAR TELA E TURMAS (COM ANO EMBUTIDO)
 // ========================================================================
 async function carregarTelaPlanejamentoAnual() {
     console.log('📅 [ANUAL] Tela aberta, carregando turmas...');
@@ -821,31 +821,33 @@ async function carregarTelaPlanejamentoAnual() {
         select.innerHTML = '<option value="">-- Selecione a turma --</option>';
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
-                // Extrai o ano do nome (ex: "6º Ano A" → 6)
+                // 🔍 Extrai o ano do nome (ex: "6º Ano A" → 6)
                 let anoEscolar = 0;
                 const match = turma.nome.match(/(\d+)[º°ª]?\s*(ano|série|serie)/i);
-                if (match) anoEscolar = parseInt(match[1]);
+                if (match) {
+                    anoEscolar = parseInt(match[1]);
+                }
                 
                 const option = document.createElement('option');
                 option.value = turma.id;
                 option.textContent = turma.nome;
-                option.dataset.ano = anoEscolar;
+                option.dataset.ano = anoEscolar; // Guarda o ano no option!
                 select.appendChild(option);
             });
-            console.log(`✅ [ANUAL] ${resultado.turmas.length} turmas carregadas`);
+            console.log(`✅ [ANUAL] ${resultado.turmas.length} turmas carregadas com ano escolar`);
         }
     } catch (e) { console.error('❌ [ANUAL] Erro turmas:', e); }
 }
 
 // ========================================================================
-// 🎯 CARREGAR TODAS AS AEs DO ANO (AUTOMÁTICO + AGRUPADO POR BIMESTRE)
+// 🎯 CARREGAR AEs (VERSÃO SIMPLES: USA ANO DO OPTION)
 // ========================================================================
 async function carregarAEsAnual() {
-    console.log('🔍 [ANUAL] Carregando AEs automaticamente...');
+    console.log('🔍 [ANUAL] Iniciando carregamento de AEs...');
     
     const selectTurma = document.getElementById('selTurmaAnual');
+    const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
     const container = document.getElementById('containerAEsAnual');
-    const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
     
     if (!container) return;
     
@@ -853,171 +855,88 @@ async function carregarAEsAnual() {
     const optionSelecionado = selectTurma.options[selectTurma.selectedIndex];
     const anoEscolar = parseInt(optionSelecionado?.dataset?.ano || 0);
     
-    console.log('🔍 [ANUAL] Turma:', turmaId, '| Ano Escolar:', anoEscolar);
+    console.log('🔍 [ANUAL] Turma ID:', turmaId, '| Ano Escolar:', anoEscolar, '| Ano Letivo:', anoLetivo);
     
     if (!turmaId || !anoEscolar) {
-        container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione uma turma com ano no nome (ex: "6º Ano A").</p>';
+        container.innerHTML = '<p style="color: #dc3545; text-align: center; font-size: 13px;">⚠️ Selecione uma turma válida (com ano no nome, ex: "6º Ano A").</p>';
         return;
     }
     
-    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando todas as AEs do ' + anoEscolar + 'º ano...</p>';
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando AEs do ' + anoEscolar + 'º ano...</p>';
     
     try {
-        // Busca TODAS as AEs do ano escolar, sem filtro de bimestre
         const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, bimestre, habilidade_bncc')
+            .select('id, codigo, titulo, bimestre')
             .eq('ano', anoEscolar)
-            .order('bimestre', { ascending: true })
-            .then(() => supabase
-                .from('aprendizagens_essenciais')
-                .select('id, codigo, titulo, bimestre, habilidade_bncc')
-                .eq('ano', anoEscolar)
-                .order('codigo', { ascending: true })
-            );
+            .order('codigo', { ascending: true });
         
-        // Versão simplificada (sem then duplo):
-        const { data: aes2, error: error2 } = await supabase
-            .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, bimestre, habilidade_bncc')
-            .eq('ano', anoEscolar)
-            .order('bimestre', { ascending: true });
+        console.log('🔍 [ANUAL] Resultado:', { total: aes?.length || 0, error });
         
-        console.log('🔍 [ANUAL] Resultado:', { total: aes2?.length || 0, error: error2 });
-        
-        if (error2) {
-            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + error2.message + '</p>';
+        if (error) {
+            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + error.message + '</p>';
             return;
         }
         
-        if (!aes2 || aes2.length === 0) {
-            container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para o ${anoEscolar}º ano.</p>`;
+        if (!aes || aes.length === 0) {
+            container.innerHTML = `<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE encontrada para o ${anoEscolar}º ano.</p>`;
             return;
         }
         
-        // Agrupa por bimestre
-        const agrupadas = { 1: [], 2: [], 3: [], 4: [], 0: [] };
-        aes2.forEach(ae => {
-            const bim = ae.bimestre || 0;
-            if (!agrupadas[bim]) agrupadas[bim] = [];
-            agrupadas[bim].push(ae);
-        });
+        container.innerHTML = aes.map(ae => `
+            <div style="display: flex; align-items: flex-start; margin-bottom: 4px; padding: 2px 0;">
+                <input type="checkbox" class="ae-anual-check" value="${ae.id}" 
+                       data-bimestre="${ae.bimestre || 1}"
+                       onchange="atualizarAEsAnual()" 
+                       style="margin: 2px 8px 0 0; flex-shrink: 0; cursor: pointer;">
+                <span style="font-size: 12px; color: #1f2937;">
+                    <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
+                </span>
+            </div>
+        `).join('');
         
-        let html = '';
-        let total = 0;
-        
-        const nomesBimestre = { 1: '1º Bimestre', 2: '2º Bimestre', 3: '3º Bimestre', 4: '4º Bimestre', 0: 'Sem Bimestre Definido' };
-        
-        Object.keys(agrupadas).sort().forEach(bim => {
-            const lista = agrupadas[bim];
-            if (lista.length === 0) return;
-            
-            html += `<div style="margin-bottom: 16px;">`;
-            html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${nomesBimestre[bim]} (${lista.length} AEs)</h4>`;
-            
-            lista.forEach(ae => {
-                total++;
-                html += `
-                <div style="display: flex; align-items: flex-start; margin-bottom: 4px; padding: 4px 0;">
-                    <input type="checkbox" class="ae-anual-check" value="${ae.id}" 
-                           data-bimestre="${ae.bimestre || 1}"
-                           data-codigo="${ae.codigo}"
-                           onchange="atualizarAEsAnual()" 
-                           style="margin: 2px 8px 0 0; flex-shrink: 0; cursor: pointer; width: 16px; height: 16px;">
-                    <span style="font-size: 12px; color: #1f2937; line-height: 1.3;">
-                        <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
-                    </span>
-                </div>`;
-            });
-            
-            html += `</div>`;
-        });
-        
-        container.innerHTML = html;
-        console.log(`✅ [ANUAL] ${total} AEs carregadas e organizadas por bimestre!`);
-        
-        // Se houver planejamento existente, marca as AEs salvas
-        if (professorId && turmaId) {
-            await marcarAEsSalvasAnual(professorId, turmaId);
-        }
+        console.log('✅ [ANUAL] ' + aes.length + ' AEs carregadas!');
         
     } catch (e) {
-        console.error('❌ [ANUAL] Erro crítico:', e);
+        console.error('❌ [ANUAL] Erro:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + e.message + '</p>';
     }
-}
-
-// ========================================================================
-// 🔍 MARCAR AEs JÁ SALVAS NO PLANEJAMENTO
-// ========================================================================
-async function marcarAEsSalvasAnual(professorId, turmaId) {
-    const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
-    if (!anoLetivo) return;
-    
-    try {
-        const { data } = await supabase
-            .from('planejamento_anual')
-            .select('ae_ids')
-            .eq('professor_id', professorId)
-            .eq('turma_id', turmaId)
-            .eq('ano_letivo', anoLetivo)
-            .maybeSingle();
-        
-        if (data && data.ae_ids && Array.isArray(data.ae_ids)) {
-            data.ae_ids.forEach(id => {
-                const chk = document.querySelector(`.ae-anual-check[value="${id}"]`);
-                if (chk) chk.checked = true;
-            });
-            atualizarAEsAnual();
-            console.log('✅ [ANUAL] AEs salvas marcadas:', data.ae_ids.length);
-        }
-    } catch (e) { console.error('Erro ao marcar AEs salvas:', e); }
 }
 
 function atualizarAEsAnual() {
     const checks = document.querySelectorAll('.ae-anual-check:checked');
     const ids = Array.from(checks).map(c => parseInt(c.value));
     document.getElementById('regAEsSelecionadasAnual').value = JSON.stringify(ids);
-    
-    const contador = document.getElementById('contadorAEsAnual');
-    if (contador) contador.textContent = ids.length + ' selecionada' + (ids.length !== 1 ? 's' : '');
+    console.log('✅ [ANUAL] AEs selecionadas:', ids.length);
 }
 
-function marcarTodasAEsAnual() {
-    document.querySelectorAll('.ae-anual-check').forEach(c => c.checked = true);
-    atualizarAEsAnual();
-}
-
-function desmarcarTodasAEsAnual() {
-    document.querySelectorAll('.ae-anual-check').forEach(c => c.checked = false);
-    atualizarAEsAnual();
-}
-
-// ========================================================================
-// 🔍 BUSCAR PLANEJAMENTO ANUAL (AJUSTADO)
-// ========================================================================
 async function buscarPlanejamentoAnual() {
     console.log('🔍 [ANUAL] Buscando planejamento existente...');
     
     const selectTurma = document.getElementById('selTurmaAnual');
     const turmaId = parseInt(selectTurma.value);
     const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
+    const optionSelecionado = selectTurma.options[selectTurma.selectedIndex];
+    const anoEscolar = parseInt(optionSelecionado?.dataset?.ano || 0);
     const professorId = typeof getUsuarioLogadoId === 'function' ? getUsuarioLogadoId() : localStorage.getItem('sb_uid');
+
+    console.log('🔍 [ANUAL] Turma:', turmaId, '| Ano Escolar:', anoEscolar, '| Ano Letivo:', anoLetivo);
 
     if (!turmaId || !anoLetivo || !professorId) return;
 
-    // Carrega as AEs automaticamente
+    // Carrega as AEs
     await carregarAEsAnual();
 
-    // Preenche os outros campos
     try {
-        const { data } = await supabase
+        const { data, error } = await supabase
             .from('planejamento_anual')
             .select('*')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
             .eq('ano_letivo', anoLetivo)
             .maybeSingle();
+
+        if (error) throw error;
 
         if (data) {
             console.log('✅ [ANUAL] Planejamento encontrado');
@@ -1029,6 +948,14 @@ async function buscarPlanejamentoAnual() {
             document.getElementById('txtAvaliacaoAnual').value = data.avaliacao_anual || '';
             document.getElementById('inpMetaAprovacao').value = data.meta_aprovacao || 70;
             document.getElementById('inpMetaParticipacao').value = data.meta_participacao || 80;
+            
+            if (data.ae_ids && Array.isArray(data.ae_ids)) {
+                data.ae_ids.forEach(id => {
+                    const chk = document.querySelector(`.ae-anual-check[value="${id}"]`);
+                    if (chk) chk.checked = true;
+                });
+                atualizarAEsAnual();
+            }
             toast('📂 Planejamento anual carregado!', 'info');
         }
     } catch (e) { console.error('❌ [ANUAL] Erro:', e); }
