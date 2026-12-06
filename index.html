@@ -118,21 +118,28 @@
 
                 <!-- 📅 PLANEJAMENTO -->
                 <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
-                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
-                        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
-                        <span class="omr-chevron">▾</span>
-                    </button>
-                    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
-                        <div class="omr-grupo-inner">
-                            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual" onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
-                                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
-                            </button>
-                            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
-                                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
-                            </button>
-                        </div>
-                    </div>
-                </section>
+    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
+        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
+        <span class="omr-chevron">▾</span>
+    </button>
+    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
+        <div class="omr-grupo-inner">
+            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual" onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
+                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
+            </button>
+            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
+                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
+            </button>
+            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-semanal" onclick="navegarPara('view-planejamento-semanal', this); carregarTelaPlanejamentoSemanal();">
+                <span class="omr-folha-icone">📆</span> Planejamento Semanal
+            </button>
+            <!-- NOVO: PLANEJAMENTO DE AULA -->
+            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-aula" onclick="navegarPara('view-planejamento-aula', this); carregarTelaPlanejamentoAula();">
+                <span class="omr-folha-icone">📝</span> Planejamento de Aula
+            </button>
+        </div>
+    </div>
+</section>
 
                 <!-- ⚡ FLUXO DIÁRIO -->
                 <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
@@ -412,7 +419,7 @@
                 </div>
             </div>
 
-            <!-- ============================================================ -->
+<!-- ============================================================ -->
 <!-- ✅ VIEW: PLANEJAMENTO BIMESTRAL (COM HERANÇA DO ANUAL) -->
 <!-- ============================================================ -->
 <div id="view-planejamento" class="view">
@@ -523,6 +530,81 @@
     <div style="display: flex; gap: 10px; margin-top: 20px;">
         <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamento('rascunho')">💾 SALVAR RASCUNHO</button>
         <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="finalizarPlanejamento()">📄 FINALIZAR E ENVIAR</button>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ✅ VIEW: PLANEJAMENTO DE AULA (CARTÕES + PREVIEW TABELA) -->
+<!-- ============================================================ -->
+<div id="view-planejamento-aula" class="view">
+    <h2>📝 Planejamento de Aula (Rotina Semanal)</h2>
+    <p style="color: #666; margin-bottom: 20px;">Preencha os 5 cartões abaixo. O sistema gera a tabela automaticamente para copiar na planilha da escola.</p>
+    
+    <!-- Seleção Inicial -->
+    <div class="card">
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="selTurmaAula" onchange="carregarContextoAula()">
+                    <option value="">Carregando turmas...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🎓 Ano Letivo</label>
+                <select id="selAnoAula" onchange="carregarContextoAula()">
+                    <option value="2026" selected>2026</option>
+                    <option value="2027">2027</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📆 Bimestre</label>
+                <select id="selBimestreAula" onchange="carregarContextoAula()">
+                    <option value="1">1º Bimestre</option>
+                    <option value="2">2º Bimestre</option>
+                    <option value="3">3º Bimestre</option>
+                    <option value="4">4º Bimestre</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📅 Mês</label>
+                <select id="mesAula">
+                    <option value="Fevereiro">Fevereiro</option>
+                    <option value="Março">Março</option>
+                    <option value="Abril">Abril</option>
+                    <option value="Maio">Maio</option>
+                    <option value="Junho">Junho</option>
+                    <option value="Agosto">Agosto</option>
+                    <option value="Setembro">Setembro</option>
+                    <option value="Outubro">Outubro</option>
+                    <option value="Novembro">Novembro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>🔢 Nº da Semana</label>
+                <input type="number" id="numSemanaAula" min="1" max="5" placeholder="Ex: 1">
+            </div>
+        </div>
+    </div>
+
+    <!-- 5 Cartões de Aulas -->
+    <div id="containerCartoesAulas" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 20px;">
+        <!-- Os 5 cartões serão gerados via JS -->
+    </div>
+
+    <!-- Botões de Ação -->
+    <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+        <button class="btn btn-success" style="flex: 1; padding: 14px; min-width: 200px;" onclick="salvarPlanejamentoAula('rascunho')">💾 SALVAR RASCUNHO</button>
+        <button class="btn btn-primary" style="flex: 1; padding: 14px; min-width: 200px;" onclick="salvarPlanejamentoAula('confirmado')">✅ CONFIRMAR SEMANA</button>
+        <button class="btn btn-secondary" style="flex: 1; padding: 14px; min-width: 200px;" onclick="gerarPreviewTabela()">👁️ VER TABELA</button>
+        <button class="btn btn-primary" style="flex: 1; padding: 14px; min-width: 200px; background: #10b981;" onclick="copiarTabulado()">📋 COPIAR TABULADO</button>
+    </div>
+
+    <!-- Preview da Tabela -->
+    <div id="areaPreviewTabela" style="margin-top: 20px; display: none;">
+        <div class="card">
+            <h3>📋 Preview da Tabela (formato planilha)</h3>
+            <div id="previewTabelaConteudo" style="overflow-x: auto;"></div>
+        </div>
     </div>
 </div>
 
