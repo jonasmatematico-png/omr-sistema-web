@@ -36,7 +36,6 @@
                 <div class="form-group">
                     <label>E-mail</label>
                     <input type="email" id="loginEmail" placeholder="seu@email.com" required>
-
                 </div>
                 <div class="form-group">
                     <label>Senha</label>
@@ -65,7 +64,7 @@
     </div>
 
     <!-- ======================================================================== -->
-    <!-- 2. TELA PRINCIPAL DO SISTEMA (O ID "authScreen" É OBRIGATÓRIO!) -->
+    <!-- 2. TELA PRINCIPAL DO SISTEMA -->
     <!-- ======================================================================== -->
     <div id="mainScreen" class="main-screen hidden">
         
@@ -117,25 +116,23 @@
                     </div>
                 </section>
 
-               <!-- 📅 PLANEJAMENTO BIMESTRAL -->
-<section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
-    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
-        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
-        <span class="omr-chevron">▾</span>
-    </button>
-    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
-        <div class="omr-grupo-inner">
-            <!-- NOVO BOTÃO: PLANEJAMENTO ANUAL -->
-            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual" onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
-                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
-            </button>
-            
-            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
-                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
-            </button>
-        </div>
-    </div>
-</section>
+                <!-- 📅 PLANEJAMENTO -->
+                <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')" aria-expanded="false" aria-controls="omr-grupo-planejamento">
+                        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
+                        <span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual" onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
+                                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral" data-view="view-planejamento" onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
+                                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
+                            </button>
+                        </div>
+                    </div>
+                </section>
 
                 <!-- ⚡ FLUXO DIÁRIO -->
                 <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
@@ -216,8 +213,6 @@
                 <button type="button" class="omr-sair" onclick="sair()">🚪 Sair da conta</button>
             </div>
         </aside>
-        <!-- ✅ FIM DO MENU LATERAL -->
-
 
         <!-- LADO DIREITO: ÁREA DE CONTEÚDO -->
         <div class="content">
@@ -331,93 +326,123 @@
                 </div>
             </div>
 
-            <!-- VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
-<!-- VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
-<div id="view-planejamento-anual" class="view">
-    <h2>📅 Planejamento Anual (Visão Macro)</h2>
-    <p style="color: #666; margin-bottom: 20px;">Defina os objetivos, projetos e metas para o ano letivo.</p>
-    
-    <div class="card">
-        <div class="form-row">
-            <div class="form-group">
-                <label>🏫 Turma</label>
-                <select id="selTurmaAnual" onchange="buscarPlanejamentoAnual()">
-                    <option value="">Carregando turmas...</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>🎓 Ano Letivo</label>
-                <select id="selAnoAnual" onchange="buscarPlanejamentoAnual()">
-                    <option value="2026" selected>2026</option>
-                    <option value="2027">2027</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>📚 Disciplina</label>
-                <input type="text" id="inpDisciplinaAnual" value="Matemática">
-            </div>
-        </div>
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: PLANEJAMENTO ANUAL (TOPO DA CASCATA) -->
+            <!-- ============================================================ -->
+            <div id="view-planejamento-anual" class="view">
+                <h2>📅 Planejamento Anual (Visão Macro)</h2>
+                <p style="color: #666; margin-bottom: 20px;">Defina os objetivos, projetos e metas para o ano letivo.</p>
+                
+                <div class="card">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>🏫 Turma</label>
+                            <select id="selTurmaAnual" onchange="buscarPlanejamentoAnual()">
+                                <option value="">Carregando turmas...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>🎓 Ano Letivo</label>
+                            <select id="selAnoAnual" onchange="buscarPlanejamentoAnual()">
+                                <option value="2026" selected>2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>📚 Disciplina</label>
+                            <input type="text" id="inpDisciplinaAnual" value="Matemática">
+                        </div>
+                    </div>
 
-        <div class="form-group">
-            <label>🎯 Objetivos Gerais do Ano</label>
-            <textarea id="txtObjetivosAnual" rows="3" placeholder="Ex: Desenvolver o raciocínio lógico-matemático..."></textarea>
-        </div>
+                    <div class="form-group">
+                        <label>🎯 Objetivos Gerais do Ano</label>
+                        <textarea id="txtObjetivosAnual" rows="3" placeholder="Ex: Desenvolver o raciocínio lógico-matemático..."></textarea>
+                    </div>
 
-        <div class="form-row">
-            <div class="form-group">
-                <label>📋 Metodologia Geral</label>
-                <textarea id="txtMetodologiaAnual" rows="2" placeholder="Ex: Aulas expositivas dialogadas..."></textarea>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📋 Metodologia Geral</label>
+                            <textarea id="txtMetodologiaAnual" rows="2" placeholder="Ex: Aulas expositivas dialogadas..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>🛠️ Recursos Permanentes</label>
+                            <textarea id="txtRecursosAnual" rows="2" placeholder="Ex: Livro didático, material dourado..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🚀 Projetos Anuais</label>
+                        <textarea id="txtProjetosAnual" rows="3" placeholder="Ex: Feira de Matemática, Olimpíada OBMEP, Projeto Horta..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📊 Avaliação Anual</label>
+                        <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3)..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🎯 Aprendizagens Essenciais (AEs) do Ano — Marque as Prioritárias</label>
+                        <p style="color: #666; font-size: 12px; margin-bottom: 8px;">Todas as AEs do ano escolar aparecem automaticamente. Marque as que serão foco prioritário.</p>
+                        <div id="containerAEsAnual" style="max-height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #f9fafb;">
+                            <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma para carregar as AEs automaticamente...</p>
+                        </div>
+                        <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
+                        <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="marcarTodasAEsAnual()">✅ Marcar Todas</button>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="desmarcarTodasAEsAnual()">❌ Desmarcar Todas</button>
+                            <span id="contadorAEsAnual" style="align-self: center; font-weight: bold; color: #4f46e5; font-size: 13px;">0 selecionadas</span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>🏆 Meta de Aprovação (%)</label>
+                            <input type="number" id="inpMetaAprovacao" value="70" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>🤝 Meta de Participação (%)</label>
+                            <input type="number" id="inpMetaParticipacao" value="80" min="0" max="100">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('rascunho')">💾 SALVAR RASCUNHO</button>
+                        <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('finalizado')">✅ FINALIZAR</button>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <label>🛠️ Recursos Permanentes</label>
-                <textarea id="txtRecursosAnual" rows="2" placeholder="Ex: Livro didático, material dourado..."></textarea>
-            </div>
-        </div>
 
-        <!-- NOVO CAMPO: PROJETOS -->
-        <div class="form-group">
-            <label>🚀 Projetos Anuais</label>
-            <textarea id="txtProjetosAnual" rows="3" placeholder="Ex: Feira de Matemática, Olimpíada OBMEP, Projeto Horta..."></textarea>
-        </div>
-
-        <div class="form-group">
-            <label>📊 Avaliação Anual</label>
-            <textarea id="txtAvaliacaoAnual" rows="2" placeholder="Ex: Provas bimestrais (peso 7), atividades contínuas (peso 3)..."></textarea>
-        </div>
-
-        <!-- NOVO CAMPO: AEs PRIORITÁRIAS COM BOTÃO MANUAL -->
-<!-- AEs PRIORITÁRIAS DO ANO (CARREGAMENTO AUTOMÁTICO) -->
-<div class="form-group">
-    <label>🎯 Aprendizagens Essenciais (AEs) do Ano — Marque as Prioritárias</label>
-    <p style="color: #666; font-size: 12px; margin-bottom: 8px;">Todas as AEs do ano escolar aparecem automaticamente. Marque as que serão foco prioritário.</p>
-    <div id="containerAEsAnual" style="max-height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #f9fafb;">
-        <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma para carregar as AEs automaticamente...</p>
-    </div>
-    <input type="hidden" id="regAEsSelecionadasAnual" value="[]">
-    <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-sm btn-secondary" onclick="marcarTodasAEsAnual()">✅ Marcar Todas</button>
-        <button type="button" class="btn btn-sm btn-secondary" onclick="desmarcarTodasAEsAnual()">❌ Desmarcar Todas</button>
-        <span id="contadorAEsAnual" style="align-self: center; font-weight: bold; color: #4f46e5; font-size: 13px;">0 selecionadas</span>
-    </div>
-</div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label>🏆 Meta de Aprovação (%)</label>
-                <input type="number" id="inpMetaAprovacao" value="70" min="0" max="100">
-            </div>
-            <div class="form-group">
-                <label>🤝 Meta de Participação (%)</label>
-                <input type="number" id="inpMetaParticipacao" value="80" min="0" max="100">
-            </div>
-        </div>
-
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('rascunho')">💾 SALVAR RASCUNHO</button>
-            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarPlanejamentoAnual('finalizado')">✅ FINALIZAR</button>
-        </div>
-    </div>
-</div>
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: PLANEJAMENTO BIMESTRAL (CORRIGIDO - AGORA TEM SUA PRÓPRIA VIEW!) -->
+            <!-- ============================================================ -->
+            <div id="view-planejamento" class="view">
+                <h2>📅 Planejamento Bimestral</h2>
+                <p style="color: #666; margin-bottom: 20px;">Selecione a turma, ano e bimestre para carregar as AEs.</p>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🏫 Turma</label>
+                        <select id="selTurmaPlanejamento" onchange="carregarAEsPlanejamento()">
+                            <option value="">Carregando turmas...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>🎓 Ano Letivo</label>
+                        <select id="selAnoPlanejamento" onchange="carregarAEsPlanejamento()">
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>📆 Bimestre</label>
+                        <select id="selBimestrePlanejamento" onchange="carregarAEsPlanejamento()">
+                            <option value="1">1º Bimestre</option>
+                            <option value="2">2º Bimestre</option>
+                            <option value="3">3º Bimestre</option>
+                            <option value="4">4º Bimestre</option>
+                        </select>
+                    </div>
+                </div>
 
                 <div class="card">
                     <h3>🎯 Aprendizagens Essenciais (AEs)</h3>
@@ -426,17 +451,19 @@
                         <p style="text-align: center; color: #888;">Selecione uma turma e bimestre para carregar as AEs...</p>
                     </div>
                 </div>
+                
                 <div class="card">
                     <h3>📝 Observações do Professor</h3>
                     <textarea id="obsPlanejamento" rows="4" placeholder="Ex: Focar em reforço de tabuada para o 6º Ano A..." style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ddd;"></textarea>
                 </div>
+                
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
                     <button class="btn btn-success" style="flex: 1; padding: 14px;" onclick="salvarPlanejamento('rascunho')">💾 SALVAR RASCUNHO</button>
                     <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="finalizarPlanejamento()">📄 FINALIZAR E ENVIAR</button>
                 </div>
             </div>
 
-            <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje - VERSÃO COMPLETA) -->
+            <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
             <div id="view-hoje" class="view">
                 <h2>⚡ Fluxo Diário: Registro de Aula</h2>
                 
@@ -475,15 +502,13 @@
                         </div>
                     </div>
 
-                    <!-- AE e Habilidades (MÚLTIPLA SELEÇÃO) -->
-        <div class="form-group">
-            <label>🎯 Aprendizagens Essenciais (AEs) Trabalhadas (Marque quantas precisar)</label>
-            <div id="regAEContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 8px; border-radius: 6px; background: #f9fafb;">
-                <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para carregar as AEs do planejamento...</p>
-            </div>
-            <!-- Campo oculto para salvar o array de IDs no banco -->
-            <input type="hidden" id="regAEsSelecionadas" value="[]">
-        </div>
+                    <div class="form-group">
+                        <label>🎯 Aprendizagens Essenciais (AEs) Trabalhadas (Marque quantas precisar)</label>
+                        <div id="regAEContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 8px; border-radius: 6px; background: #f9fafb;">
+                            <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para carregar as AEs do planejamento...</p>
+                        </div>
+                        <input type="hidden" id="regAEsSelecionadas" value="[]">
+                    </div>
 
                     <div class="form-group">
                         <label>📚 Habilidades BNCC (preenchido automaticamente)</label>
@@ -1008,7 +1033,7 @@
 
 
     <!-- ======================================================================== -->
-    <!-- MODAIS (DEVEM FICAR FORA DA div.content, NO FINAL DO BODY) -->
+    <!-- MODAIS -->
     <!-- ======================================================================== -->
 
     <!-- FAB IA -->
@@ -1043,7 +1068,6 @@
                     <button class="ia-tab" id="tabPlanejar" onclick="mudarAbaIA('planejar')">Planejar Aula</button>
                     <button class="ia-tab" id="tabExperts" onclick="mudarAbaIA('experts')">🎓 Experts de IA</button>
                 </div>
-                <!-- Conteúdo das abas da IA mantido conforme original para não estender demais, mas estruturalmente correto -->
                 <div id="abaGerar">
                     <div class="form-row">
                         <div class="form-group">
