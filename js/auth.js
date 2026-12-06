@@ -80,7 +80,9 @@ function limparSessao() {
     console.log('🧹 Sessão limpa');
 }
 
-async function fazerLogin() {
+async function fazerLogin(event) {
+    if (event) event.preventDefault();  // ← ESSA LINHA É A SOLUÇÃO!
+    
     var email = document.getElementById('loginEmail').value.trim();
     var password = document.getElementById('loginPassword').value;
     if (!email || !password) { toast('Preencha e-mail e senha', 'error'); return; }
@@ -121,9 +123,12 @@ async function criarConta() {
     } catch (e) { toast('Falha de conexão: ' + e.message, 'error'); }
 }
 
-function sair() { 
+function sair(event) { 
+    if (event) event.preventDefault();
     limparSessao();
     supabase.auth.signOut().then(() => {
+        location.reload();
+    }).catch(() => {
         location.reload();
     });
 }
