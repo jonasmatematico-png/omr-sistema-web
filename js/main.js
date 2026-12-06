@@ -1269,6 +1269,412 @@ async function salvarPlanejamentoAnual(status) {
 }
 
 // ========================================================================
+// 📝 PLANEJAMENTO DE AULA - CARREGAR TELA
+// ========================================================================
+async function carregarTelaPlanejamentoAula() {
+    console.log('📝 [AULA] Tela aberta, carregando turmas...');
+    const select = document.getElementById('selTurmaAula');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+    const emailLogado = localStorage.getItem('sb_email');
+    if (!emailLogado) return;
+
+    try {
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
+        const resultado = await response.json();
+        select.innerHTML = '<option value="">-- Selecione a turma --</option>';
+        if (resultado.sucesso && resultado.turmas) {
+            resultado.turmas.forEach(turma => {
+                const option = document.createElement('option');
+                option.value = turma.id;
+                option.textContent = turma.nome;
+                select.appendChild(option);
+            });
+        }
+    } catch (e) { console.error('❌ [AULA] Erro turmas:', e); }
+    
+    // Gera os 5 cartões vazios
+    gerarCartoesAulas();
+}
+
+// ========================================================================
+// 🎴 GERAR 5 CARTÕES DE AULAS
+// ========================================================================
+function gerarCartoesAulas() {
+    const container = document.getElementById('containerCartoesAulas');
+    if (!container) return;
+    
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+        html += `
+        <div class="card" style="border-left: 4px solid #4f46e5;">
+            <h4 style="margin: 0 0 12px 0; color: #4f46e5;">📚 Aula ${i}</h4>
+            
+            <div class="form-group">
+                <label>🎯 Habilidade (digite o código)</label>
+                <input type="text" id="ae_busca_${i}" placeholder="Ex: EF06MA11" 
+                       oninput="buscarAE(${i}, this.value)" 
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <div id="ae_sugestoes_${i}" style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; margin-top: 4px; display: none; background: white;"></div>
+                <input type="hidden" id="ae_id_${i}" value="">
+            </div>
+            
+            <div class="form-group">
+                <label>📝 Descritivo (auto)</label>
+                <textarea id="descritivo_${i}" rows="2" readonly style="width: 100%; padding: 8px; background: #f3f4f6; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>📚 Objeto do Conhecimento (auto)</label>
+                <textarea id="objeto_${i}" rows="2" readonly style="width: 100%; padding: 8px; background: #f3f4f6; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>🛠️ Estratégias e Recursos</label>
+                <textarea id="estrategias_${i}" rows="2" placeholder="Ex: Aula expositiva, slides, livro didático..." 
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>✅ Atividade Avaliativa</label>
+                <textarea id="avaliacao_${i}" rows="2" placeholder="Ex: Exercícios do livro p.45..." 
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>📋 Tipo e Conteúdo da Atividade</label>
+                <input type="text" id="tipo_avaliacao_${i}" placeholder="Ex: Individual, 5 questões de frações" 
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div class="form-group">
+                <label>🧩 Atividade Adaptada (NEE)</label>
+                <textarea id="adaptacao_${i}" rows="2" placeholder="Ex: Reduzir nº de questões, usar apoio visual..." 
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+        </div>`;
+    }
+    
+    container.innerHTML = html;
+}
+
+// ========================================================================
+// 🔍 AUTOCOMPLETE DE AE (BUSCA NA TABELA aprendizagens_essenciais)
+// ========================================================================
+let debounceTimer = null;
+
+async function buscarAE(numeroAula, texto) {
+    clearTimeout(debounceTimer);
+    const sugestoesDiv = document.getElementById(`ae_sugestoes_${numeroAula}`);
+    
+    if (!texto || texto.length < 3) {
+        sugestoesDiv.style.display = 'none';
+        return;
+    }
+    
+    debounceTimer = setTimeout(async () => {
+        try {
+            const { data: aes, error } = await supabase
+                .from('aprendizagens_essenciais')
+                .select('id, codigo, titulo, escopo_resumido, unidade_tematica')
+                .ilike('codigo', `%${texto}%`)
+                .limit(5);
+            
+            if (error) throw error;
+            
+            if (!aes || aes.length === 0) {
+                sugestoesDiv.innerHTML = '<p style="padding: 8px; color: #888; font-size: 12px;">Nenhuma AE encontrada</p>';
+                sugestoesDiv.style.display = 'block';
+                return;
+            }
+            
+            sugestoesDiv.innerHTML = aes.map(ae => `
+                <div onclick="selecionarAE(${numeroAula}, ${ae.id}, '${ae.codigo.replace(/'/g, "\\'")}', '${ae.titulo.replace(/'/g, "\\'")}', '${(ae.escopo_resumido || '').replace(/'/g, "\\'")}')" 
+                     style="padding: 8px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 12px;">
+                    <strong style="color: #4f46e5;">${ae.codigo}</strong> - ${ae.titulo}
+                    <div style="color: #666; font-size: 11px;">${ae.unidade_tematica || ''}</div>
+                </div>
+            `).join('');
+            
+            sugestoesDiv.style.display = 'block';
+            
+        } catch (e) {
+            console.error('Erro ao buscar AE:', e);
+        }
+    }, 300);
+}
+
+function selecionarAE(numeroAula, aeId, codigo, titulo, objeto) {
+    document.getElementById(`ae_busca_${numeroAula}`).value = codigo;
+    document.getElementById(`ae_id_${numeroAula}`).value = aeId;
+    document.getElementById(`descritivo_${numeroAula}`).value = titulo;
+    document.getElementById(`objeto_${numeroAula}`).value = objeto;
+    document.getElementById(`ae_sugestoes_${numeroAula}`).style.display = 'none';
+}
+
+// Fecha sugestões ao clicar fora
+document.addEventListener('click', function(e) {
+    if (!e.target.id || !e.target.id.startsWith('ae_busca_')) {
+        document.querySelectorAll('[id^="ae_sugestoes_"]').forEach(div => {
+            div.style.display = 'none';
+        });
+    }
+});
+
+// ========================================================================
+// 💾 SALVAR PLANEJAMENTO DE AULA
+// ========================================================================
+async function salvarPlanejamentoAula(status) {
+    console.log('💾 [AULA] Salvando...', status);
+    
+    const turmaId = parseInt(document.getElementById('selTurmaAula').value);
+    const ano = parseInt(document.getElementById('selAnoAula').value);
+    const bimestre = parseInt(document.getElementById('selBimestreAula').value);
+    const mes = document.getElementById('mesAula').value;
+    const numSemana = parseInt(document.getElementById('numSemanaAula').value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !ano || !bimestre || !numSemana) {
+        toast('Preencha turma, ano, bimestre e nº da semana!', 'error');
+        return;
+    }
+    
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+    
+    // Coleta dados das 5 aulas
+    const aulas = [];
+    for (let i = 1; i <= 5; i++) {
+        const aeId = document.getElementById(`ae_id_${i}`).value;
+        const habilidades = document.getElementById(`ae_busca_${i}`).value;
+        const objetivos = document.getElementById(`descritivo_${i}`).value;
+        const conteudo = document.getElementById(`objeto_${i}`).value;
+        const estrategias = document.getElementById(`estrategias_${i}`).value;
+        const avaliacao = document.getElementById(`avaliacao_${i}`).value;
+        const tipo = document.getElementById(`tipo_avaliacao_${i}`).value;
+        const adaptacao = document.getElementById(`adaptacao_${i}`).value;
+        
+        // Só salva se tiver pelo menos a habilidade preenchida
+        if (habilidades || aeId) {
+            aulas.push({
+                professor_id: professorId,
+                turma_id: turmaId,
+                ano_letivo: ano,
+                bimestre: bimestre,
+                numero_semana: numSemana,
+                numero_aula: i,
+                ae_id: aeId ? parseInt(aeId) : null,
+                habilidades: habilidades,
+                objetivos: objetivos,
+                conteudo: conteudo,
+                estrategias_recursos: estrategias,
+                atividade_avaliativa: avaliacao,
+                tipo: tipo,
+                alunos_nee_adaptacao: adaptacao ? JSON.stringify({adaptacao: adaptacao}) : null,
+                status: status
+            });
+        }
+    }
+    
+    if (aulas.length === 0) {
+        toast('Preencha pelo menos uma aula!', 'error');
+        return;
+    }
+    
+    try {
+        // Deleta as aulas existentes desta semana (para recriar)
+        await supabase
+            .from('plano_aula')
+            .delete()
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre)
+            .eq('numero_semana', numSemana);
+        
+        // Insere as novas
+        const { error } = await supabase
+            .from('plano_aula')
+            .insert(aulas);
+        
+        if (error) throw error;
+        
+        toast(`✅ ${aulas.length} aula(s) ${status === 'confirmado' ? 'confirmada(s)' : 'salva(s)'}!`, 'success');
+        
+    } catch (e) {
+        console.error('❌ [AULA] Erro:', e);
+        toast('Erro ao salvar: ' + e.message, 'error');
+    }
+}
+
+// ========================================================================
+// 👁️ GERAR PREVIEW DA TABELA
+// ========================================================================
+function gerarPreviewTabela() {
+    const area = document.getElementById('areaPreviewTabela');
+    const conteudo = document.getElementById('previewTabelaConteudo');
+    
+    let html = `
+    <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+        <thead>
+            <tr style="background: #4f46e5; color: white;">
+                <th style="padding: 6px; border: 1px solid #ddd; min-width: 120px;">Campo</th>
+                <th style="padding: 6px; border: 1px solid #ddd;">Aula 1</th>
+                <th style="padding: 6px; border: 1px solid #ddd;">Aula 2</th>
+                <th style="padding: 6px; border: 1px solid #ddd;">Aula 3</th>
+                <th style="padding: 6px; border: 1px solid #ddd;">Aula 4</th>
+                <th style="padding: 6px; border: 1px solid #ddd;">Aula 5</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">🎯 Habilidade</td>`;
+    
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`ae_busca_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">📝 Descritivo</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`descritivo_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">📚 Objeto</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`objeto_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">🛠️ Estratégias</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`estrategias_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">✅ Atividade Aval.</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`avaliacao_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">📋 Tipo</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`tipo_avaliacao_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr><tr>
+                <td style="padding: 6px; border: 1px solid #ddd; font-weight: bold; background: #f0f4ff;">🧩 Adaptação NEE</td>`;
+    for (let i = 1; i <= 5; i++) {
+        html += `<td style="padding: 6px; border: 1px solid #ddd;">${document.getElementById(`adaptacao_${i}`).value || '-'}</td>`;
+    }
+    html += `</tr></tbody></table>`;
+    
+    conteudo.innerHTML = html;
+    area.style.display = 'block';
+    area.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ========================================================================
+// 📋 COPIAR TABULADO (PARA COLAR NO GOOGLE SHEETS)
+// ========================================================================
+function copiarTabulado() {
+    const linhas = [
+        ['Campo', 'Aula 1', 'Aula 2', 'Aula 3', 'Aula 4', 'Aula 5'],
+        ['Habilidade'],
+        ['Descritivo'],
+        ['Objeto do Conhecimento'],
+        ['Estratégias e Recursos'],
+        ['Atividade Avaliativa'],
+        ['Tipo e Conteúdo'],
+        ['Atividade Adaptada (NEE)']
+    ];
+    
+    for (let i = 1; i <= 5; i++) {
+        linhas[1].push(document.getElementById(`ae_busca_${i}`).value || '');
+        linhas[2].push(document.getElementById(`descritivo_${i}`).value || '');
+        linhas[3].push(document.getElementById(`objeto_${i}`).value || '');
+        linhas[4].push(document.getElementById(`estrategias_${i}`).value || '');
+        linhas[5].push(document.getElementById(`avaliacao_${i}`).value || '');
+        linhas[6].push(document.getElementById(`tipo_avaliacao_${i}`).value || '');
+        linhas[7].push(document.getElementById(`adaptacao_${i}`).value || '');
+    }
+    
+    // Converte para texto tabulado (TAB entre colunas, ENTER entre linhas)
+    const textoTabulado = linhas.map(linha => linha.join('\t')).join('\n');
+    
+    // Copia para a área de transferência
+    navigator.clipboard.writeText(textoTabulado).then(() => {
+        toast('✅ Tabela copiada! Cole no Google Sheets com Ctrl+V', 'success');
+    }).catch(() => {
+        // Fallback para navegadores mais antigos
+        const textarea = document.createElement('textarea');
+        textarea.value = textoTabulado;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        toast('✅ Tabela copiada! Cole no Google Sheets com Ctrl+V', 'success');
+    });
+}
+
+// ========================================================================
+// 🔄 CARREGAR CONTEXTO DA AULA (quando muda turma/ano/bimestre)
+// ========================================================================
+async function carregarContextoAula() {
+    const turmaId = parseInt(document.getElementById('selTurmaAula').value);
+    const ano = parseInt(document.getElementById('selAnoAula').value);
+    const bimestre = parseInt(document.getElementById('selBimestreAula').value);
+    const numSemana = parseInt(document.getElementById('numSemanaAula').value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !ano || !bimestre || !numSemana || !professorId) return;
+    
+    try {
+        const { data: aulasExistentes, error } = await supabase
+            .from('plano_aula')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', ano)
+            .eq('bimestre', bimestre)
+            .eq('numero_semana', numSemana)
+            .order('numero_aula', { ascending: true });
+        
+        if (error) throw error;
+        
+        if (aulasExistentes && aulasExistentes.length > 0) {
+            // Preenche os cartões com os dados existentes
+            aulasExistentes.forEach(aula => {
+                const i = aula.numero_aula;
+                if (i >= 1 && i <= 5) {
+                    document.getElementById(`ae_busca_${i}`).value = aula.habilidades || '';
+                    document.getElementById(`ae_id_${i}`).value = aula.ae_id || '';
+                    document.getElementById(`descritivo_${i}`).value = aula.objetivos || '';
+                    document.getElementById(`objeto_${i}`).value = aula.conteudo || '';
+                    document.getElementById(`estrategias_${i}`).value = aula.estrategias_recursos || '';
+                    document.getElementById(`avaliacao_${i}`).value = aula.atividade_avaliativa || '';
+                    document.getElementById(`tipo_avaliacao_${i}`).value = aula.tipo || '';
+                    
+                    // Adaptação pode estar em JSON
+                    if (aula.alunos_nee_adaptacao) {
+                        try {
+                            const adapt = JSON.parse(aula.alunos_nee_adaptacao);
+                            document.getElementById(`adaptacao_${i}`).value = adapt.adaptacao || '';
+                        } catch (e) {
+                            document.getElementById(`adaptacao_${i}`).value = aula.alunos_nee_adaptacao;
+                        }
+                    }
+                }
+            });
+            
+            toast('📂 Planejamento da semana carregado!', 'info');
+        }
+        
+    } catch (e) {
+        console.error('❌ [AULA] Erro ao carregar:', e);
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
