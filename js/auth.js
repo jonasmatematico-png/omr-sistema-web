@@ -1,5 +1,5 @@
 // ========================================================================
-// 🔐 SEÇÃO: AUTENTICAÇÃO E SESSÃO (auth.js)
+// 🔐 SEÇÃO: AUTENTICAÇÃO E SESSÃO (auth.js) - VERSÃO BLINDADA
 // ========================================================================
 
 function trocarTab(tab) {
@@ -24,13 +24,19 @@ function guardarSessao(j) {
             refresh_token: j.refresh_token
         }).then(() => {
             console.log('✅ Sessão salva no Supabase');
+        }).catch(e => {
+            console.error('❌ Erro ao salvar sessão:', e);
         });
         
-        // Salva os dados no localStorage (ISSO QUE ESTAVA FALTANDO!)
+        // Salva os dados no localStorage
         if (j.user) {
             localStorage.setItem('sb_uid', j.user.id);
             localStorage.setItem('sb_email', j.user.email);
+            localStorage.setItem('sb_token', j.access_token);
+            localStorage.setItem('sb_refresh', j.refresh_token);
             userEmail = j.user.email;
+            token = j.access_token;
+            refreshToken = j.refresh_token;
             console.log('✅ ID do usuário salvo:', j.user.id);
             console.log('✅ Email salvo:', j.user.email);
         }
@@ -45,11 +51,33 @@ async function refrescarSessao() {
             headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' }, 
             body: JSON.stringify({ refresh_token: refreshToken }) 
         });
-        if (!r.ok) return false;
+        if (!r.ok) {
+            console.warn('⚠️ Refresh token inválido, limpando sessão...');
+            limparSessao();
+            return false;
+        }
         var j = await r.json();
-        if (j.access_token) { guardarSessao(j); return true; }
+        if (j.access_token) { 
+            guardarSessao(j); 
+            return true; 
+        }
         return false;
-    } catch (e) { return false; }
+    } catch (e) { 
+        console.error('❌ Erro ao refresh:', e);
+        limparSessao();
+        return false; 
+    }
+}
+
+function limparSessao() {
+    localStorage.removeItem('sb_token');
+    localStorage.removeItem('sb_refresh');
+    localStorage.removeItem('sb_uid');
+    localStorage.removeItem('sb_email');
+    token = null;
+    refreshToken = null;
+    userEmail = null;
+    console.log('🧹 Sessão limpa');
 }
 
 async function fazerLogin() {
@@ -94,10 +122,10 @@ async function criarConta() {
 }
 
 function sair() { 
-    localStorage.removeItem('sb_token'); 
-    localStorage.removeItem('sb_refresh'); 
-    localStorage.removeItem('sb_email'); 
-    location.reload(); 
+    limparSessao();
+    supabase.auth.signOut().then(() => {
+        location.reload();
+    });
 }
 
 async function mostrarPrincipal(email) {
@@ -115,22 +143,20 @@ async function mostrarPrincipal(email) {
     let modulosAtivos = [];
 
     try {
-    const response = await fetch(`${API_BASE_URL}/api/perfil?email=${encodeURIComponent(emailFinal)}`);
-    if (response.ok) {
-        const resultado = await response.json();
-        if (resultado.sucesso && resultado.perfil && resultado.perfil.modulos_ativos) {
-            modulosAtivos = resultado.perfil.modulos_ativos;
+        const response = await fetch(`${API_BASE_URL}/api/perfil?email=${encodeURIComponent(emailFinal)}`);
+        if (response.ok) {
+            const resultado = await response.json();
+            if (resultado.sucesso && resultado.perfil && resultado.perfil.modulos_ativos) {
+                modulosAtivos = resultado.perfil.modulos_ativos;
+            }
+        } else {
+            console.warn("⚠️ Backend retornou erro. Usando fallback.");
+            modulosAtivos = ['ia_geral']; 
         }
-    } else {
-        console.warn("⚠️ Backend retornou erro. Usando fallback: libera IA para todos.");
-        // FALLBACK: Se o backend falhar, assume que o usuário tem acesso à IA
-        modulosAtivos = ['ia_geral']; 
+    } catch (e) {
+        console.error("Erro na comunicação com o backend de perfil:", e);
+        modulosAtivos = ['ia_geral'];
     }
-} catch (e) {
-    console.error("Erro na comunicação com o backend de perfil:", e);
-    // FALLBACK: Se der erro de conexão, libera a IA
-    modulosAtivos = ['ia_geral'];
-}
 
     aplicarPermissoesNoMenu(modulosAtivos, emailFinal);
 
@@ -149,19 +175,14 @@ function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
     console.log("🔍 DEBUG - Email final:", emailUsuario);
     console.log("🔍 DEBUG - Módulos recebidos:", modulosRaw);
 
-    // 🚨 REGRA DE OURO ABSOLUTA: Se for o gestor, libera TUDO e nem pergunta pro backend
     const emailGestorMaster = 'jonasmatematico@yahoo.com.br';
     if (emailUsuario && emailUsuario.toLowerCase().trim() === emailGestorMaster.toLowerCase().trim()) {
         console.log("🔓 MODO GESTOR MASTER ATIVADO! Acesso total garantido.");
-        
-        // 🤖 GARANTE QUE O ROBÔ APAREÇA PARA O GESTOR
         const fabIa = document.querySelector('.fab-ia');
         if (fabIa) fabIa.style.display = 'flex';
-        
-        return; // Sai da função, não esconde NADA
+        return;
     }
 
-    // Normaliza os dados (caso venha como string do Supabase)
     let modulos = [];
     if (Array.isArray(modulosRaw)) {
         modulos = modulosRaw;
@@ -174,7 +195,6 @@ function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
         return;
     }
 
-    // Aplica o bloqueio para usuários normais
     const itensMenu = document.querySelectorAll('.menu-item[data-modulo]');
     itensMenu.forEach(item => {
         const moduloDoBotao = item.getAttribute('data-modulo').toLowerCase();
@@ -189,13 +209,10 @@ function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
     }
 }
 
-// 🆕 NOVA FUNÇÃO: Carrega Provas e Turmas de forma SEGURA (COM TIMEOUT DE 15s)
 async function carregarSelectsDiagnosticoDireto() {
-    // 1. Carregar Provas (Continua direto do Supabase - é rápido)
     const selProva = document.getElementById('selectAvaliacao');
     if (selProva) {
         try {
-            // ✅ CERTO - carrega SÓ as provas do professor logado
             const professorId = getUsuarioLogadoId();
             if (!professorId) {
                 selProva.innerHTML = '<option value="">Erro: usuário não identificado</option>';
@@ -205,7 +222,7 @@ async function carregarSelectsDiagnosticoDireto() {
             const { data: provas, error } = await supabase
                 .from('avaliacoes')
                 .select('id, nome')
-                .eq('professor_id', professorId)  // ← FILTRO AQUI!
+                .eq('professor_id', professorId)
                 .order('id', { ascending: false });
             selProva.innerHTML = '<option value="">-- Escolha uma prova --</option>';
             if (!error && provas) {
@@ -216,7 +233,6 @@ async function carregarSelectsDiagnosticoDireto() {
         }
     }
     
-    // 2. Carregar Turmas PELO BACKEND SEGURO (COM PROTEÇÃO CONTRA TRAVAMENTO)
     const selTurma = document.getElementById('selectTurma');
     if (selTurma) {
         selTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
@@ -227,13 +243,12 @@ async function carregarSelectsDiagnosticoDireto() {
         
         console.log("🔍 Tentando buscar turmas em:", url);
 
-        // Configuração de Timeout (15 segundos)
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 15000); 
 
         try {
             const response = await fetch(url, { signal: controller.signal });
-            clearTimeout(timeoutId); // Se deu certo, cancela o timer
+            clearTimeout(timeoutId);
             
             if (!response.ok) throw new Error(`Erro HTTP: ${response.status}`);
             
@@ -248,31 +263,57 @@ async function carregarSelectsDiagnosticoDireto() {
                 console.log(`✅ Carregadas ${resultado.turmas.length} turmas para ${emailLogado}`);
             } else {
                 selTurma.innerHTML = '<option value="">⚠️ Nenhuma turma liberada para este perfil</option>';
-                console.log("⚠️ Nenhuma turma encontrada para este professor.");
             }
         } catch (e) {
             clearTimeout(timeoutId);
             console.error("❌ Erro ao buscar turmas no backend:", e);
-            // Mostra erro na tela em vez de ficar carregando para sempre
             selTurma.innerHTML = '<option value="">❌ Erro de conexão (Tente recarregar a página)</option>';
         }
     }
 }
 
-// Inicialização automática se já estiver logado
+// ========================================================================
+// 🚀 INICIALIZAÇÃO AUTOMÁTICA (VERSÃO BLINDADA)
+// ========================================================================
 (async function () { 
+    // Lê tokens do localStorage
+    token = localStorage.getItem('sb_token');
+    refreshToken = localStorage.getItem('sb_refresh');
+    userEmail = localStorage.getItem('sb_email');
+    
+    console.log('🔍 [INIT] Token existe?', !!token);
+    console.log('🔍 [INIT] Refresh existe?', !!refreshToken);
+    console.log('🔍 [INIT] Email:', userEmail);
+    
     if (token && userEmail) { 
-        // 🔑 Registra a sessão salva no cliente Supabase
         try {
-            await supabase.auth.setSession({
+            // Tenta restaurar a sessão
+            const { data, error } = await supabase.auth.setSession({
                 access_token: token,
                 refresh_token: refreshToken
             });
+            
+            if (error) {
+                console.warn('⚠️ Sessão inválida:', error.message);
+                console.log('🧹 Limpando sessão corrompida...');
+                limparSessao();
+                // Mostra tela de login
+                document.getElementById('authScreen').classList.remove('hidden');
+                document.getElementById('mainScreen').classList.add('hidden');
+                return;
+            }
+            
             console.log('✅ Sessão restaurada no cliente Supabase');
+            mostrarPrincipal(userEmail);
         } catch (e) {
-            console.warn('⚠️ Token expirado, tentando renovar...');
-            await refrescarSessao();
+            console.error('❌ Erro ao restaurar sessão:', e);
+            limparSessao();
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('mainScreen').classList.add('hidden');
         }
-        mostrarPrincipal(userEmail);
-    } 
+    } else {
+        console.log('ℹ️ Nenhuma sessão ativa, mostrando login');
+        document.getElementById('authScreen').classList.remove('hidden');
+        document.getElementById('mainScreen').classList.add('hidden');
+    }
 })();
