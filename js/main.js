@@ -1675,13 +1675,14 @@ async function carregarContextoAula() {
 }
 
 // ========================================================================
-// 🧙‍♂️ WIZARD DE PLANEJAMENTO DE AULA
+// 🧙‍♂️ WIZARD DE PLANEJAMENTO DE AULA - v2
 // ========================================================================
 let passoAtual = 1;
 const totalPassos = 5;
+let aesDisponiveis = [];
+let perfisNEETurma = [];
 
 function mudarPasso(direcao) {
-    // Validação simples antes de avançar
     if (direcao === 1 && !validarPassoAtual()) return;
 
     document.getElementById(`step${passoAtual}`).style.display = 'none';
@@ -1694,116 +1695,358 @@ function mudarPasso(direcao) {
 }
 
 function atualizarInterfaceWizard() {
-    // Atualiza barra de progresso
     const porcentagem = (passoAtual / totalPassos) * 100;
     document.getElementById('barraProgresso').style.width = `${porcentagem}%`;
     document.getElementById('progressoTexto').innerText = `${Math.round(porcentagem)}%`;
     
-    const titulos = ['Contexto', 'Habilidade (AE)', 'Estratégias e Material', 'Avaliação e NEE', 'Revisar e Exportar'];
+    const titulos = ['Contexto', 'Habilidades (AEs)', 'Estratégias e Material', 'Avaliação e NEE', 'Revisar e Exportar'];
     document.getElementById('passoAtualTexto').innerText = `Passo ${passoAtual} de 5: ${titulos[passoAtual-1]}`;
 
-    // Botões
     document.getElementById('btnVoltar').style.display = passoAtual === 1 ? 'none' : 'block';
     document.getElementById('btnAvancar').style.display = passoAtual === 5 ? 'none' : 'block';
     document.getElementById('btnSalvar').style.display = passoAtual === 5 ? 'block' : 'none';
     document.getElementById('btnCopiar').style.display = passoAtual === 5 ? 'block' : 'none';
+    document.getElementById('btnNovo').style.display = passoAtual === 5 ? 'block' : 'none';
+}
+
+function novoPlanejamento() {
+    if (!confirm('Iniciar um novo planejamento? Os dados não salvos serão perdidos.')) return;
+    
+    // Limpa todos os campos
+    document.querySelectorAll('#view-planejamento-aula input, #view-planejamento-aula textarea, #view-planejamento-aula select').forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else el.value = '';
+    });
+    
+    document.getElementById('w_descritivo').value = '';
+    document.getElementById('w_objeto').value = '';
+    document.getElementById('listaAEsWizard').innerHTML = '<p style="color: #888; text-align: center;">Selecione a turma e o bimestre...</p>';
+    document.getElementById('resultadoIAEstrategias').innerHTML = '';
+    document.getElementById('resultadoIAAdaptacao').innerHTML = '';
+    document.getElementById('avisoNEE').style.display = 'none';
+    document.getElementById('detalhesNEE').style.display = 'none';
+    
+    passoAtual = 1;
+    document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
+    document.getElementById('step1').style.display = 'block';
+    atualizarInterfaceWizard();
 }
 
 function validarPassoAtual() {
     if (passoAtual === 1) {
         if (!document.getElementById('w_turma').value || !document.getElementById('w_data').value) {
-            alert('Por favor, preencha a Turma e a Data.');
+            toast('Preencha a Turma e a Data.', 'error');
             return false;
         }
     }
     if (passoAtual === 2) {
-        if (!document.getElementById('w_ae_select').value) {
-            alert('Selecione uma Habilidade (AE).');
+        const ids = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+        if (ids.length === 0) {
+            toast('Selecione pelo menos uma AE.', 'error');
             return false;
         }
     }
     return true;
 }
 
-// Carrega Turmas e AEs do Bimestral
-async function carregarContextoWizard() {
-    const turmaId = document.getElementById('w_turma').value;
-    const bimestre = document.getElementById('w_bimestre').value;
-    const selectAE = document.getElementById('w_ae_select');
+// Carrega turmas e inicia o wizard
+async function carregarTelaPlanejamentoAula() {
+    passoAtual = 1;
+    document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
+    document.getElementById('step1').style.display = 'block';
+    atualizarInterfaceWizard();
     
-    if (!turmaId) return;
-    
-    // 1. Carrega AEs do Planejamento Bimestral (Simulação - ajuste conforme sua tabela real)
-    // Aqui você buscaria na tabela 'planejamentos' as AEs salvas para este bimestre
-    // Por enquanto, vou carregar da tabela 'aprendizagens_essenciais' filtrada
-    selectAE.innerHTML = '<option value="">⏳ Carregando...</option>';
+    const selectTurma = document.getElementById('w_turma');
+    selectTurma.innerHTML = '<option value="">⏳ Carregando...</option>';
+    const email = localStorage.getItem('sb_email');
     
     try {
-        // Pega o ano escolar da turma para filtrar
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const res = await response.json();
+        selectTurma.innerHTML = '<option value="">-- Selecione --</option>';
+        if (res.turmas) res.turmas.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.id; opt.text = t.nome;
+            selectTurma.appendChild(opt);
+        });
+    } catch (e) { console.error('Erro turmas:', e); }
+}
+
+// Quando muda turma ou bimestre, carrega as AEs
+async function carregarContextoWizard() {
+    await carregarAEsDoBimestre();
+    const turmaId = document.getElementById('w_turma').value;
+    if (turmaId) await verificarNEETurma(turmaId);
+}
+
+async function carregarAEsDoBimestre() {
+    const turmaId = document.getElementById('w_turma').value;
+    const bimestre = parseInt(document.getElementById('w_bimestre').value);
+    const container = document.getElementById('listaAEsWizard');
+    
+    if (!turmaId) {
+        container.innerHTML = '<p style="color: #888; text-align: center;">Selecione a turma...</p>';
+        return;
+    }
+    
+    container.innerHTML = '<p style="color: #4f46e5; text-align: center;">⏳ Carregando AEs...</p>';
+    
+    try {
+        // Descobre ano escolar da turma
         const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
-        let anoEscolar = 6; // Fallback
+        let anoEscolar = 6;
         const match = turma?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
         if (match) anoEscolar = parseInt(match[1]);
 
-        const { data: aes } = await supabase
+        const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, escopo_resumido')
+            .select('id, codigo, titulo, escopo_resumido, unidade_tematica')
             .eq('ano', anoEscolar)
             .eq('bimestre', bimestre)
             .order('codigo');
             
-        selectAE.innerHTML = '<option value="">-- Selecione a AE --</option>';
-        if (aes) {
-            aes.forEach(ae => {
-                const opt = document.createElement('option');
-                opt.value = ae.id;
-                opt.dataset.codigo = ae.codigo;
-                opt.dataset.titulo = ae.titulo;
-                opt.dataset.objeto = ae.escopo_resumido || '';
-                opt.text = `${ae.codigo} - ${ae.titulo}`;
-                selectAE.appendChild(opt);
-            });
+        if (error) throw error;
+        
+        aesDisponiveis = aes || [];
+        
+        if (aesDisponiveis.length === 0) {
+            container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para ${anoEscolar}º ano, ${bimestre}º bimestre.</p>`;
+            return;
         }
         
-        // Verifica NEE na turma
-        verificarNEETurma(turmaId);
+        // Agrupa por unidade temática
+        const agrupadas = {};
+        aesDisponiveis.forEach(ae => {
+            const tema = ae.unidade_tematica || 'Outros';
+            if (!agrupadas[tema]) agrupadas[tema] = [];
+            agrupadas[tema].push(ae);
+        });
         
-    } catch (e) { console.error('Erro ao carregar AEs:', e); }
-}
-
-function preencherAutoAE() {
-    const select = document.getElementById('w_ae_select');
-    const opt = select.options[select.selectedIndex];
-    if (opt && opt.value) {
-        document.getElementById('w_descritivo').value = opt.dataset.titulo || '';
-        document.getElementById('w_objeto').value = opt.dataset.objeto || '';
+        let html = '';
+        Object.keys(agrupadas).sort().forEach(tema => {
+            html += `<div style="margin-bottom: 12px;">`;
+            html += `<h4 style="color: #4f46e5; margin: 0 0 6px 0; font-size: 13px; border-bottom: 1px solid #e5e7eb;">📚 ${tema}</h4>`;
+            agrupadas[tema].forEach(ae => {
+                html += `
+                <label style="display: flex; align-items: flex-start; gap: 8px; padding: 6px; background: white; border-radius: 4px; margin-bottom: 4px; cursor: pointer;">
+                    <input type="checkbox" class="ae-wizard-check" value="${ae.id}" 
+                           data-codigo="${ae.codigo}" 
+                           data-titulo="${ae.titulo.replace(/"/g, '&quot;')}" 
+                           data-objeto="${(ae.escopo_resumido || '').replace(/"/g, '&quot;')}"
+                           onchange="atualizarAEsWizard()"
+                           style="margin-top: 3px;">
+                    <div style="flex: 1; font-size: 12px;">
+                        <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
+                    </div>
+                </label>`;
+            });
+            html += `</div>`;
+        });
+        
+        container.innerHTML = html;
+        console.log(`✅ ${aesDisponiveis.length} AEs carregadas`);
+        
+    } catch (e) {
+        console.error('Erro AEs:', e);
+        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar.</p>';
     }
 }
 
+function atualizarAEsWizard() {
+    const checks = document.querySelectorAll('.ae-wizard-check:checked');
+    const ids = Array.from(checks).map(c => parseInt(c.value));
+    document.getElementById('w_ae_ids').value = JSON.stringify(ids);
+    
+    // Concatena descritivos e objetos
+    const descritivos = Array.from(checks).map(c => `• ${c.dataset.codigo}: ${c.dataset.titulo}`).join('\n');
+    const objetos = Array.from(checks).map(c => `• ${c.dataset.codigo}: ${c.dataset.objeto || 'Não informado'}`).join('\n');
+    
+    document.getElementById('w_descritivo').value = descritivos;
+    document.getElementById('w_objeto').value = objetos;
+    
+    document.getElementById('contadorAEsWizard').textContent = `${ids.length} selecionada${ids.length !== 1 ? 's' : ''}`;
+}
+
+function marcarTodasAEsWizard() {
+    document.querySelectorAll('.ae-wizard-check').forEach(c => c.checked = true);
+    atualizarAEsWizard();
+}
+
+function desmarcarTodasAEsWizard() {
+    document.querySelectorAll('.ae-wizard-check').forEach(c => c.checked = false);
+    atualizarAEsWizard();
+}
+
+// Verifica NEE na turma
 async function verificarNEETurma(turmaId) {
-    // Consulta perfis NEE
-    const { data: perfis } = await supabase.from('perfis_nee').select('id').eq('turma_id', turmaId);
-    if (perfis && perfis.length > 0) {
-        document.getElementById('avisoNEE').style.display = 'block';
-        document.getElementById('w_adaptacao').placeholder = `Detectamos ${perfis.length} aluno(s) com NEE. Descreva a adaptação ou use a IA.`;
-    } else {
-        document.getElementById('avisoNEE').style.display = 'none';
+    try {
+        const { data: perfis, error } = await supabase
+            .from('perfis_nee')
+            .select('id, aluno_nome, tipo_nee, nivel_suporte, estrategias_preferenciais')
+            .eq('turma_id', turmaId);
+        
+        if (error) throw error;
+        
+        perfisNEETurma = perfis || [];
+        
+        if (perfisNEETurma.length > 0) {
+            document.getElementById('avisoNEE').style.display = 'block';
+            document.getElementById('textoNEE').textContent = `Esta turma possui ${perfisNEETurma.length} aluno(s) com NEE cadastrado(s).`;
+            
+            const detalhes = perfisNEETurma.map(p => 
+                `• ${p.aluno_nome || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte})`
+            ).join('<br>');
+            
+            document.getElementById('detalhesNEE').innerHTML = `<strong>Perfis detectados:</strong><br>${detalhes}`;
+            document.getElementById('detalhesNEE').style.display = 'block';
+        } else {
+            document.getElementById('avisoNEE').style.display = 'none';
+            document.getElementById('detalhesNEE').style.display = 'none';
+        }
+    } catch (e) {
+        console.error('Erro NEE:', e);
+    }
+}
+
+// IA: Sugerir Estratégias (usando Groq via backend ou direto)
+async function sugerirIAEstrategias() {
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const estrategias = document.getElementById('w_estrategias').value;
+    const material = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
+    
+    if (aeIds.length === 0) {
+        toast('Selecione pelo menos uma AE no Passo 2.', 'error');
+        return;
+    }
+    
+    const aesTexto = aesDisponiveis
+        .filter(ae => aeIds.includes(ae.id))
+        .map(ae => `${ae.codigo} - ${ae.titulo}`)
+        .join('; ');
+    
+    const resultadoDiv = document.getElementById('resultadoIAEstrategias');
+    resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA pensando...</p>';
+    
+    const prompt = `Você é um especialista em didática de Matemática para Ensino Fundamental.
+Sugira 3 estratégias de ensino para esta aula:
+
+Habilidades: ${aesTexto}
+Material disponível: ${material || 'Não especificado'}
+Estratégias já pensadas: ${estrategias || 'Nenhuma'}
+
+Responda em formato de lista, cada estratégia com 2-3 linhas, em português.`;
+
+    try {
+        // Tenta usar a função de IA do sistema (se existir)
+        if (typeof chamarIA === 'function') {
+            const resposta = await chamarIA(prompt);
+            resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 10px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap;">${resposta}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar esta sugestão</button>`;
+        } else {
+            // Fallback: usa fetch direto para o backend de IA
+            const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mensagem: prompt })
+            });
+            const data = await response.json();
+            const texto = data.resposta || data.message || JSON.stringify(data);
+            resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 10px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap;">${texto}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar esta sugestão</button>`;
+        }
+    } catch (e) {
+        resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
+    }
+}
+
+function usarSugestaoIA(campo) {
+    const resultadoDiv = document.getElementById(`resultadoIA${campo === 'estrategias' ? 'Estrategias' : 'Adaptacao'}`);
+    const textoDiv = resultadoDiv.querySelector('div');
+    if (textoDiv) {
+        if (campo === 'estrategias') {
+            document.getElementById('w_estrategias').value = textoDiv.textContent;
+        } else {
+            document.getElementById('w_adaptacao').value = textoDiv.textContent;
+        }
+        toast('✅ Sugestão aplicada!', 'success');
+    }
+}
+
+// IA: Sugerir Adaptação NEE
+async function sugerirAdaptacaoIA() {
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const resultadoDiv = document.getElementById('resultadoIAAdaptacao');
+    
+    if (perfisNEETurma.length === 0) {
+        toast('Nenhum aluno com NEE detectado nesta turma.', 'info');
+        return;
+    }
+    
+    const aesTexto = aesDisponiveis
+        .filter(ae => aeIds.includes(ae.id))
+        .map(ae => `${ae.codigo} - ${ae.titulo}`)
+        .join('; ');
+    
+    const perfisTexto = perfisNEETurma.map(p => 
+        `${p.aluno_nome || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte}) - Estratégias: ${p.estrategias_preferenciais || 'não informadas'}`
+    ).join('\n');
+    
+    resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA analisando perfis NEE...</p>';
+    
+    const prompt = `Você é especialista em educação inclusiva. Sugira adaptações para esta aula:
+
+Habilidades trabalhadas: ${aesTexto}
+
+Alunos com NEE na turma:
+${perfisTexto}
+
+Para cada aluno, sugira:
+1. Adaptação específica da atividade
+2. Estratégia de apoio
+3. Material complementar se necessário
+
+Responda em português, formato de lista.`;
+
+    try {
+        if (typeof chamarIA === 'function') {
+            const resposta = await chamarIA(prompt);
+            resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 10px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap;">${resposta}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
+        } else {
+            const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mensagem: prompt })
+            });
+            const data = await response.json();
+            const texto = data.resposta || data.message || JSON.stringify(data);
+            resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 10px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap;">${texto}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
+        }
+    } catch (e) {
+        resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
     }
 }
 
 function gerarResumoFinal() {
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     const matDetalhe = document.getElementById('w_material_detalhe').value;
-    const materialFinal = `${matCheck} ${matDetalhe ? '(' + matDetalhe + ')' : ''}`;
+    const materialFinal = `${matCheck} ${matDetalhe ? '(' + matDetalhe + ')' : ''}`.trim();
+    
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const aesTexto = aesDisponiveis
+        .filter(ae => aeIds.includes(ae.id))
+        .map(ae => `<li><strong>${ae.codigo}</strong>: ${ae.titulo}</li>`)
+        .join('');
 
     const html = `
-        <strong>📅 Data:</strong> ${document.getElementById('w_data').value} | 
-        <strong>Aula:</strong> ${document.getElementById('w_num_aula').value}ª da semana<br>
-        <strong>🎯 Habilidade:</strong> ${document.getElementById('w_ae_select').options[document.getElementById('w_ae_select').selectedIndex].text}<br>
-        <strong>📚 Material:</strong> ${materialFinal || 'Não especificado'}<br>
-        <strong>🛠️ Estratégias:</strong> ${document.getElementById('w_estrategias').value}<br>
-        <strong>✅ Avaliação:</strong> ${document.getElementById('w_avaliacao').value} (${document.getElementById('w_tipo_avaliacao').value})<br>
-        <strong>🧩 Adaptação NEE:</strong> ${document.getElementById('w_adaptacao').value || 'Nenhuma específica'}
+        <div style="margin-bottom: 12px;"><strong>📅 Data:</strong> ${document.getElementById('w_data').value} | <strong>Aula:</strong> ${document.getElementById('w_num_aula').value}ª da semana</div>
+        <div style="margin-bottom: 12px;"><strong>🎯 Habilidades:</strong><ul style="margin: 5px 0; padding-left: 20px;">${aesTexto}</ul></div>
+        <div style="margin-bottom: 12px;"><strong>📚 Material:</strong> ${materialFinal || 'Não especificado'}</div>
+        <div style="margin-bottom: 12px;"><strong>🛠️ Estratégias:</strong><br>${document.getElementById('w_estrategias').value || '-'}</div>
+        <div style="margin-bottom: 12px;"><strong>✅ Avaliação:</strong> ${document.getElementById('w_avaliacao').value || '-'} (${document.getElementById('w_tipo_avaliacao').value || '-'})</div>
+        <div style="margin-bottom: 12px;"><strong>🧩 Adaptação NEE:</strong><br>${document.getElementById('w_adaptacao').value || 'Nenhuma específica'}</div>
     `;
     document.getElementById('resumoFinal').innerHTML = html;
 }
@@ -1811,6 +2054,11 @@ function gerarResumoFinal() {
 async function salvarAulaFinal() {
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     const matDetalhe = document.getElementById('w_material_detalhe').value;
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const aesTexto = aesDisponiveis
+        .filter(ae => aeIds.includes(ae.id))
+        .map(ae => `${ae.codigo} - ${ae.titulo}`)
+        .join('; ');
     
     const dados = {
         professor_id: getUsuarioLogadoId(),
@@ -1818,8 +2066,9 @@ async function salvarAulaFinal() {
         data: document.getElementById('w_data').value,
         bimestre: parseInt(document.getElementById('w_bimestre').value),
         numero_aula: parseInt(document.getElementById('w_num_aula').value),
-        ae_id: parseInt(document.getElementById('w_ae_select').value),
-        habilidades: document.getElementById('w_ae_select').options[document.getElementById('w_ae_select').selectedIndex].dataset.codigo,
+        ae_id: aeIds[0] || null,
+        ae_ids: aeIds,
+        habilidades: aesTexto,
         objetivos: document.getElementById('w_descritivo').value,
         conteudo: document.getElementById('w_objeto').value,
         estrategias_recursos: document.getElementById('w_estrategias').value,
@@ -1830,68 +2079,54 @@ async function salvarAulaFinal() {
         status: 'confirmado'
     };
 
-    const { error } = await supabase.from('plano_aula').insert([dados]);
-    if (error) {
-        alert('Erro ao salvar: ' + error.message);
-    } else {
-        alert('✅ Aula salva com sucesso!');
-        // Reseta wizard
-        passoAtual = 1;
-        document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
-        document.getElementById('step1').style.display = 'block';
-        atualizarInterfaceWizard();
+    try {
+        const { error } = await supabase.from('plano_aula').insert([dados]);
+        if (error) throw error;
+        toast('✅ Aula salva com sucesso!', 'success');
+    } catch (e) {
+        toast('Erro ao salvar: ' + e.message, 'error');
     }
 }
 
+// 📋 COPIAR NO FORMATO CERTO DA PLANILHA (7 linhas × 1 coluna por aula)
 function copiarParaPlanilha() {
-    // Formata em TSV (Tab Separated Values) para colar no Excel/Sheets
-    const selectAE = document.getElementById('w_ae_select');
-    const codigoAE = selectAE.options[selectAE.selectedIndex].dataset.codigo;
-    const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const aesTexto = aesDisponiveis
+        .filter(ae => aeIds.includes(ae.id))
+        .map(ae => `${ae.codigo}: ${ae.titulo}`)
+        .join('\n');
     
+    const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
+    const matDetalhe = document.getElementById('w_material_detalhe').value;
+    const materialFinal = `${matCheck} ${matDetalhe ? '(' + matDetalhe + ')' : ''}`.trim();
+    
+    // Formato: 7 linhas (como na planilha) × 1 coluna (esta aula)
+    // Cada linha é separada por ENTER, e dentro da linha não tem TAB (pois é só 1 coluna)
     const linhas = [
-        ['Habilidade', 'Descritivo', 'Objeto', 'Material', 'Estratégias', 'Avaliação', 'Tipo', 'Adaptação NEE'],
-        [
-            codigoAE,
-            document.getElementById('w_descritivo').value,
-            document.getElementById('w_objeto').value,
-            `${matCheck} ${document.getElementById('w_material_detalhe').value}`.trim(),
-            document.getElementById('w_estrategias').value,
-            document.getElementById('w_avaliacao').value,
-            document.getElementById('w_tipo_avaliacao').value,
-            document.getElementById('w_adaptacao').value
-        ]
+        ['Habilidade (Código)', aesTexto],
+        ['Descritivo da Habilidade', document.getElementById('w_descritivo').value],
+        ['Objeto do Conhecimento', document.getElementById('w_objeto').value],
+        ['Estratégias e Recursos', `${materialFinal}\n${document.getElementById('w_estrategias').value}`],
+        ['Atividade Avaliativa', document.getElementById('w_avaliacao').value],
+        ['Tipo e conteúdo da atividade', document.getElementById('w_tipo_avaliacao').value],
+        ['Atividade Adaptada (NEE)', document.getElementById('w_adaptacao').value]
     ];
     
-    const texto = linhas.map(l => l.join('\t')).join('\n');
-    navigator.clipboard.writeText(texto).then(() => alert('📋 Copiado! Cole na planilha com Ctrl+V.'));
-}
-
-// Inicializa a tela
-function carregarTelaPlanejamentoAula() {
-    passoAtual = 1;
-    document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
-    document.getElementById('step1').style.display = 'block';
-    atualizarInterfaceWizard();
+    // Para colar no Google Sheets como 2 colunas (Campo | Conteúdo):
+    const textoTabulado = linhas.map(l => l.join('\t')).join('\n');
     
-    // Carrega turmas no select do passo 1
-    const selectTurma = document.getElementById('w_turma');
-    selectTurma.innerHTML = '<option value="">⏳ Carregando...</option>';
-    const email = localStorage.getItem('sb_email');
-    fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`)
-        .then(r => r.json())
-        .then(res => {
-            selectTurma.innerHTML = '<option value="">-- Selecione --</option>';
-            if (res.turmas) res.turmas.forEach(t => {
-                const opt = document.createElement('option');
-                opt.value = t.id; opt.text = t.nome;
-                selectTurma.appendChild(opt);
-            });
-        });
+    navigator.clipboard.writeText(textoTabulado).then(() => {
+        toast('📋 Copiado! Cole no Google Sheets com Ctrl+V (vai aparecer em 2 colunas: Campo | Conteúdo)', 'success');
+    }).catch(() => {
+        const textarea = document.createElement('textarea');
+        textarea.value = textoTabulado;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        toast('📋 Copiado!', 'success');
+    });
 }
-
-function sugerirIA(campo) { alert('🤖 IA: Conectando ao Groq para sugerir estratégias... (Implementar chamada API)'); }
-function sugerirAdaptacaoIA() { alert('🤖 IA: Analisando perfis NEE para sugerir adaptação... (Implementar chamada API)'); }
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
