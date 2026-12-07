@@ -2086,25 +2086,94 @@ Responda em português, formato de lista.`;
 }
 
 function gerarResumoFinal() {
-    const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
-    const matDetalhe = document.getElementById('w_material_detalhe').value;
-    const materialFinal = `${matCheck} ${matDetalhe ? '(' + matDetalhe + ')' : ''}`.trim();
+    console.log('=== INÍCIO gerarResumoFinal ===');
     
-    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
-    const aesTexto = aesDisponiveis
-        .filter(ae => aeIds.includes(ae.id))
-        .map(ae => `<li><strong>${ae.codigo}</strong>: ${ae.titulo}</li>`)
-        .join('');
-
+    const resumoDiv = document.getElementById('resumoFinal');
+    if (!resumoDiv) {
+        console.error('❌ resumoFinal não encontrado!');
+        return;
+    }
+    
+    // Função helper para pegar valor com segurança
+    function pegarValor(id) {
+        const el = document.getElementById(id);
+        if (!el) {
+            console.warn(`⚠️ Elemento ${id} não existe no HTML`);
+            return '-';
+        }
+        return el.value || '-';
+    }
+    
+    // Pega todos os valores com segurança
+    const data = pegarValor('w_data');
+    const estrategias = pegarValor('w_estrategias');
+    const avaliacao = pegarValor('w_avaliacao');
+    const tipoAval = pegarValor('w_tipo_avaliacao');
+    const adaptacao = pegarValor('w_adaptacao');
+    const materialDetalhe = pegarValor('w_material_detalhe');
+    const aeIdsRaw = pegarValor('w_ae_ids');
+    
+    console.log('Valores coletados:', { data, estrategias, avaliacao });
+    
+    // Material didático
+    const matChecks = document.querySelectorAll('.chk-material:checked');
+    const matLista = Array.from(matChecks).map(c => c.value);
+    const materialFinal = matLista.length > 0 
+        ? `${matLista.join(', ')} ${materialDetalhe !== '-' ? '(' + materialDetalhe + ')' : ''}`
+        : 'Não especificado';
+    
+    // AEs selecionadas
+    let aesHTML = '<em>Nenhuma AE selecionada</em>';
+    try {
+        const aeIds = JSON.parse(aeIdsRaw);
+        if (aeIds.length > 0 && aesDisponiveis.length > 0) {
+            const aesSel = aesDisponiveis.filter(ae => aeIds.includes(ae.id));
+            aesHTML = '<ul style="margin: 5px 0; padding-left: 20px;">' + 
+                aesSel.map(ae => `<li><strong>${ae.codigo || ''}</strong>: ${ae.titulo || ''}</li>`).join('') + 
+                '</ul>';
+        }
+    } catch (e) {
+        console.warn('Erro ao parsear AEs:', e);
+    }
+    
+    // Monta HTML
     const html = `
-        <div style="margin-bottom: 12px;"><strong>📅 Data:</strong> ${document.getElementById('w_data').value} | <strong>Aula:</strong> ${document.getElementById('w_num_aula').value}ª da semana</div>
-        <div style="margin-bottom: 12px;"><strong>🎯 Habilidades:</strong><ul style="margin: 5px 0; padding-left: 20px;">${aesTexto}</ul></div>
-        <div style="margin-bottom: 12px;"><strong>📚 Material:</strong> ${materialFinal || 'Não especificado'}</div>
-        <div style="margin-bottom: 12px;"><strong>🛠️ Estratégias:</strong><br>${document.getElementById('w_estrategias').value || '-'}</div>
-        <div style="margin-bottom: 12px;"><strong>✅ Avaliação:</strong> ${document.getElementById('w_avaliacao').value || '-'} (${document.getElementById('w_tipo_avaliacao').value || '-'})</div>
-        <div style="margin-bottom: 12px;"><strong>🧩 Adaptação NEE:</strong><br>${document.getElementById('w_adaptacao').value || 'Nenhuma específica'}</div>
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+            <strong>📅 Data:</strong> ${data}
+        </div>
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+            <strong>🎯 Habilidades (AEs):</strong>
+            ${aesHTML}
+        </div>
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+            <strong>📚 Material:</strong> ${materialFinal}
+        </div>
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+            <strong>🛠️ Estratégias:</strong><br>
+            <span style="white-space: pre-wrap;">${estrategias}</span>
+        </div>
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+            <strong>✅ Avaliação:</strong> ${avaliacao} <em>(${tipoAval})</em>
+        </div>
+        <div style="margin-bottom: 12px;">
+            <strong>🧩 Adaptação NEE:</strong><br>
+            <span style="white-space: pre-wrap;">${adaptacao}</span>
+        </div>
     `;
-    document.getElementById('resumoFinal').innerHTML = html;
+    
+    resumoDiv.innerHTML = html;
+    console.log('✅ Resumo gerado');
+    
+    // Mostra os botões
+    const btnSalvar = document.getElementById('btnSalvar');
+    const btnCopiar = document.getElementById('btnCopiar');
+    const btnNovo = document.getElementById('btnNovo');
+    
+    if (btnSalvar) btnSalvar.style.display = 'inline-block';
+    if (btnCopiar) btnCopiar.style.display = 'inline-block';
+    if (btnNovo) btnNovo.style.display = 'inline-block';
+    
+    console.log('=== FIM gerarResumoFinal ===');
 }
 
 async function salvarAulaFinal() {
