@@ -671,7 +671,7 @@ async function salvarPlanejamentoAnual(status) {
 }
 
 // ========================================================================
-// ⚡ TELA HOJE — FLUXO DIÁRIO
+// ⚡ TELA HOJE — FLUXO DIÁRIO (COM BUSCA AUTOMÁTICA DO PLANO DE AULA)
 // ========================================================================
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] Abrindo Tela Hoje...');
@@ -680,8 +680,10 @@ async function carregarTelaHoje() {
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
     
+    // Define a data de hoje
     if (regData) regData.value = new Date().toISOString().split('T')[0];
 
+    // Carrega turmas
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
         try {
@@ -704,7 +706,12 @@ async function carregarTelaHoje() {
             const stat = document.getElementById('statTurmasAtivas');
             if (stat) stat.textContent = total;
 
-            regTurma.onchange = carregarAEsDiarioPorTurma;
+            // 🔑 LIGA O EVENTO DE BUSCA AUTOMÁTICA DO PLANO
+            regTurma.onchange = () => {
+                carregarAEsDiarioPorTurma();
+                buscarPlanoAulaSalvo();
+            };
+            regData.onchange = buscarPlanoAulaSalvo;
         } catch (e) {
             console.error('❌ [DIÁRIO] Erro ao carregar turmas:', e);
         }
@@ -716,165 +723,90 @@ async function carregarTelaHoje() {
     }
 }
 
-async function carregarAEsDiarioPorTurma() {
-    console.log('🔍 [DIÁRIO] Buscando AEs para a turma selecionada...');
-    
+// ========================================================================
+// 🔍 BUSCAR PLANO DE AULA SALVO (PREENCHE AUTOMATICAMENTE)
+// ========================================================================
+async function buscarPlanoAulaSalvo() {
+    const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
-    const container = document.getElementById('regAEContainer');
-    const professorId = getUsuarioLogadoId();
-    const turmaId = parseInt(regTurma.value);
-
-    const campoHabilidades = document.getElementById('regHabilidades');
-    const campoObjetivos = document.getElementById('regObjetivos');
-    const campoConteudo = document.getElementById('regConteudo');
-    const hiddenField = document.getElementById('regAEsSelecionadas');
     
-    if (campoHabilidades) campoHabilidades.value = '';
-    if (campoObjetivos) campoObjetivos.value = '';
-    if (campoConteudo) campoConteudo.value = '';
-    if (hiddenField) hiddenField.value = '[]';
-
-    if (!turmaId || !professorId) {
-        container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima...</p>';
-        return;
-    }
-
-    container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Buscando planejamento...</p>';
-
+    const data = regData?.value;
+    const turmaId = parseInt(regTurma?.value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!data || !turmaId || !professorId) return;
+    
+    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId, professorId });
+    
     try {
-        const { data: planejamento, error: errPlan } = await supabase
-            .from('planejamentos')
-            .select('aprendizagens_essenciais')
+        const { data: plano, error } = await supabase
+            .from('plano_aula')
+            .select('*')
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (errPlan || !planejamento || !planejamento.aprendizagens_essenciais) {
-            container.innerHTML = `<div style="text-align: center; padding: 10px;">
-                <p style="color: #dc3545; font-size: 13px; font-weight: bold;">⚠️ Nenhum planejamento encontrado!</p>
-                <p style="color: #666; font-size: 12px;">Vá em "Planejamento Bimestral", selecione esta turma e salve um planejamento primeiro.</p>
-            </div>`;
-            return;
-        }
-
-        let aesMarcadas = [];
-        try { aesMarcadas = JSON.parse(planejamento.aprendizagens_essenciais); } catch (e) {}
-
-        const ids = aesMarcadas.map(a => parseInt(a.id)).filter(Boolean);
-
-        if (!ids.length) {
-            container.innerHTML = '<p style="color: #f59e0b; text-align: center; font-size: 13px;">⚠️ Planejamento existe, mas nenhuma AE foi marcada nele.</p>';
-            return;
-        }
-
-        const { data: aes, error: errAEs } = await supabase
-            .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, habilidade_bncc, escopo_resumido')
-            .in('id', ids)
-            .order('codigo', { ascending: true });
-
-        if (errAEs || !aes) {
-            container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar AEs.</p>';
-            return;
-        }
-
-        container.innerHTML = aes.map(ae => `
-            <div style="display: flex; align-items: flex-start; margin-bottom: 6px; padding: 4px 0;">
-                <input type="checkbox" class="ae-diario-check" value="${ae.id}" 
-                       data-bncc="${ae.habilidade_bncc || ''}" 
-                       data-titulo="${ae.titulo || ''}" 
-                       data-escopo="${ae.escopo_resumido || ''}" 
-                       onchange="atualizarCamposDiario()" 
-                       style="margin: 2px 8px 0 0; flex-shrink: 0; cursor: pointer; width: 16px; height: 16px;">
-                <span style="font-size: 12px; color: #1f2937; line-height: 1.3;">
-                    <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
-                </span>
-            </div>
-        `).join('');
+            .eq('data', data)
+            .order('numero_aula', { ascending: true })
+            .limit(1);
         
-    } catch (e) {
-        console.error('❌ [DIÁRIO] Erro crítico:', e);
-        container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
-    }
-}
-
-function atualizarCamposDiario() {
-    const checks = document.querySelectorAll('.ae-diario-check:checked');
-    const hiddenField = document.getElementById('regAEsSelecionadas');
-    
-    let bnccs = [], titulos = [], escopos = [], ids = [];
-
-    checks.forEach(chk => {
-        ids.push(chk.value);
-        if (chk.dataset.bncc) bnccs.push(chk.dataset.bncc);
-        if (chk.dataset.titulo) titulos.push(chk.dataset.titulo);
-        if (chk.dataset.escopo) escopos.push(chk.dataset.escopo);
-    });
-
-    if (hiddenField) hiddenField.value = JSON.stringify(ids);
-
-    const campoHabilidades = document.getElementById('regHabilidades');
-    const campoObjetivos = document.getElementById('regObjetivos');
-    const campoConteudo = document.getElementById('regConteudo');
-
-    if (campoHabilidades) campoHabilidades.value = bnccs.join(', ');
-    if (campoObjetivos && !campoObjetivos.value) campoObjetivos.value = titulos.length > 0 ? '- ' + titulos.join('\n- ') : '';
-    if (campoConteudo && !campoConteudo.value) campoConteudo.value = escopos.length > 0 ? '- ' + escopos.join('\n- ') : '';
-}
-
-async function salvarRegistroRapido() {
-    const professorId = getUsuarioLogadoId();
-    const data = document.getElementById('regData').value;
-    const turmaId = parseInt(document.getElementById('regTurma').value);
-    const numeroAula = parseInt(document.getElementById('regNumeroAula').value) || 1;
-    const aeIdsJson = document.getElementById('regAEsSelecionadas').value;
-    const status = document.querySelector('input[name="statusAula"]:checked')?.value || 'registrado';
-
-    if (!data || !turmaId) {
-        toast('Preencha a data e a turma!', 'error');
-        return;
-    }
-
-    try {
-        const { error } = await supabase.from('registro_aula').insert([{
-            professor_id: professorId,
-            turma_id: turmaId,
-            data_aula: data,
-            numero_aula: numeroAula,
-            ae_ids: JSON.parse(aeIdsJson),
-            conteudo_trabalhado: document.getElementById('regConteudo').value,
-            objetivos: document.getElementById('regObjetivos').value,
-            recursos_utilizados: document.getElementById('regMetodologia').value + (document.getElementById('regRecursos').value ? ' | Recursos: ' + document.getElementById('regRecursos').value : ''),
-            total_alunos: parseInt(document.getElementById('regTotalAlunos').value) || 0,
-            alunos_presentes: parseInt(document.getElementById('regPresentes').value) || 0,
-            alunos_ausentes: parseInt(document.getElementById('regAusentes').value) || 0,
-            dificuldades_observadas: document.getElementById('regDificuldades').value,
-            encaminhamentos: document.getElementById('regEncaminhamentos').value,
-            status: status,
-            created_at: new Date().toISOString()
-        }]);
-
         if (error) throw error;
-
-        toast('✅ Registro de aula salvo com sucesso!', 'success');
         
-        document.querySelectorAll('.ae-diario-check').forEach(c => c.checked = false);
-        const limpar = (id) => { const el = document.getElementById(id); if (el) el.value = ''; };
-        limpar('regHabilidades');
-        limpar('regObjetivos');
-        limpar('regConteudo');
-        limpar('regDificuldades');
-        limpar('regEncaminhamentos');
-        limpar('regAEsSelecionadas');
+        if (plano && plano.length > 0) {
+            const p = plano[0];
+            console.log('✅ [DIÁRIO] Plano encontrado:', p);
+            
+            // Preenche os campos automaticamente
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && val) el.value = val;
+            };
+            
+            // AEs (se houver ae_id)
+            if (p.ae_id) {
+                // Busca detalhes da AE
+                const { data: ae } = await supabase
+                    .from('aprendizagens_essenciais')
+                    .select('codigo, titulo, habilidade_bncc, escopo_resumido')
+                    .eq('id', p.ae_id)
+                    .single();
+                
+                if (ae) {
+                    setVal('regHabilidades', `${ae.codigo}: ${ae.titulo}`);
+                    setVal('regConteudo', ae.escopo_resumido || '');
+                    setVal('regObjetivos', ae.titulo || '');
+                }
+            }
+            
+            // Estratégias e recursos
+            if (p.estrategias_recursos) {
+                const estrategias = p.estrategias_recursos;
+                const material = p.material_didatico || '';
+                setVal('regMetodologia', estrategias);
+                setVal('regRecursos', material);
+            }
+            
+            // Avaliação
+            if (p.atividade_avaliativa) {
+                setVal('regAvaliacao', p.atividade_avaliativa);
+            }
+            
+            // Adaptação NEE
+            if (p.adaptacao_nee) {
+                // Adiciona às observações
+                const obsEl = document.getElementById('regDificuldades');
+                if (obsEl) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n${obsEl.value}`;
+                }
+            }
+            
+            // Mostra aviso visual
+            toast('📂 Plano de aula carregado automaticamente!', 'success');
+            
+        } else {
+            console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
+        }
         
-        if (typeof carregarResumoSemana === 'function') carregarResumoSemana(professorId);
-        if (typeof carregarUltimosRegistros === 'function') carregarUltimosRegistros(professorId);
-
     } catch (e) {
-        console.error('Erro ao salvar:', e);
-        toast('Erro ao registrar: ' + e.message, 'error');
+        console.error('❌ [DIÁRIO] Erro ao buscar plano:', e);
     }
 }
 
