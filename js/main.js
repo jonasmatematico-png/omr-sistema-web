@@ -2164,27 +2164,41 @@ function gerarResumoFinal() {
     resumoDiv.innerHTML = html;
     console.log('✅ Resumo gerado');
     
-    // 🚨 FORÇA A VISIBILIDADE DOS BOTÕES (múltiplas formas)
-    const botoes = ['btnSalvar', 'btnCopiar', 'btnNovo'];
-    botoes.forEach(id => {
-        const btn = document.getElementById(id);
-        if (btn) {
-            // Remove classe hidden se existir
-            btn.classList.remove('hidden');
-            // Força display inline-block
-            btn.style.setProperty('display', 'inline-block', 'important');
-            // Remove qualquer style inline de display:none
-            btn.style.display = 'inline-block';
-            console.log(`✅ Botão ${id} forçado a aparecer`);
-        } else {
-            console.error(`❌ Botão ${id} não encontrado`);
-        }
-    });
+    // 🚨 CRIA OS BOTÕES DINAMICAMENTE SE NÃO EXISTIREM
+    const containerBotoes = document.querySelector('#view-planejamento-aula > div:last-child');
     
-    // Esconde o botão Avançar no Passo 5
-    const btnAvancar = document.getElementById('btnAvancar');
-    if (btnAvancar) {
-        btnAvancar.style.display = 'none';
+    if (containerBotoes) {
+        // Remove botões antigos se existirem
+        const botoesAntigos = containerBotoes.querySelectorAll('.btn-wizard-dinamico');
+        botoesAntigos.forEach(btn => btn.remove());
+        
+        // Cria botão Salvar
+        const btnSalvar = document.createElement('button');
+        btnSalvar.className = 'btn btn-success btn-wizard-dinamico';
+        btnSalvar.textContent = '💾 Salvar Aula';
+        btnSalvar.onclick = function() { salvarAulaFinal(); };
+        btnSalvar.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px; font-weight: bold;';
+        containerBotoes.appendChild(btnSalvar);
+        
+        // Cria botão Copiar
+        const btnCopiar = document.createElement('button');
+        btnCopiar.className = 'btn btn-primary btn-wizard-dinamico';
+        btnCopiar.textContent = '📋 Copiar p/ Planilha';
+        btnCopiar.onclick = function() { copiarParaPlanilha(); };
+        btnCopiar.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px; background: #10b981;';
+        containerBotoes.appendChild(btnCopiar);
+        
+        // Cria botão Novo Planejamento
+        const btnNovo = document.createElement('button');
+        btnNovo.className = 'btn btn-secondary btn-wizard-dinamico';
+        btnNovo.textContent = '🔄 Novo Planejamento';
+        btnNovo.onclick = function() { novoPlanejamento(); };
+        btnNovo.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px;';
+        containerBotoes.appendChild(btnNovo);
+        
+        console.log('✅ Botões criados dinamicamente!');
+    } else {
+        console.error('❌ Container de botões não encontrado!');
     }
     
     console.log('=== FIM gerarResumoFinal ===');
