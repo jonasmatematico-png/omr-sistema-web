@@ -671,56 +671,118 @@ async function salvarPlanejamentoAnual(status) {
 }
 
 // ========================================================================
-// ⚡ TELA HOJE — FLUXO DIÁRIO (COM BUSCA AUTOMÁTICA DO PLANO DE AULA)
+// ⚡ TELA HOJE — FLUXO DIÁRIO (VERSÃO BLINDADA)
 // ========================================================================
 async function carregarTelaHoje() {
-    console.log('📅 [DIÁRIO] Abrindo Tela Hoje...');
+    console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
+    
     const professorId = getUsuarioLogadoId();
+    console.log('🔍 [DIÁRIO] Professor ID:', professorId);
     
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
     
     // Define a data de hoje
-    if (regData) regData.value = new Date().toISOString().split('T')[0];
+    if (regData) {
+        regData.value = new Date().toISOString().split('T')[0];
+        console.log('📅 [DIÁRIO] Data definida:', regData.value);
+    }
 
-    // Carrega turmas
+    // Carrega turmas de forma BLINDADA
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+        
         try {
+            // TENTATIVA 1: carregarTurmasPermitidas (se existir)
             if (typeof carregarTurmasPermitidas === 'function') {
-                await carregarTurmasPermitidas('regTurma');
-            }
-            if (regTurma.options.length <= 1) {
-                const email = localStorage.getItem('sb_email');
-                const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
-                const resultado = await response.json();
-                regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
-                if (resultado.sucesso && resultado.turmas) {
-                    resultado.turmas.forEach(turma => {
-                        regTurma.innerHTML += `<option value="${turma.id}">${turma.nome}</option>`;
-                    });
+                console.log('🔍 [DIÁRIO] Tentando carregarTurmasPermitidas...');
+                try {
+                    await carregarTurmasPermitidas('regTurma');
+                    console.log('✅ [DIÁRIO] carregarTurmasPermitidas funcionou');
+                } catch (e) {
+                    console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas falhou:', e.message);
                 }
             }
             
+            // Verifica se as turmas foram carregadas
+            const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
+            console.log('🔍 [DIÁRIO] Opções no select após tentativa 1:', totalOptions);
+            
+            // TENTATIVA 2: Se não carregou, faz fetch direto
+            if (totalOptions === 0) {
+                console.log('🔍 [DIÁRIO] Tentando fetch direto...');
+                const email = localStorage.getItem('sb_email');
+                if (email) {
+                    const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+                    const resultado = await response.json();
+                    
+                    regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
+                    
+                    if (resultado.sucesso && resultado.turmas) {
+                        resultado.turmas.forEach(turma => {
+                            const option = document.createElement('option');
+                            option.value = turma.id;
+                            option.textContent = turma.nome;
+                            regTurma.appendChild(option);
+                        });
+                        console.log(`✅ [DIÁRIO] ${resultado.turmas.length} turmas carregadas via fetch direto`);
+                    } else {
+                        console.warn('⚠️ [DIÁRIO] Fetch retornou sem turmas:', resultado);
+                        regTurma.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
+                    }
+                } else {
+                    console.error('❌ [DIÁRIO] Email não encontrado no localStorage');
+                    regTurma.innerHTML = '<option value="">Erro: usuário não identificado</option>';
+                }
+            }
+            
+            // Atualiza estatística
             const total = Array.from(regTurma.options).filter(o => o.value).length;
             const stat = document.getElementById('statTurmasAtivas');
             if (stat) stat.textContent = total;
+            console.log('📊 [DIÁRIO] Total de turmas:', total);
 
-            // 🔑 LIGA O EVENTO DE BUSCA AUTOMÁTICA DO PLANO
+            // Liga os eventos
             regTurma.onchange = () => {
-                carregarAEsDiarioPorTurma();
-                buscarPlanoAulaSalvo();
+                console.log('🔄 [DIÁRIO] Turma selecionada:', regTurma.value);
+                if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
+                if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
             };
-            regData.onchange = buscarPlanoAulaSalvo;
+            
+            if (regData) {
+                regData.onchange = () => {
+                    console.log('🔄 [DIÁRIO] Data alterada:', regData.value);
+                    if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
+                };
+            }
+            
         } catch (e) {
-            console.error('❌ [DIÁRIO] Erro ao carregar turmas:', e);
+            console.error('❌ [DIÁRIO] Erro crítico ao carregar turmas:', e);
+            regTurma.innerHTML = '<option value="">Erro de conexão</option>';
+        }
+    } else {
+        console.error('❌ [DIÁRIO] Elemento regTurma não encontrado!');
+    }
+
+    // Carrega resumo da semana e últimos registros
+    if (professorId) {
+        if (typeof carregarResumoSemana === 'function') {
+            try {
+                await carregarResumoSemana(professorId);
+            } catch (e) {
+                console.error('❌ [DIÁRIO] Erro no resumo da semana:', e);
+            }
+        }
+        if (typeof carregarUltimosRegistros === 'function') {
+            try {
+                await carregarUltimosRegistros(professorId);
+            } catch (e) {
+                console.error('❌ [DIÁRIO] Erro nos últimos registros:', e);
+            }
         }
     }
-
-    if (professorId) {
-        if (typeof carregarResumoSemana === 'function') carregarResumoSemana(professorId);
-        if (typeof carregarUltimosRegistros === 'function') carregarUltimosRegistros(professorId);
-    }
+    
+    console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
 }
 
 // ========================================================================
