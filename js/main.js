@@ -590,6 +590,8 @@ async function buscarPlanejamentoAnual() {
             setVal('inpMetaAprovacao', data.meta_aprovacao || 70);
             setVal('inpMetaParticipacao', data.meta_participacao || 80);
             toast('📂 Planejamento anual carregado!', 'info');
+            document.getElementById('txtRecuperacaoAnual').value = data.estrategias_recuperacao || '';
+            document.getElementById('txtAdaptacoesAnual').value = data.adaptacoes_gerais || '';
         }
     } catch (e) { console.error('❌ [ANUAL] Erro:', e); }
 }
@@ -628,6 +630,8 @@ async function salvarPlanejamentoAnual(status) {
         recursos_permanentes: pegar('txtRecursosAnual'),
         projetos: pegar('txtProjetosAnual'),
         avaliacao_anual: pegar('txtAvaliacaoAnual'),
+        estrategias_recuperacao: document.getElementById('txtRecuperacaoAnual').value,
+        adaptacoes_gerais: document.getElementById('txtAdaptacoesAnual').value,
         meta_aprovacao: parseFloat(pegar('inpMetaAprovacao')) || 70,
         meta_participacao: parseFloat(pegar('inpMetaParticipacao')) || 80,
         ae_ids: aeIdsArray,
