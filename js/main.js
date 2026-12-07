@@ -1814,25 +1814,41 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
 }
 
 // ========================================================================
-// 🧠 BUSCAR DADOS CURRICULARES OFICIAIS (CP + SAEB) - VERSÃO INTELIGENTE
+// 🧠 BUSCAR DADOS CURRICULARES OFICIAIS (CP + SAEB) - VERSÃO CORRIGIDA
 // ========================================================================
 async function buscarDadosCurriculares(aeIdsSelecionados) {
     console.log('🔍 [CURRICULO] === INÍCIO buscarDadosCurriculares ===');
+    console.log('🔍 [CURRICULO] AEs selecionadas:', aeIdsSelecionados);
     
-    // Limpa os campos
-    const descEl = document.getElementById('w_descritivo');
-    const objEl = document.getElementById('w_objeto');
+    // ✅ CORREÇÃO: Usar os IDs corretos do HTML
+    const habilidadesEl = document.getElementById('w_habilidades_cp');
+    const objetosEl = document.getElementById('w_objetos_cp');
     const saebEl = document.getElementById('w_descritores_saeb');
     
-    if (descEl) descEl.value = '';
-    if (objEl) objEl.value = '';
+    console.log('🔍 [CURRICULO] Elementos encontrados:', {
+        habilidades: !!habilidadesEl,
+        objetos: !!objetosEl,
+        saeb: !!saebEl
+    });
+    
+    // Limpa os campos
+    if (habilidadesEl) habilidadesEl.value = '';
+    if (objetosEl) objetosEl.value = '';
     if (saebEl) saebEl.value = '';
 
-    if (aeIdsSelecionados.length === 0) return;
+    if (aeIdsSelecionados.length === 0) {
+        console.log('⚠️ [CURRICULO] Nenhuma AE selecionada');
+        return;
+    }
 
     // Pega as AEs selecionadas
     const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
-    if (aesSelecionadas.length === 0) return;
+    if (aesSelecionadas.length === 0) {
+        console.log('⚠️ [CURRICULO] AEs não encontradas em aesDisponiveis');
+        return;
+    }
+
+    console.log('🔍 [CURRICULO] AEs encontradas:', aesSelecionadas.length);
 
     // Pega o ano escolar da turma
     const turmaId = parseInt(document.getElementById('w_turma').value);
@@ -1856,11 +1872,13 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
         }
     });
     codigosBNCC = [...new Set(codigosBNCC)];
+    
+    console.log('🔍 [CURRICULO] Códigos BNCC extraídos:', codigosBNCC);
 
     // ========================================================================
     // 1. BUSCAR CURRÍCULO PAULISTA
     // ========================================================================
-    if (codigosBNCC.length > 0 && descEl && objEl) {
+    if (codigosBNCC.length > 0 && habilidadesEl && objetosEl) {
         try {
             console.log('🔍 [CURRICULO] Buscando CP com códigos:', codigosBNCC, 'ano:', anoEscolar);
             
@@ -1873,92 +1891,77 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
 
             if (error) throw error;
 
+            console.log('🔍 [CURRICULO] Resultado CP:', dadosCP?.length || 0, 'registros');
+
             if (dadosCP && dadosCP.length > 0) {
                 const habilidadesTexto = dadosCP.map(d => `[${d.codigo}] ${d.habilidade}`).join('\n\n');
                 const objetosUnicos = [...new Set(dadosCP.map(d => d.objetos_de_conhecimento).filter(Boolean))];
                 
-                descEl.value = habilidadesTexto;
-                objEl.value = '• ' + objetosUnicos.join('\n• ');
+                habilidadesEl.value = habilidadesTexto;
+                objetosEl.value = '• ' + objetosUnicos.join('\n• ');
                 
-                console.log('✅ [CURRICULO] CP carregado:', dadosCP.length, 'registros');
+                console.log('✅ [CURRICULO] CP carregado com sucesso!');
             } else {
-                descEl.value = `(Nenhuma habilidade do CP encontrada para o ${anoEscolar}º ano com estes códigos: ${codigosBNCC.join(', ')})`;
-                objEl.value = '';
-                console.log('⚠️ [CURRICULO] CP não encontrado. Verifique se os códigos existem para este ano.');
+                habilidadesEl.value = `(Nenhuma habilidade do CP encontrada para o ${anoEscolar}º ano com códigos: ${codigosBNCC.join(', ')})`;
+                objetosEl.value = '';
+                console.log('⚠️ [CURRICULO] CP não encontrado');
             }
         } catch (e) {
             console.error('❌ Erro ao buscar CP:', e);
-            if (descEl) descEl.value = 'Erro ao carregar Currículo Paulista: ' + e.message;
+            if (habilidadesEl) habilidadesEl.value = 'Erro ao carregar: ' + e.message;
         }
     }
 
     // ========================================================================
-    // 2. BUSCAR DESCRITORES SAEB (COM LÓGICA INTELIGENTE DE ANO)
+    // 2. BUSCAR DESCRITORES SAEB (APENAS 1 ANO DE REFERÊNCIA)
     // ========================================================================
     if (saebEl) {
         try {
-            // Define quais anos do SAEB buscar baseado no ano da turma
-            let anosSaebParaBuscar = [];
+            // Define QUAL ano do SAEB buscar (apenas UM)
+            let anoSaebReferencia;
             let mensagemContexto = '';
             
             if (anoEscolar <= 4) {
-                // 1º ao 4º ano: mostra SAEB do 3º ano (alfabetização)
-                anosSaebParaBuscar = [3];
-                mensagemContexto = `📘 SAEB do 3º ano (referência de alfabetização para o ${anoEscolar}º ano):\n\n`;
+                anoSaebReferencia = 3;
+                mensagemContexto = `📘 SAEB 3º ano (referência de alfabetização):\n\n`;
             } else if (anoEscolar === 5) {
-                // 5º ano: mostra SAEB do 5º ano
-                anosSaebParaBuscar = [5];
-                mensagemContexto = `📘 SAEB do 5º ano:\n\n`;
+                anoSaebReferencia = 5;
+                mensagemContexto = `📘 SAEB 5º ano:\n\n`;
             } else if (anoEscolar >= 6 && anoEscolar <= 8) {
-                // 6º ao 8º ano: mostra SAEB do 5º ano (base) + 9º ano (próxima avaliação)
-                anosSaebParaBuscar = [5, 9];
-                mensagemContexto = `📘 SAEB do 5º ano (base) e 9º ano (próxima avaliação) para o ${anoEscolar}º ano:\n\n`;
+                anoSaebReferencia = 5;  // ← Só o 5º ano (base diagnóstica)
+                mensagemContexto = `📘 SAEB 5º ano (base diagnóstica para o ${anoEscolar}º ano):\n\n`;
             } else if (anoEscolar === 9) {
-                // 9º ano: mostra SAEB do 9º ano
-                anosSaebParaBuscar = [9];
-                mensagemContexto = `📘 SAEB do 9º ano:\n\n`;
+                anoSaebReferencia = 9;
+                mensagemContexto = `📘 SAEB 9º ano:\n\n`;
             } else {
-                // Fallback: tenta 5 e 9
-                anosSaebParaBuscar = [5, 9];
+                anoSaebReferencia = 5;
                 mensagemContexto = `📘 Descritores SAEB de referência:\n\n`;
             }
             
-            console.log('🔍 [CURRICULO] Buscando SAEB para anos:', anosSaebParaBuscar);
+            console.log('🔍 [CURRICULO] Buscando SAEB do ano:', anoSaebReferencia);
             
             const { data: dadosSAEB, error } = await supabase
                 .from('matriz_curricular')
-                .select('codigo, habilidade, ano')
+                .select('codigo, habilidade')
                 .eq('fonte', 'SAEB')
-                .in('ano', anosSaebParaBuscar)
-                .order('ano', { ascending: true })
+                .eq('ano', anoSaebReferencia)
                 .order('codigo', { ascending: true });
 
             if (error) throw error;
 
+            console.log('🔍 [CURRICULO] Resultado SAEB:', dadosSAEB?.length || 0, 'descritores');
+
             if (dadosSAEB && dadosSAEB.length > 0) {
-                // Agrupa por ano para exibição organizada
-                const agrupados = {};
-                dadosSAEB.forEach(d => {
-                    if (!agrupados[d.ano]) agrupados[d.ano] = [];
-                    agrupados[d.ano].push(`${d.codigo} - ${d.habilidade}`);
-                });
-                
-                let textoSAEB = mensagemContexto;
-                Object.keys(agrupados).sort().forEach(ano => {
-                    textoSAEB += `═══ ${ano}º ANO ═══\n`;
-                    textoSAEB += agrupados[ano].join('\n');
-                    textoSAEB += '\n\n';
-                });
-                
-                saebEl.value = textoSAEB.trim();
+                const saebTexto = dadosSAEB.map(d => `${d.codigo} - ${d.habilidade}`).join('\n');
+                saebEl.value = mensagemContexto + saebTexto;
                 console.log('✅ [CURRICULO] SAEB carregado:', dadosSAEB.length, 'descritores');
             } else {
-                saebEl.value = `(Nenhum descritor SAEB encontrado para os anos de referência: ${anosSaebParaBuscar.join(', ')})`;
+                saebEl.value = `(Nenhum descritor SAEB encontrado para o ${anoSaebReferencia}º ano)`;
                 console.log('⚠️ [CURRICULO] SAEB não encontrado');
             }
         } catch (e) {
             console.error('❌ Erro ao buscar SAEB:', e);
-            saebEl.value = 'Erro ao carregar Descritores SAEB: ' + e.message;
+            saebEl.value = 'Erro ao carregar: ' + e.message;
         }
     }
     
