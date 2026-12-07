@@ -2164,14 +2164,28 @@ function gerarResumoFinal() {
     resumoDiv.innerHTML = html;
     console.log('✅ Resumo gerado');
     
-    // Mostra os botões
-    const btnSalvar = document.getElementById('btnSalvar');
-    const btnCopiar = document.getElementById('btnCopiar');
-    const btnNovo = document.getElementById('btnNovo');
+    // 🚨 FORÇA A VISIBILIDADE DOS BOTÕES (múltiplas formas)
+    const botoes = ['btnSalvar', 'btnCopiar', 'btnNovo'];
+    botoes.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            // Remove classe hidden se existir
+            btn.classList.remove('hidden');
+            // Força display inline-block
+            btn.style.setProperty('display', 'inline-block', 'important');
+            // Remove qualquer style inline de display:none
+            btn.style.display = 'inline-block';
+            console.log(`✅ Botão ${id} forçado a aparecer`);
+        } else {
+            console.error(`❌ Botão ${id} não encontrado`);
+        }
+    });
     
-    if (btnSalvar) btnSalvar.style.display = 'inline-block';
-    if (btnCopiar) btnCopiar.style.display = 'inline-block';
-    if (btnNovo) btnNovo.style.display = 'inline-block';
+    // Esconde o botão Avançar no Passo 5
+    const btnAvancar = document.getElementById('btnAvancar');
+    if (btnAvancar) {
+        btnAvancar.style.display = 'none';
+    }
     
     console.log('=== FIM gerarResumoFinal ===');
 }
