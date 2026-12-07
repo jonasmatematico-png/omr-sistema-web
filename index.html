@@ -552,43 +552,33 @@
 
     <div id="wizardContainer">
         
-        <!-- PASSO 1: CONTEXTO -->
-        <div class="wizard-step" id="step1" style="display: block;">
-            <div class="card">
-                <h3>📍 Passo 1: Contexto da Aula</h3>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>🏫 Turma</label>
-                        <select id="w_turma" onchange="carregarContextoWizard()">
-                            <option value="">Carregando...</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>📅 Data da Aula</label>
-                        <input type="date" id="w_data">
-                    </div>
-                    <div class="form-group">
-                        <label>📆 Bimestre</label>
-                        <select id="w_bimestre" onchange="carregarAEsDoBimestre()">
-                            <option value="1">1º Bimestre</option>
-                            <option value="2">2º Bimestre</option>
-                            <option value="3">3º Bimestre</option>
-                            <option value="4">4º Bimestre</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>🔢 Nº da Aula na Semana</label>
-                        <select id="w_num_aula">
-                            <option value="1">Aula 1</option>
-                            <option value="2">Aula 2</option>
-                            <option value="3">Aula 3</option>
-                            <option value="4">Aula 4</option>
-                            <option value="5">Aula 5</option>
-                        </select>
-                    </div>
-                </div>
+        <!-- PASSO 1: CONTEXTO (SEM O Nº DA AULA) -->
+<div class="wizard-step" id="step1" style="display: block;">
+    <div class="card">
+        <h3>📍 Passo 1: Contexto da Aula</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="w_turma" onchange="carregarContextoWizard()">
+                    <option value="">Carregando...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📅 Data da Aula</label>
+                <input type="date" id="w_data">
+            </div>
+            <div class="form-group">
+                <label>📆 Bimestre</label>
+                <select id="w_bimestre" onchange="carregarAEsDoBimestre()">
+                    <option value="1">1º Bimestre</option>
+                    <option value="2">2º Bimestre</option>
+                    <option value="3">3º Bimestre</option>
+                    <option value="4">4º Bimestre</option>
+                </select>
             </div>
         </div>
+    </div>
+</div>
 
         <!-- PASSO 2: O QUE ENSINAR (MÚLTIPLAS AEs) -->
         <div class="wizard-step" id="step2" style="display: none;">

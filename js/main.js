@@ -1780,6 +1780,9 @@ async function carregarContextoWizard() {
     if (turmaId) await verificarNEETurma(turmaId);
 }
 
+// ========================================================================
+// 🎯 CORREÇÃO: CARREGAR AEs (EXTRAI ANO ESCOLAR DO NOME DA TURMA)
+// ========================================================================
 async function carregarAEsDoBimestre() {
     const turmaId = document.getElementById('w_turma').value;
     const bimestre = parseInt(document.getElementById('w_bimestre').value);
@@ -1793,12 +1796,15 @@ async function carregarAEsDoBimestre() {
     container.innerHTML = '<p style="color: #4f46e5; text-align: center;">⏳ Carregando AEs...</p>';
     
     try {
-        // Descobre ano escolar da turma
+        // 1. Pega o nome da turma para extrair o ano escolar
         const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
-        let anoEscolar = 6;
-        const match = turma?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
-        if (match) anoEscolar = parseInt(match[1]);
+        let anoEscolar = 6; // Fallback
+        if (turma && turma.nome) {
+            const match = turma.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
+        }
 
+        // 2. Busca as AEs corretas (ano escolar, não ano letivo)
         const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, escopo_resumido, unidade_tematica')
@@ -1815,7 +1821,7 @@ async function carregarAEsDoBimestre() {
             return;
         }
         
-        // Agrupa por unidade temática
+        // 3. Monta o HTML limpo (agrupado por unidade temática)
         const agrupadas = {};
         aesDisponiveis.forEach(ae => {
             const tema = ae.unidade_tematica || 'Outros';
@@ -1826,17 +1832,17 @@ async function carregarAEsDoBimestre() {
         let html = '';
         Object.keys(agrupadas).sort().forEach(tema => {
             html += `<div style="margin-bottom: 12px;">`;
-            html += `<h4 style="color: #4f46e5; margin: 0 0 6px 0; font-size: 13px; border-bottom: 1px solid #e5e7eb;">📚 ${tema}</h4>`;
+            html += `<h4 style="color: #4f46e5; margin: 0 0 6px 0; font-size: 13px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px;">📚 ${tema}</h4>`;
             agrupadas[tema].forEach(ae => {
                 html += `
-                <label style="display: flex; align-items: flex-start; gap: 8px; padding: 6px; background: white; border-radius: 4px; margin-bottom: 4px; cursor: pointer;">
+                <label style="display: flex; align-items: flex-start; gap: 8px; padding: 8px; background: white; border-radius: 4px; margin-bottom: 4px; cursor: pointer; border: 1px solid #f3f4f6;">
                     <input type="checkbox" class="ae-wizard-check" value="${ae.id}" 
                            data-codigo="${ae.codigo}" 
                            data-titulo="${ae.titulo.replace(/"/g, '&quot;')}" 
                            data-objeto="${(ae.escopo_resumido || '').replace(/"/g, '&quot;')}"
                            onchange="atualizarAEsWizard()"
-                           style="margin-top: 3px;">
-                    <div style="flex: 1; font-size: 12px;">
+                           style="margin-top: 3px; width: 16px; height: 16px;">
+                    <div style="flex: 1; font-size: 12px; line-height: 1.4;">
                         <strong style="color: #4f46e5;">${ae.codigo}</strong> — ${ae.titulo}
                     </div>
                 </label>`;
@@ -1845,12 +1851,62 @@ async function carregarAEsDoBimestre() {
         });
         
         container.innerHTML = html;
-        console.log(`✅ ${aesDisponiveis.length} AEs carregadas`);
+        console.log(`✅ ${aesDisponiveis.length} AEs carregadas para o ${anoEscolar}º ano`);
         
     } catch (e) {
         console.error('Erro AEs:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar.</p>';
     }
+}
+
+// ========================================================================
+// 🤖 CONFIGURAÇÃO DA IA (WIZARD)
+// ========================================================================
+async function chamarIAWizard(prompt) {
+    // ⚠️ JONAS: COLE AQUI A CHAMADA DA SUA IA (GROQ/GEMINI)
+    // Exemplo de como deve ser (ajuste conforme seu backend):
+    
+    /*
+    try {
+        const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mensagem: prompt })
+        });
+        const data = await response.json();
+        return data.resposta || data.message;
+    } catch (e) {
+        return "Erro ao conectar com a IA: " + e.message;
+    }
+    */
+   
+    // Enquanto não configurar, retorna um aviso:
+    return "⚠️ IA ainda não configurada. Por favor, conecte a função chamarIAWizard ao seu backend de IA.";
+}
+
+// Função que usa a IA no Passo 3
+async function sugerirIAEstrategias() {
+    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    const resultadoDiv = document.getElementById('resultadoIAEstrategias');
+    
+    if (aeIds.length === 0) {
+        toast('Selecione pelo menos uma AE no Passo 2.', 'error');
+        return;
+    }
+    
+    const aesTexto = aesDisponiveis.filter(ae => aeIds.includes(ae.id)).map(ae => `${ae.codigo} - ${ae.titulo}`).join('; ');
+    const material = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
+    
+    resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA pensando...</p>';
+    
+    const prompt = `Você é um especialista em didática. Sugira 3 estratégias de ensino para:
+    Habilidades: ${aesTexto}
+    Material: ${material || 'Não especificado'}
+    Responda em lista curta.`;
+
+    const resposta = await chamarIAWizard(prompt);
+    resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 10px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap;">${resposta}</div>
+    <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar esta sugestão</button>`;
 }
 
 function atualizarAEsWizard() {
