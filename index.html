@@ -534,10 +534,11 @@
 </div>
 
 <!-- ============================================================ -->
-<!-- ✅ VIEW: PLANEJAMENTO DE AULA (WIZARD 5 PASSOS - v2) -->
+<!-- ✅ VIEW: PLANEJAMENTO DE AULA (WIZARD 5 PASSOS - COMPLETO) -->
 <!-- ============================================================ -->
 <div id="view-planejamento-aula" class="view">
     <h2>📝 Planejamento de Aula (Fluxo Guiado)</h2>
+    <p style="color: #666; margin-bottom: 20px;">Preencha todos os campos pedagógicos. Na Tela Hoje, só faltará marcar a presença dos alunos!</p>
     
     <!-- Barra de Progresso -->
     <div style="background: #f3f4f6; border-radius: 8px; padding: 10px; margin-bottom: 20px;">
@@ -552,42 +553,61 @@
 
     <div id="wizardContainer">
         
-        <!-- PASSO 1: CONTEXTO (SEM O Nº DA AULA) -->
-<div class="wizard-step" id="step1" style="display: block;">
-    <div class="card">
-        <h3>📍 Passo 1: Contexto da Aula</h3>
-        <div class="form-row">
-            <div class="form-group">
-                <label>🏫 Turma</label>
-                <select id="w_turma" onchange="carregarContextoWizard()">
-                    <option value="">Carregando...</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>📅 Data da Aula</label>
-                <input type="date" id="w_data">
-            </div>
-            <div class="form-group">
-                <label>📆 Bimestre</label>
-                <select id="w_bimestre" onchange="carregarAEsDoBimestre()">
-                    <option value="1">1º Bimestre</option>
-                    <option value="2">2º Bimestre</option>
-                    <option value="3">3º Bimestre</option>
-                    <option value="4">4º Bimestre</option>
-                </select>
+        <!-- PASSO 1: CONTEXTO -->
+        <div class="wizard-step" id="step1" style="display: block;">
+            <div class="card">
+                <h3>📍 Passo 1: Contexto da Aula</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🏫 Turma</label>
+                        <select id="w_turma" onchange="carregarContextoWizard()">
+                            <option value="">Carregando...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>📅 Data da Aula</label>
+                        <input type="date" id="w_data">
+                    </div>
+                    <div class="form-group">
+                        <label>📆 Bimestre</label>
+                        <select id="w_bimestre" onchange="carregarAEsDoBimestre()">
+                            <option value="1">1º Bimestre</option>
+                            <option value="2">2º Bimestre</option>
+                            <option value="3">3º Bimestre</option>
+                            <option value="4">4º Bimestre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>🔢 Nº da Aula</label>
+                        <select id="w_num_aula">
+                            <option value="1">Aula 1</option>
+                            <option value="2">Aula 2</option>
+                            <option value="3">Aula 3</option>
+                            <option value="4">Aula 4</option>
+                            <option value="5">Aula 5</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>✅ Status</label>
+                        <select id="w_status">
+                            <option value="planejado">📋 Planejada</option>
+                            <option value="confirmado">✅ Confirmada</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-</div>
 
-        <!-- PASSO 2: O QUE ENSINAR (MÚLTIPLAS AEs) -->
+        <!-- PASSO 2: O QUE ENSINAR -->
         <div class="wizard-step" id="step2" style="display: none;">
             <div class="card">
-                <h3>🎯 Passo 2: O Que Ensinar (Habilidades)</h3>
-                <p style="color: #666; font-size: 13px;">Selecione uma ou mais AEs do bimestre. O Descritivo e Objeto são preenchidos automaticamente.</p>
+                <h3>🎯 Passo 2: O Que Ensinar</h3>
+                <p style="color: #666; font-size: 13px;">Selecione as AEs. O Descritivo e Objeto são preenchidos automaticamente.</p>
                 
                 <div class="form-group">
-                    <label>🎯 Aprendizagens Essenciais (marque quantas precisar)</label>
+                    <label>🎯 Aprendizagens Essenciais</label>
                     <div id="listaAEsWizard" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #f9fafb;">
                         <p style="color: #888; text-align: center;">Selecione a turma e o bimestre no Passo 1...</p>
                     </div>
@@ -600,12 +620,20 @@
                 </div>
 
                 <div class="form-group">
-                    <label>📝 Descritivos (auto)</label>
-                    <textarea id="w_descritivo" rows="3" readonly style="background: #f9fafb;"></textarea>
+                    <label>📝 Descritivo (auto)</label>
+                    <textarea id="w_descritivo" rows="2" readonly style="background: #f9fafb;"></textarea>
                 </div>
                 <div class="form-group">
-                    <label>📚 Objetos do Conhecimento (auto)</label>
-                    <textarea id="w_objeto" rows="3" readonly style="background: #f9fafb;"></textarea>
+                    <label>📚 Objeto do Conhecimento (auto)</label>
+                    <textarea id="w_objeto" rows="2" readonly style="background: #f9fafb;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>📖 Conteúdo Trabalhado</label>
+                    <textarea id="w_conteudo" rows="2" placeholder="Ex: Sistema de numeração decimal, valor posicional..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>🎯 Objetivos de Aprendizagem</label>
+                    <textarea id="w_objetivos" rows="2" placeholder="Ex: Compreender o valor posicional dos números..."></textarea>
                 </div>
             </div>
         </div>
@@ -613,7 +641,7 @@
         <!-- PASSO 3: COMO ENSINAR -->
         <div class="wizard-step" id="step3" style="display: none;">
             <div class="card">
-                <h3>🛠️ Passo 3: Como Ensinar (Estratégias e Recursos)</h3>
+                <h3>🛠️ Passo 3: Como Ensinar</h3>
                 
                 <div class="form-group">
                     <label>📚 Material Didático da Escola</label>
@@ -626,22 +654,27 @@
                         <label><input type="checkbox" class="chk-material" value="Material Dourado"> Material Dourado</label>
                         <label><input type="checkbox" class="chk-material" value="Jogos Educativos"> Jogos</label>
                     </div>
-                    <input type="text" id="w_material_detalhe" placeholder="Detalhe: Ex: Livro X, págs. 45-48 / Apostila vol. 2..." style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <input type="text" id="w_material_detalhe" placeholder="Detalhe: Ex: Livro X, págs. 45-48..." style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                 </div>
 
                 <div class="form-group">
-                    <label>🧠 Estratégias e Metodologia</label>
-                    <textarea id="w_estrategias" rows="3" placeholder="Ex: Aula dialogada, resolução de problemas..."></textarea>
-                    <button type="button" class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="sugerirIAEstrategias()">🤖 Sugerir Estratégias com IA</button>
+                    <label>🧠 Metodologia / Estratégias</label>
+                    <textarea id="w_estrategias" rows="3" placeholder="Ex: Aula expositiva dialogada, resolução de problemas..."></textarea>
+                    <button type="button" class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="sugerirIAEstrategias()">🤖 Sugerir com IA</button>
                     <div id="resultadoIAEstrategias" style="margin-top: 10px;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>🏠 Tarefas para Casa</label>
+                    <textarea id="w_tarefas" rows="2" placeholder="Ex: Páginas 45-47 do livro, exercícios 1 a 10..."></textarea>
                 </div>
             </div>
         </div>
 
-        <!-- PASSO 4: AVALIAÇÃO + NEE -->
+        <!-- PASSO 4: AVALIAÇÃO + NEE + DIFICULDADES -->
         <div class="wizard-step" id="step4" style="display: none;">
             <div class="card">
-                <h3>✅ Passo 4: Avaliação e Inclusão</h3>
+                <h3>✅ Passo 4: Avaliação, NEE e Observações</h3>
                 
                 <div class="form-row">
                     <div class="form-group">
@@ -652,6 +685,16 @@
                         <label>📋 Tipo de Atividade</label>
                         <input type="text" id="w_tipo_avaliacao" placeholder="Ex: Individual, dupla, oral...">
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label>⚠️ Dificuldades Observadas (previstas)</label>
+                    <textarea id="w_dificuldades" rows="2" placeholder="Ex: Alunos podem confundir valor posicional..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>🔄 Encaminhamentos / Retomadas</label>
+                    <textarea id="w_encaminhamentos" rows="2" placeholder="Ex: Retomar valor posicional na próxima aula..."></textarea>
                 </div>
 
                 <div class="form-group" style="border-top: 2px dashed #ddd; padding-top: 15px; margin-top: 15px;">
@@ -671,23 +714,22 @@
         <div class="wizard-step" id="step5" style="display: none;">
             <div class="card">
                 <h3>📋 Passo 5: Revisar e Exportar</h3>
-                <p>Confira os dados abaixo. Eles serão salvos e formatados para sua planilha.</p>
-                
+                <p>Confira os dados. Na Tela Hoje, só faltará marcar a presença dos alunos!</p>
                 <div id="resumoFinal" style="background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px solid #e5e7eb; font-size: 13px; line-height: 1.6;"></div>
             </div>
         </div>
 
     </div>
 
-<!-- BOTÕES DE NAVEGAÇÃO -->
-<div id="wizardNavBotoes" style="display: flex; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; gap: 10px;">
-    <button class="btn btn-secondary" id="btnVoltar" onclick="mudarPasso(-1)" style="display: none;">⬅️ Voltar</button>
-    <div style="flex: 1;"></div>
-    <button class="btn btn-primary" id="btnAvancar" onclick="mudarPasso(1)">Avançar ➡️</button>
-    <button class="btn btn-success" id="btnSalvarAula" onclick="salvarAulaFinal()" style="display: none;">💾 Salvar Aula</button>
-    <button class="btn btn-primary" id="btnCopiar" onclick="copiarParaPlanilha()" style="display: none; background: #10b981;">📋 Copiar p/ Planilha</button>
-    <button class="btn btn-secondary" id="btnNovo" onclick="novoPlanejamento()" style="display: none;">🔄 Novo Planejamento</button>
-</div>
+    <!-- BOTÕES DE NAVEGAÇÃO -->
+    <div id="wizardNavBotoes" style="display: flex; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; gap: 10px;">
+        <button class="btn btn-secondary" id="btnVoltar" onclick="mudarPasso(-1)" style="display: none;">⬅️ Voltar</button>
+        <div style="flex: 1;"></div>
+        <button class="btn btn-primary" id="btnAvancar" onclick="mudarPasso(1)">Avançar ➡️</button>
+        <button class="btn btn-success" id="btnSalvarAula" onclick="salvarAulaFinal()" style="display: none;">💾 Salvar Aula</button>
+        <button class="btn btn-primary" id="btnCopiar" onclick="copiarParaPlanilha()" style="display: none; background: #10b981;">📋 Copiar p/ Planilha</button>
+        <button class="btn btn-secondary" id="btnNovo" onclick="novoPlanejamento()" style="display: none;">🔄 Novo Planejamento</button>
+    </div>
 </div>
 
            <!-- ============================================================ -->

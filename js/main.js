@@ -736,7 +736,7 @@ async function buscarPlanoAulaSalvo() {
     
     if (!data || !turmaId || !professorId) return;
     
-    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId, professorId });
+    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId });
     
     try {
         const { data: plano, error } = await supabase
@@ -754,15 +754,13 @@ async function buscarPlanoAulaSalvo() {
             const p = plano[0];
             console.log('✅ [DIÁRIO] Plano encontrado:', p);
             
-            // Preenche os campos automaticamente
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && val) el.value = val;
             };
             
-            // AEs (se houver ae_id)
+            // AEs e habilidades
             if (p.ae_id) {
-                // Busca detalhes da AE
                 const { data: ae } = await supabase
                     .from('aprendizagens_essenciais')
                     .select('codigo, titulo, habilidade_bncc, escopo_resumido')
@@ -771,35 +769,40 @@ async function buscarPlanoAulaSalvo() {
                 
                 if (ae) {
                     setVal('regHabilidades', `${ae.codigo}: ${ae.titulo}`);
-                    setVal('regConteudo', ae.escopo_resumido || '');
-                    setVal('regObjetivos', ae.titulo || '');
                 }
             }
+            if (p.habilidades) setVal('regHabilidades', p.habilidades);
             
-            // Estratégias e recursos
-            if (p.estrategias_recursos) {
-                const estrategias = p.estrategias_recursos;
-                const material = p.material_didatico || '';
-                setVal('regMetodologia', estrategias);
-                setVal('regRecursos', material);
-            }
+            // Conteúdo e objetivos
+            setVal('regConteudo', p.conteudo || '');
+            setVal('regObjetivos', p.objetivos_aprendizagem || p.objetivos || '');
+            
+            // Metodologia e recursos
+            setVal('regMetodologia', p.estrategias_recursos || '');
+            setVal('regRecursos', p.material_didatico || '');
             
             // Avaliação
-            if (p.atividade_avaliativa) {
-                setVal('regAvaliacao', p.atividade_avaliativa);
-            }
+            setVal('regAvaliacao', p.atividade_avaliativa || '');
             
-            // Adaptação NEE
+            // Tarefas (no campo de tarefas para casa, se existir)
+            const tarefasEl = document.getElementById('regTarefas');
+            if (tarefasEl && p.tarefas_casa) tarefasEl.value = p.tarefas_casa;
+            
+            // Dificuldades e encaminhamentos
+            setVal('regDificuldades', p.dificuldades_observadas || '');
+            setVal('regEncaminhamentos', p.encaminhamentos || '');
+            
+            // Adaptação NEE (adiciona nas observações)
             if (p.adaptacao_nee) {
-                // Adiciona às observações
                 const obsEl = document.getElementById('regDificuldades');
-                if (obsEl) {
-                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n${obsEl.value}`;
+                if (obsEl && obsEl.value) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n\n${obsEl.value}`;
+                } else if (obsEl) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}`;
                 }
             }
             
-            // Mostra aviso visual
-            toast('📂 Plano de aula carregado automaticamente!', 'success');
+            toast('📂 Plano de aula carregado! Só falta marcar a presença dos alunos.', 'success');
             
         } else {
             console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
@@ -1366,12 +1369,19 @@ function gerarResumoFinal() {
     }
     
     const data = pegarValor('w_data');
+    const numAula = pegarValor('w_num_aula');
+    const status = pegarValor('w_status');
     const estrategias = pegarValor('w_estrategias');
     const avaliacao = pegarValor('w_avaliacao');
     const tipoAval = pegarValor('w_tipo_avaliacao');
     const adaptacao = pegarValor('w_adaptacao');
     const materialDetalhe = pegarValor('w_material_detalhe');
     const aeIdsRaw = pegarValor('w_ae_ids');
+    const conteudo = pegarValor('w_conteudo');
+    const objetivos = pegarValor('w_objetivos');
+    const tarefas = pegarValor('w_tarefas');
+    const dificuldades = pegarValor('w_dificuldades');
+    const encaminhamentos = pegarValor('w_encaminhamentos');
     
     const matLista = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value);
     const materialFinal = matLista.length > 0 
@@ -1389,16 +1399,23 @@ function gerarResumoFinal() {
         }
     } catch (e) { console.warn('Erro ao parsear AEs:', e); }
     
+    const statusIcon = status === 'confirmado' ? '✅' : '📋';
+    
     resumoDiv.innerHTML = `
-        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📅 Data:</strong> ${data}</div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📅 Data:</strong> ${data} | <strong>Aula:</strong> ${numAula} | <strong>Status:</strong> ${statusIcon} ${status}</div>
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🎯 Habilidades (AEs):</strong>${aesHTML}</div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📚 Conteúdo:</strong><br><span style="white-space:pre-wrap;">${conteudo}</span></div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🎯 Objetivos:</strong><br><span style="white-space:pre-wrap;">${objetivos}</span></div>
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📚 Material:</strong> ${materialFinal}</div>
-        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🛠️ Estratégias:</strong><br><span style="white-space:pre-wrap;">${estrategias}</span></div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🛠️ Metodologia:</strong><br><span style="white-space:pre-wrap;">${estrategias}</span></div>
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>✅ Avaliação:</strong> ${avaliacao} <em>(${tipoAval})</em></div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🏠 Tarefas:</strong><br><span style="white-space:pre-wrap;">${tarefas}</span></div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>⚠️ Dificuldades previstas:</strong><br><span style="white-space:pre-wrap;">${dificuldades}</span></div>
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🔄 Encaminhamentos:</strong><br><span style="white-space:pre-wrap;">${encaminhamentos}</span></div>
         <div style="margin-bottom:12px;"><strong>🧩 Adaptação NEE:</strong><br><span style="white-space:pre-wrap;">${adaptacao}</span></div>
     `;
     
-    // Cria botões flutuantes (os do HTML foram escondidos pelo atualizarInterfaceWizard)
+    // Cria botões flutuantes
     removerBotoesFlutuantes();
     const viewAula = document.getElementById('view-planejamento-aula');
     if (viewAula) {
@@ -1437,6 +1454,8 @@ async function salvarAulaFinal() {
     const turmaId = parseInt(pegar('w_turma'));
     const data = pegar('w_data');
     const bimestre = parseInt(pegar('w_bimestre'));
+    const numAula = parseInt(pegar('w_num_aula')) || 1;
+    const status = pegar('w_status') || 'planejado';
     const aeIdsRaw = pegar('w_ae_ids');
     const estrategias = pegar('w_estrategias') || '';
     const avaliacao = pegar('w_avaliacao') || '';
@@ -1445,6 +1464,11 @@ async function salvarAulaFinal() {
     const materialDetalhe = pegar('w_material_detalhe') || '';
     const descritivo = pegar('w_descritivo') || '';
     const objeto = pegar('w_objeto') || '';
+    const conteudo = pegar('w_conteudo') || '';
+    const objetivos = pegar('w_objetivos') || '';
+    const tarefas = pegar('w_tarefas') || '';
+    const dificuldades = pegar('w_dificuldades') || '';
+    const encaminhamentos = pegar('w_encaminhamentos') || '';
     
     const professorId = getUsuarioLogadoId();
     
@@ -1472,17 +1496,21 @@ async function salvarAulaFinal() {
         turma_id: turmaId,
         data: data,
         bimestre: bimestre,
-        numero_aula: 1,
+        numero_aula: numAula,
         ae_id: aeIds[0] || null,
         habilidades: aesTexto,
         objetivos: descritivo,
-        conteudo: objeto,
+        conteudo: conteudo,
+        objetivos_aprendizagem: objetivos,
         estrategias_recursos: estrategias,
         material_didatico: `${matCheck} ${materialDetalhe}`.trim(),
         atividade_avaliativa: avaliacao,
         tipo: tipoAval,
+        tarefas_casa: tarefas,
+        dificuldades_observadas: dificuldades,
+        encaminhamentos: encaminhamentos,
         adaptacao_nee: adaptacao,
-        status: 'confirmado'
+        status: status
     };
     
     console.log('💾 Dados a salvar:', dados);
@@ -1494,6 +1522,7 @@ async function salvarAulaFinal() {
             .eq('professor_id', professorId)
             .eq('turma_id', turmaId)
             .eq('data', data)
+            .eq('numero_aula', numAula)
             .maybeSingle();
         
         let response;
@@ -1514,7 +1543,7 @@ async function salvarAulaFinal() {
         
         if (response.error) throw response.error;
         
-        toast('✅ Aula salva com sucesso!', 'success');
+        toast('✅ Aula salva com sucesso! Na Tela Hoje só faltará marcar presença.', 'success');
         
     } catch (e) {
         console.error('❌ Erro ao salvar:', e);
