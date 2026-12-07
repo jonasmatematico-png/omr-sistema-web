@@ -684,32 +684,29 @@
     <button class="btn btn-secondary" id="btnVoltar" onclick="mudarPasso(-1)" style="display: none;">⬅️ Voltar</button>
     <div style="flex: 1;"></div>
     <button class="btn btn-primary" id="btnAvancar" onclick="mudarPasso(1)">Avançar ➡️</button>
-    
-    <!-- ⚠️ MUDOU O ID E O ONCLICK AQUI! -->
     <button class="btn btn-success" id="btnSalvarAula" onclick="salvarAulaFinal()" style="display: none;">💾 Salvar Aula</button>
-    
     <button class="btn btn-primary" id="btnCopiar" onclick="copiarParaPlanilha()" style="display: none; background: #10b981;">📋 Copiar p/ Planilha</button>
     <button class="btn btn-secondary" id="btnNovo" onclick="novoPlanejamento()" style="display: none;">🔄 Novo Planejamento</button>
 </div>
 </div>
 
-<!-- ============================================================ -->
-<!-- ✅ VIEW: PLANEJAMENTO SEMANAL (PLACEHOLDER) -->
-<!-- ============================================================ -->
-<div id="view-planejamento-semanal" class="view">
-    <h2>📆 Planejamento Semanal</h2>
-    <div class="card">
-        <p style="color: #666; text-align: center; padding: 40px;">
-            🚧 Esta tela está em construção.<br>
-            Use o <strong>Planejamento de Aula</strong> (wizard de 5 passos) para planejar cada aula da semana.
-        </p>
-        <div style="text-align: center; margin-top: 20px;">
-            <button class="btn btn-primary" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
-                📝 Ir para Planejamento de Aula
-            </button>
-        </div>
-    </div>
-</div>
+           <!-- ============================================================ -->
+            <!-- ✅ VIEW: PLANEJAMENTO SEMANAL (PLACEHOLDER) -->
+            <!-- ============================================================ -->
+            <div id="view-planejamento-semanal" class="view">
+                <h2>📆 Planejamento Semanal</h2>
+                <div class="card">
+                    <p style="color: #666; text-align: center; padding: 40px; font-size: 15px;">
+                        🚧 Esta tela está em construção.<br><br>
+                        Use o <strong>Planejamento de Aula</strong> (wizard de 5 passos) para planejar cada aula da semana.
+                    </p>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-primary" style="padding: 14px 28px; font-size: 15px;" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
+                            📝 Ir para Planejamento de Aula
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
             <div id="view-hoje" class="view">
