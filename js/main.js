@@ -2089,22 +2089,13 @@ function gerarResumoFinal() {
     console.log('=== INÍCIO gerarResumoFinal ===');
     
     const resumoDiv = document.getElementById('resumoFinal');
-    if (!resumoDiv) {
-        console.error('❌ resumoFinal não encontrado!');
-        return;
-    }
+    if (!resumoDiv) { console.error('❌ resumoFinal não encontrado!'); return; }
     
-    // Função helper para pegar valor com segurança
     function pegarValor(id) {
         const el = document.getElementById(id);
-        if (!el) {
-            console.warn(`⚠️ Elemento ${id} não existe no HTML`);
-            return '-';
-        }
-        return el.value || '-';
+        return el ? (el.value || '-') : '-';
     }
     
-    // Pega todos os valores com segurança
     const data = pegarValor('w_data');
     const estrategias = pegarValor('w_estrategias');
     const avaliacao = pegarValor('w_avaliacao');
@@ -2113,16 +2104,12 @@ function gerarResumoFinal() {
     const materialDetalhe = pegarValor('w_material_detalhe');
     const aeIdsRaw = pegarValor('w_ae_ids');
     
-    console.log('Valores coletados:', { data, estrategias, avaliacao });
-    
-    // Material didático
     const matChecks = document.querySelectorAll('.chk-material:checked');
     const matLista = Array.from(matChecks).map(c => c.value);
     const materialFinal = matLista.length > 0 
         ? `${matLista.join(', ')} ${materialDetalhe !== '-' ? '(' + materialDetalhe + ')' : ''}`
         : 'Não especificado';
     
-    // AEs selecionadas
     let aesHTML = '<em>Nenhuma AE selecionada</em>';
     try {
         const aeIds = JSON.parse(aeIdsRaw);
@@ -2132,111 +2119,166 @@ function gerarResumoFinal() {
                 aesSel.map(ae => `<li><strong>${ae.codigo || ''}</strong>: ${ae.titulo || ''}</li>`).join('') + 
                 '</ul>';
         }
-    } catch (e) {
-        console.warn('Erro ao parsear AEs:', e);
-    }
+    } catch (e) { console.warn('Erro ao parsear AEs:', e); }
     
-    // Monta HTML
-    const html = `
+    resumoDiv.innerHTML = `
         <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
             <strong>📅 Data:</strong> ${data}
         </div>
         <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
-            <strong>🎯 Habilidades (AEs):</strong>
-            ${aesHTML}
+            <strong>🎯 Habilidades (AEs):</strong>${aesHTML}
         </div>
         <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
             <strong>📚 Material:</strong> ${materialFinal}
         </div>
         <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
-            <strong>🛠️ Estratégias:</strong><br>
-            <span style="white-space: pre-wrap;">${estrategias}</span>
+            <strong>🛠️ Estratégias:</strong><br><span style="white-space: pre-wrap;">${estrategias}</span>
         </div>
         <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
             <strong>✅ Avaliação:</strong> ${avaliacao} <em>(${tipoAval})</em>
         </div>
         <div style="margin-bottom: 12px;">
-            <strong>🧩 Adaptação NEE:</strong><br>
-            <span style="white-space: pre-wrap;">${adaptacao}</span>
+            <strong>🧩 Adaptação NEE:</strong><br><span style="white-space: pre-wrap;">${adaptacao}</span>
         </div>
     `;
-    
-    resumoDiv.innerHTML = html;
     console.log('✅ Resumo gerado');
     
-    // 🚨 CRIA OS BOTÕES DINAMICAMENTE SE NÃO EXISTIREM
-    const containerBotoes = document.querySelector('#view-planejamento-aula > div:last-child');
+    // 🎯 LÓGICA ANTI-DUPLICIDADE:
+    // Se os botões do HTML existem, MOSTRA eles e NÃO cria novos
+    const btnSalvarHTML = document.getElementById('btnSalvar');
+    const btnCopiarHTML = document.getElementById('btnCopiar');
+    const btnNovoHTML = document.getElementById('btnNovo');
     
-    if (containerBotoes) {
-        // Remove botões antigos se existirem
-        const botoesAntigos = containerBotoes.querySelectorAll('.btn-wizard-dinamico');
-        botoesAntigos.forEach(btn => btn.remove());
-        
-        // Cria botão Salvar
-        const btnSalvar = document.createElement('button');
-        btnSalvar.className = 'btn btn-success btn-wizard-dinamico';
-        btnSalvar.textContent = '💾 Salvar Aula';
-        btnSalvar.onclick = function() { salvarAulaFinal(); };
-        btnSalvar.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px; font-weight: bold;';
-        containerBotoes.appendChild(btnSalvar);
-        
-        // Cria botão Copiar
-        const btnCopiar = document.createElement('button');
-        btnCopiar.className = 'btn btn-primary btn-wizard-dinamico';
-        btnCopiar.textContent = '📋 Copiar p/ Planilha';
-        btnCopiar.onclick = function() { copiarParaPlanilha(); };
-        btnCopiar.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px; background: #10b981;';
-        containerBotoes.appendChild(btnCopiar);
-        
-        // Cria botão Novo Planejamento
-        const btnNovo = document.createElement('button');
-        btnNovo.className = 'btn btn-secondary btn-wizard-dinamico';
-        btnNovo.textContent = '🔄 Novo Planejamento';
-        btnNovo.onclick = function() { novoPlanejamento(); };
-        btnNovo.style.cssText = 'display: inline-block; margin-left: 10px; padding: 12px 24px;';
-        containerBotoes.appendChild(btnNovo);
-        
-        console.log('✅ Botões criados dinamicamente!');
+    if (btnSalvarHTML && btnCopiarHTML && btnNovoHTML) {
+        // Botões existem no HTML → só mostra eles
+        [btnSalvarHTML, btnCopiarHTML, btnNovoHTML].forEach(btn => {
+            btn.classList.remove('hidden');
+            btn.style.setProperty('display', 'inline-block', 'important');
+        });
+        console.log('✅ Botões do HTML exibidos (sem duplicar)');
     } else {
-        console.error('❌ Container de botões não encontrado!');
+        // Botões NÃO existem → remove dinâmicos antigos e cria novos
+        document.querySelectorAll('.btn-wizard-dinamico').forEach(b => b.remove());
+        
+        const container = document.querySelector('#view-planejamento-aula > div:last-child');
+        if (container) {
+            const criar = (texto, cor, funcao) => {
+                const b = document.createElement('button');
+                b.className = `btn ${cor} btn-wizard-dinamico`;
+                b.textContent = texto;
+                b.onclick = funcao;
+                b.style.cssText = 'display:inline-block; margin-left:10px; padding:12px 24px;';
+                container.appendChild(b);
+            };
+            criar('💾 Salvar Aula', 'btn-success', salvarAulaFinal);
+            criar('📋 Copiar p/ Planilha', 'btn-primary', copiarParaPlanilha);
+            criar('🔄 Novo Planejamento', 'btn-secondary', novoPlanejamento);
+            console.log('✅ Botões dinâmicos criados');
+        }
     }
+    
+    const btnAvancar = document.getElementById('btnAvancar');
+    if (btnAvancar) btnAvancar.style.display = 'none';
     
     console.log('=== FIM gerarResumoFinal ===');
 }
 
 async function salvarAulaFinal() {
-    const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
-    const matDetalhe = document.getElementById('w_material_detalhe').value;
-    const aeIds = JSON.parse(document.getElementById('w_ae_ids').value || '[]');
+    console.log('💾 [AULA] Salvando...');
+    
+    // Helper seguro
+    const pegar = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+    };
+    
+    const turmaId = parseInt(pegar('w_turma'));
+    const data = pegar('w_data');
+    const bimestre = parseInt(pegar('w_bimestre'));
+    const numAula = parseInt(pegar('w_num_aula')) || 1; // Fallback: se não existir, usa 1
+    const aeIdsRaw = pegar('w_ae_ids');
+    const estrategias = pegar('w_estrategias') || '';
+    const avaliacao = pegar('w_avaliacao') || '';
+    const tipoAval = pegar('w_tipo_avaliacao') || '';
+    const adaptacao = pegar('w_adaptacao') || '';
+    const materialDetalhe = pegar('w_material_detalhe') || '';
+    const descritivo = pegar('w_descritivo') || '';
+    const objeto = pegar('w_objeto') || '';
+    
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !data || !bimestre) {
+        toast('Preencha turma, data e bimestre!', 'error');
+        return;
+    }
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+    
+    let aeIds = [];
+    try { aeIds = JSON.parse(aeIdsRaw || '[]'); } catch (e) {}
+    
     const aesTexto = aesDisponiveis
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo} - ${ae.titulo}`)
         .join('; ');
     
+    const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
+    
     const dados = {
-        professor_id: getUsuarioLogadoId(),
-        turma_id: parseInt(document.getElementById('w_turma').value),
-        data: document.getElementById('w_data').value,
-        bimestre: parseInt(document.getElementById('w_bimestre').value),
-        numero_aula: parseInt(document.getElementById('w_num_aula').value),
+        professor_id: professorId,
+        turma_id: turmaId,
+        data: data,
+        bimestre: bimestre,
+        numero_aula: numAula,
         ae_id: aeIds[0] || null,
-        ae_ids: aeIds,
         habilidades: aesTexto,
-        objetivos: document.getElementById('w_descritivo').value,
-        conteudo: document.getElementById('w_objeto').value,
-        estrategias_recursos: document.getElementById('w_estrategias').value,
-        material_didatico: `${matCheck} ${matDetalhe}`.trim(),
-        atividade_avaliativa: document.getElementById('w_avaliacao').value,
-        tipo: document.getElementById('w_tipo_avaliacao').value,
-        adaptacao_nee: document.getElementById('w_adaptacao').value,
+        objetivos: descritivo,
+        conteudo: objeto,
+        estrategias_recursos: estrategias,
+        material_didatico: `${matCheck} ${materialDetalhe}`.trim(),
+        atividade_avaliativa: avaliacao,
+        tipo: tipoAval,
+        adaptacao_nee: adaptacao,
         status: 'confirmado'
     };
-
+    
+    console.log('💾 Dados a salvar:', dados);
+    
     try {
-        const { error } = await supabase.from('plano_aula').insert([dados]);
-        if (error) throw error;
+        // Verifica se já existe aula nesta data/turma (evita duplicar)
+        const { data: existente } = await supabase
+            .from('plano_aula')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('data', data)
+            .eq('numero_aula', numAula)
+            .maybeSingle();
+        
+        let response;
+        if (existente) {
+            console.log('✏️ Atualizando aula existente:', existente.id);
+            response = await supabase
+                .from('plano_aula')
+                .update(dados)
+                .eq('id', existente.id)
+                .select();
+        } else {
+            console.log('➕ Criando nova aula');
+            response = await supabase
+                .from('plano_aula')
+                .insert([dados])
+                .select();
+        }
+        
+        if (response.error) throw response.error;
+        
         toast('✅ Aula salva com sucesso!', 'success');
+        
     } catch (e) {
+        console.error('❌ Erro ao salvar:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
     }
 }
