@@ -71,7 +71,7 @@ async function carregarDadosBimestral() {
 }
 
 // ========================================================================
-// 📥 HERDAR DADOS DO PLANEJAMENTO ANUAL
+// 📥 HERDAR DADOS DO PLANEJAMENTO ANUAL (VERSÃO COMPLETA - 5 CAMPOS)
 // ========================================================================
 async function carregarDadosDoAnual(turmaId, anoLetivo, professorId) {
     try {
@@ -84,16 +84,39 @@ async function carregarDadosDoAnual(turmaId, anoLetivo, professorId) {
             .maybeSingle();
         
         if (planAnual) {
-            const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+            console.log('✅ [BIMESTRAL] Herdando dados do Anual...');
+            
+            // Função auxiliar para preencher com segurança
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val || '';
+            };
+            
+            // 1. Metodologia
+            setVal('txtMetodologiaBimestral', planAnual.metodologia_geral || planAnual.metodologia_anual || '');
+            
+            // 2. Recursos
+            setVal('txtRecursosBimestral', planAnual.recursos_permanentes || '');
+            
+            // 3. Avaliação
+            setVal('txtAvaliacaoBimestral', planAnual.avaliacao_geral || planAnual.avaliacao_anual || '');
+            
+            // 4. Recuperação (NOVO)
+            setVal('txtRecuperacaoBimestral', planAnual.estrategias_recuperacao || '');
+            
+            // 5. Adaptações (NOVO)
+            setVal('txtAdaptacoesBimestral', planAnual.adaptacoes_gerais || '');
+            
+            // Campos existentes (Disciplina, Metas, etc.)
             setVal('inpDisciplinaBimestral', planAnual.disciplina || 'Matemática');
-            setVal('txtObjetivosBimestral', planAnual.objetivos_gerais);
-            setVal('txtMetodologiaBimestral', planAnual.metodologia_anual);
-            setVal('txtRecursosBimestral', planAnual.recursos_permanentes);
-            setVal('txtProjetosBimestral', planAnual.projetos);
-            setVal('txtAvaliacaoBimestral', planAnual.avaliacao_anual);
+            setVal('txtObjetivosBimestral', planAnual.objetivos_gerais || '');
+            setVal('txtProjetosBimestral', planAnual.projetos || '');
             setVal('inpMetaAprovacaoBim', planAnual.meta_aprovacao || 70);
             setVal('inpMetaParticipacaoBim', planAnual.meta_participacao || 80);
-            console.log('✅ [BIMESTRAL] Dados herdados do Anual');
+            
+            toast('📂 Dados do Planejamento Anual carregados!', 'info');
+        } else {
+            console.log('ℹ️ [BIMESTRAL] Nenhum planejamento anual encontrado para herdar');
         }
     } catch (e) {
         console.error('❌ Erro ao buscar dados do Anual:', e);
@@ -347,6 +370,8 @@ async function salvarPlanejamento(status) {
         meta_participacao: parseFloat(pegar('inpMetaParticipacaoBim')) || 80,
         aprendizagens_essenciais: JSON.stringify(aesMarcadas),
         observacoes: pegar('obsPlanejamento'),
+        recuperacao: document.getElementById('txtRecuperacaoBimestral').value,
+        adaptacoes: document.getElementById('txtAdaptacoesBimestral').value,
         status: status,
         updated_at: new Date().toISOString()
     };
