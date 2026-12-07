@@ -1319,6 +1319,8 @@ function atualizarAEsWizard() {
     const descEl = document.getElementById('w_descritivo');
     const objEl = document.getElementById('w_objeto');
     const contEl = document.getElementById('contadorAEsWizard');
+    // Chama a busca dos dados curriculares oficiais
+    buscarCurriculoOficial(ids);
     
     if (descEl) descEl.value = descritivos;
     if (objEl) objEl.value = objetos;
@@ -1739,6 +1741,82 @@ function copiarParaPlanilha() {
         document.body.removeChild(textarea);
         toast('📋 Copiado!', 'success');
     });
+}
+
+// ========================================================================
+// 🧠 BUSCAR DADOS CURRICULARES OFICIAIS (CP + SAEB)
+// ========================================================================
+async function buscarCurriculoOficial(aeIdsSelecionados) {
+    // Limpa os campos antes de buscar
+    document.getElementById('w_habilidades_cp').value = '';
+    document.getElementById('w_objetos_cp').value = '';
+    document.getElementById('w_descritores_saeb').value = '';
+
+    if (aeIdsSelecionados.length === 0) return;
+
+    // 1. Pega as AEs selecionadas para extrair os códigos BNCC e o Ano
+    const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
+    if (aesSelecionadas.length === 0) return;
+
+    // Pega o ano da primeira AE selecionada (assumindo que é o mesmo ano)
+    // (O ideal é pegar do select da turma, mas vamos simplificar pegando do contexto)
+    const turmaId = parseInt(document.getElementById('w_turma').value);
+    let anoEscolar = 6; 
+    try {
+        const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
+        if (turma?.nome) {
+            const match = turma.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
+        }
+    } catch (e) { console.error('Erro ao pegar ano da turma:', e); }
+
+    // 2. Extrai todos os códigos BNCC (ex: "EF06MA01, EF06MA02") e transforma em Array
+    let codigosBNCC = [];
+    aesSelecionadas.forEach(ae => {
+        if (ae.habilidade_bncc) {
+            // O campo vem como string separada por vírgula. Vamos transformar em array limpo
+            const codigos = ae.habilidade_bncc.split(',').map(c => c.trim());
+            codigosBNCC = [...codigosBNCC, ...codigos];
+        }
+    });
+    
+    // Remove duplicatas
+    codigosBNCC = [...new Set(codigosBNCC)];
+
+    if (codigosBNCC.length > 0) {
+        // 3. Busca o Currículo Paulista Oficial
+        try {
+            const { data: dadosCP } = await supabase
+                .from('matriz_curricular')
+                .select('codigo, habilidade, objetos_de_conhecimento')
+                .eq('fonte', 'Currículo Paulista')
+                .in('codigo', codigosBNCC)
+                .eq('ano', anoEscolar);
+
+            if (dadosCP && dadosCP.length > 0) {
+                const habilidadesTexto = dadosCP.map(d => `[${d.codigo}] ${d.habilidade}`).join('\n\n');
+                const objetosTexto = [...new Set(dadosCP.map(d => d.objetos_de_conhecimento).filter(Boolean))].join('\n• ');
+                
+                document.getElementById('w_habilidades_cp').value = habilidadesTexto;
+                document.getElementById('w_objetos_cp').value = '• ' + objetosTexto;
+            }
+        } catch (e) { console.error('Erro ao buscar CP:', e); }
+    }
+
+    // 4. Busca os Descritores SAEB do Ano
+    try {
+        const { data: dadosSAEB } = await supabase
+            .from('matriz_curricular')
+            .select('codigo, habilidade')
+            .eq('fonte', 'SAEB')
+            .eq('ano', anoEscolar)
+            .order('codigo', { ascending: true });
+
+        if (dadosSAEB && dadosSAEB.length > 0) {
+            const saebTexto = dadosSAEB.map(d => `${d.codigo} - ${d.habilidade}`).join('\n');
+            document.getElementById('w_descritores_saeb').value = saebTexto;
+        }
+    } catch (e) { console.error('Erro ao buscar SAEB:', e); }
 }
 
 // ========================================================================
