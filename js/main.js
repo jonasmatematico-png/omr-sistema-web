@@ -2143,43 +2143,47 @@ function gerarResumoFinal() {
     `;
     console.log('✅ Resumo gerado');
     
-    // 🎯 LÓGICA ANTI-DUPLICIDADE:
-    // Se os botões do HTML existem, MOSTRA eles e NÃO cria novos
-    const btnSalvarHTML = document.getElementById('btnSalvar');
-    const btnCopiarHTML = document.getElementById('btnCopiar');
-    const btnNovoHTML = document.getElementById('btnNovo');
+    // 🚨 SOLUÇÃO NUCLEAR: Cria botões flutuantes fixos no final da view
+    const viewAula = document.getElementById('view-planejamento-aula');
+    if (!viewAula) { console.error('❌ view-planejamento-aula não encontrada!'); return; }
     
-    if (btnSalvarHTML && btnCopiarHTML && btnNovoHTML) {
-        // Botões existem no HTML → só mostra eles
-        [btnSalvarHTML, btnCopiarHTML, btnNovoHTML].forEach(btn => {
-            btn.classList.remove('hidden');
-            btn.style.setProperty('display', 'inline-block', 'important');
-        });
-        console.log('✅ Botões do HTML exibidos (sem duplicar)');
-    } else {
-        // Botões NÃO existem → remove dinâmicos antigos e cria novos
-        document.querySelectorAll('.btn-wizard-dinamico').forEach(b => b.remove());
-        
-        const container = document.querySelector('#view-planejamento-aula > div:last-child');
-        if (container) {
-            const criar = (texto, cor, funcao) => {
-                const b = document.createElement('button');
-                b.className = `btn ${cor} btn-wizard-dinamico`;
-                b.textContent = texto;
-                b.onclick = funcao;
-                b.style.cssText = 'display:inline-block; margin-left:10px; padding:12px 24px;';
-                container.appendChild(b);
-            };
-            criar('💾 Salvar Aula', 'btn-success', salvarAulaFinal);
-            criar('📋 Copiar p/ Planilha', 'btn-primary', copiarParaPlanilha);
-            criar('🔄 Novo Planejamento', 'btn-secondary', novoPlanejamento);
-            console.log('✅ Botões dinâmicos criados');
-        }
-    }
+    // Remove botões flutuantes antigos se existirem
+    const botoesAntigos = document.querySelectorAll('.btn-flutuante-wizard');
+    botoesAntigos.forEach(b => b.remove());
     
-    const btnAvancar = document.getElementById('btnAvancar');
-    if (btnAvancar) btnAvancar.style.display = 'none';
+    // Cria container de botões
+    const containerBotoes = document.createElement('div');
+    containerBotoes.className = 'btn-flutuante-wizard';
+    containerBotoes.style.cssText = 'display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center;';
     
+    // Cria botão Salvar
+    const btnSalvar = document.createElement('button');
+    btnSalvar.className = 'btn btn-success btn-flutuante-wizard';
+    btnSalvar.textContent = '💾 Salvar Aula';
+    btnSalvar.onclick = function() { salvarAulaFinal(); };
+    btnSalvar.style.cssText = 'padding: 14px 28px; font-weight: bold; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; background: #10b981; color: white;';
+    containerBotoes.appendChild(btnSalvar);
+    
+    // Cria botão Copiar
+    const btnCopiar = document.createElement('button');
+    btnCopiar.className = 'btn btn-primary btn-flutuante-wizard';
+    btnCopiar.textContent = '📋 Copiar p/ Planilha';
+    btnCopiar.onclick = function() { copiarParaPlanilha(); };
+    btnCopiar.style.cssText = 'padding: 14px 28px; font-weight: bold; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; background: #3b82f6; color: white;';
+    containerBotoes.appendChild(btnCopiar);
+    
+    // Cria botão Novo Planejamento
+    const btnNovo = document.createElement('button');
+    btnNovo.className = 'btn btn-secondary btn-flutuante-wizard';
+    btnNovo.textContent = '🔄 Novo Planejamento';
+    btnNovo.onclick = function() { novoPlanejamento(); };
+    btnNovo.style.cssText = 'padding: 14px 28px; font-weight: bold; font-size: 16px; border: none; border-radius: 6px; cursor: pointer; background: #6b7280; color: white;';
+    containerBotoes.appendChild(btnNovo);
+    
+    // Adiciona o container no final da view
+    viewAula.appendChild(containerBotoes);
+    
+    console.log('✅ Botões flutuantes criados e adicionados!');
     console.log('=== FIM gerarResumoFinal ===');
 }
 
