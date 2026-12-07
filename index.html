@@ -659,13 +659,26 @@
             </div>
         </div>
 
-        <!-- PASSO 3: COMO ENSINAR -->
+        <!-- PASSO 3: COMO ENSINAR (Metodologia + Recursos + Material + Tarefas) -->
         <div class="wizard-step" id="step3" style="display: none;">
             <div class="card">
                 <h3>🛠️ Passo 3: Como Ensinar</h3>
+                <p style="color: #666; font-size: 13px;">Os campos abaixo vêm do Planejamento Bimestral. Ajuste se necessário para esta aula específica.</p>
                 
                 <div class="form-group">
-                    <label>📚 Material Didático da Escola</label>
+                    <label>🧠 Metodologia / Estratégias (herdado do Bimestral)</label>
+                    <textarea id="w_estrategias" rows="3" placeholder="Será preenchido automaticamente..."></textarea>
+                    <button type="button" class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="sugerirIAEstrategias()">🤖 Sugerir com IA</button>
+                    <div id="resultadoIAEstrategias" style="margin-top: 10px;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>📚 Recursos (herdado do Bimestral)</label>
+                    <textarea id="w_recursos" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>📦 Material Didático Específico desta Aula</label>
                     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
                         <label><input type="checkbox" class="chk-material" value="Livro Didático"> Livro Didático</label>
                         <label><input type="checkbox" class="chk-material" value="Apostila"> Apostila</label>
@@ -679,52 +692,50 @@
                 </div>
 
                 <div class="form-group">
-                    <label>🧠 Metodologia / Estratégias</label>
-                    <textarea id="w_estrategias" rows="3" placeholder="Ex: Aula expositiva dialogada, resolução de problemas..."></textarea>
-                    <button type="button" class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="sugerirIAEstrategias()">🤖 Sugerir com IA</button>
-                    <div id="resultadoIAEstrategias" style="margin-top: 10px;"></div>
-                </div>
-
-                <div class="form-group">
                     <label>🏠 Tarefas para Casa</label>
                     <textarea id="w_tarefas" rows="2" placeholder="Ex: Páginas 45-47 do livro, exercícios 1 a 10..."></textarea>
                 </div>
             </div>
         </div>
 
-        <!-- PASSO 4: AVALIAÇÃO + NEE + DIFICULDADES -->
+        <!-- PASSO 4: AVALIAÇÃO + RECUPERAÇÃO + NEE -->
         <div class="wizard-step" id="step4" style="display: none;">
             <div class="card">
-                <h3>✅ Passo 4: Avaliação, NEE e Observações</h3>
+                <h3>✅ Passo 4: Avaliação, Recuperação e Inclusão</h3>
                 
+                <div class="form-group">
+                    <label>📝 Avaliação (herdado do Bimestral)</label>
+                    <textarea id="w_avaliacao" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
+                </div>
+
                 <div class="form-row">
                     <div class="form-group">
-                        <label>📝 Atividade Avaliativa</label>
-                        <textarea id="w_avaliacao" rows="2" placeholder="Ex: Exercícios de fixação..."></textarea>
+                        <label>📋 Tipo da Atividade</label>
+                        <input type="text" id="w_tipo_avaliacao" placeholder="Ex: Individual, dupla, oral...">
                     </div>
                     <div class="form-group">
-                        <label>📋 Tipo de Atividade</label>
-                        <input type="text" id="w_tipo_avaliacao" placeholder="Ex: Individual, dupla, oral...">
+                        <label>🔄 Recuperação (herdado do Bimestral)</label>
+                        <textarea id="w_recuperacao" rows="2" placeholder="Será preenchido automaticamente..."></textarea>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>⚠️ Dificuldades Observadas (previstas)</label>
+                    <label>⚠️ Dificuldades Previstas</label>
                     <textarea id="w_dificuldades" rows="2" placeholder="Ex: Alunos podem confundir valor posicional..."></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label>🔄 Encaminhamentos / Retomadas</label>
+                    <label>🔄 Encaminhamentos</label>
                     <textarea id="w_encaminhamentos" rows="2" placeholder="Ex: Retomar valor posicional na próxima aula..."></textarea>
                 </div>
 
                 <div class="form-group" style="border-top: 2px dashed #ddd; padding-top: 15px; margin-top: 15px;">
-                    <label style="color: #d97706; font-weight: bold;">🧩 Adaptação para NEE</label>
+                    <label style="color: #d97706; font-weight: bold;">🧩 Adaptações NEE (herdado do Bimestral)</label>
                     <div id="avisoNEE" style="background: #fffbeb; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: none;">
                         ⚠️ <strong>Atenção:</strong> <span id="textoNEE">Esta turma possui alunos com NEE cadastrados.</span>
                     </div>
                     <div id="detalhesNEE" style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 12px; display: none;"></div>
-                    <textarea id="w_adaptacao" rows="3" placeholder="Descreva a adaptação ou use a IA..."></textarea>
+                    <textarea id="w_adaptacao" rows="3" placeholder="Será preenchido automaticamente..."></textarea>
                     <button type="button" class="btn btn-sm btn-secondary" style="margin-top: 8px;" onclick="sugerirAdaptacaoIA()">🤖 Gerar Adaptação com IA</button>
                     <div id="resultadoIAAdaptacao" style="margin-top: 10px;"></div>
                 </div>

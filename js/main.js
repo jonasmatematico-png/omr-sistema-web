@@ -1085,6 +1085,11 @@ function mudarPasso(direcao) {
     
     atualizarInterfaceWizard();
     
+    // 🔑 NOVO: Quando chegar no Passo 3, herda dados do Bimestral
+    if (passoAtual === 3) {
+        herdarDadosDoBimestral();
+    }
+    
     if (passoAtual === 5) gerarResumoFinal();
 }
 
@@ -1249,6 +1254,56 @@ async function carregarAEsDoBimestre() {
     } catch (e) {
         console.error('Erro AEs:', e);
         if (container) container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar.</p>';
+    }
+}
+
+// ========================================================================
+// 📥 HERDAR DADOS DO PLANEJAMENTO BIMESTRAL PARA O WIZARD DE AULA
+// ========================================================================
+async function herdarDadosDoBimestral() {
+    const turmaId = parseInt(document.getElementById('w_turma')?.value);
+    const bimestre = parseInt(document.getElementById('w_bimestre')?.value);
+    const professorId = getUsuarioLogadoId();
+    
+    if (!turmaId || !bimestre || !professorId) return;
+    
+    console.log('🔍 [AULA-WIZARD] Buscando dados do Bimestral...');
+    
+    try {
+        // Busca o planejamento bimestral mais recente para esta turma/bimestre
+        const { data: planBim, error } = await supabase
+            .from('planejamentos')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('bimestre', bimestre)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        
+        if (error) throw error;
+        
+        if (planBim) {
+            console.log('✅ [AULA-WIZARD] Dados do Bimestral encontrados!');
+            
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && !el.value) el.value = val || ''; // Só preenche se estiver vazio
+            };
+            
+            // Herda os 5 campos pedagógicos
+            setVal('w_estrategias', planBim.metodologia || '');
+            setVal('w_recursos', planBim.recursos || '');
+            setVal('w_avaliacao', planBim.avaliacao || '');
+            setVal('w_recuperacao', planBim.recuperacao || '');
+            setVal('w_adaptacao', planBim.adaptacoes || '');
+            
+            toast('📂 Dados do Bimestral carregados!', 'info');
+        } else {
+            console.log('ℹ️ [AULA-WIZARD] Nenhum planejamento bimestral encontrado');
+        }
+    } catch (e) {
+        console.error('❌ [AULA-WIZARD] Erro ao herdar do Bimestral:', e);
     }
 }
 
@@ -1601,6 +1656,11 @@ async function salvarAulaFinal() {
         dificuldades_observadas: dificuldades,
         encaminhamentos: encaminhamentos,
         adaptacao_nee: adaptacao,
+        metodologia: pegar('w_estrategias') || '',
+        recursos: pegar('w_recursos') || '',
+        avaliacao: pegar('w_avaliacao') || '',
+        recuperacao: pegar('w_recuperacao') || '',
+        adaptacoes: pegar('w_adaptacao') || '',
         status: status
     };
     
