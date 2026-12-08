@@ -1320,7 +1320,7 @@ function atualizarAEsWizard() {
     // Busca dados do Currículo Paulista
     buscarDadosCurriculares(ids);
     
-    // 🆕 Busca objetivos e conteúdo da escopo_sequencia
+    // 🆕 ESTA LINHA PRECISA EXISTIR!
     buscarEscopoSequencia(ids);
 }
 
