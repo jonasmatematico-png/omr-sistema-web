@@ -1,4 +1,7 @@
 console.log('🟢 [MAIN.JS] Versão: 2026-12-08-ESCOPO');
+
+// 📚 PASSO 3 DO WIZARD: Sugerir Estratégias
+
 // ========================================================================
 // 🔄 NAVEGAÇÃO GLOBAL DO SISTEMA (CORRIGIDA)
 // ========================================================================
@@ -1421,24 +1424,12 @@ Estruture a resposta EXATAMENTE neste formato:
 Responda em português, de forma prática e aplicável.`;
 
     try {
-        if (typeof chamarIA === 'function') {
-            const resposta = await chamarIA(prompt);
-            if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
-            }
-        } else {
-            const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mensagem: prompt })
-            });
-            const data = await response.json();
-            const texto = data.resposta || data.message || JSON.stringify(data);
-            if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${texto}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
-            }
+        // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
+        const resposta = await chamarIA(prompt, 'estrategias');
+        
+        if (resultadoDiv) {
+            resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
         }
     } catch (e) {
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
@@ -1481,24 +1472,12 @@ Para cada aluno, sugira:
 Responda em português, formato de lista.`;
 
     try {
-        if (typeof chamarIA === 'function') {
-            const resposta = await chamarIA(prompt);
-            if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 10px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap;">${resposta}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
-            }
-        } else {
-            const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mensagem: prompt })
-            });
-            const data = await response.json();
-            const texto = data.resposta || data.message || JSON.stringify(data);
-            if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 10px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap;">${texto}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
-            }
+        // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
+        const resposta = await chamarIA(prompt, 'adaptacao_nee');
+        
+        if (resultadoDiv) {
+            resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
         }
     } catch (e) {
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
