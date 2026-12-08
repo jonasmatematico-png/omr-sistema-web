@@ -1371,7 +1371,6 @@ async function verificarNEETurma(turmaId) {
     }
 }
 
-// IA: Sugerir Estratégias
 async function sugerirIAEstrategias() {
     const aeIds = JSON.parse(document.getElementById('w_ae_ids')?.value || '[]');
     const resultadoDiv = document.getElementById('resultadoIAEstrategias');
@@ -1389,27 +1388,46 @@ async function sugerirIAEstrategias() {
     const material = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     const estrategias = document.getElementById('w_estrategias')?.value || '';
     
-    if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA pensando...</p>';
+    if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA gerando plano detalhado da aula...</p>';
     
     const prompt = `Você é um especialista em didática de Matemática para Ensino Fundamental.
-Sugira 3 estratégias de ensino para esta aula:
 
-Habilidades: ${aesTexto}
-Material disponível: ${material || 'Não especificado'}
-Estratégias já pensadas: ${estrategias || 'Nenhuma'}
+Crie um PLANO DETALHADO DE AULA (50 minutos) baseado nas informações abaixo:
 
-Responda em formato de lista, cada estratégia com 2-3 linhas, em português.`;
+HABILIDADES (AEs): ${aesTexto}
+MATERIAL DISPONÍVEL: ${material || 'Não especificado'}
+
+Estruture a resposta EXATAMENTE neste formato:
+
+🎯 ABERTURA (5 minutos):
+[Descreva como introduzir o tema - use uma pergunta disparadora, situação-problema do cotidiano ou vídeo curto]
+
+📚 DESENVOLVIMENTO (30 minutos):
+[Descreva a sequência didática passo a passo:
+- O que o professor faz
+- O que os alunos fazem
+- Qual material usar em cada etapa]
+
+✏️ ATIVIDADE PRÁTICA (10 minutos):
+[Descreva uma atividade específica para os alunos fazerem - pode ser exercício, jogo, trabalho em grupo]
+
+✅ FECHAMENTO (5 minutos):
+[Descreva como consolidar o aprendizado - síntese, reflexão ou avaliação rápida]
+
+🔄 DIFERENCIAÇÃO:
+- Para alunos com dificuldade: [sugestão]
+- Para alunos avançados: [sugestão]
+
+Responda em português, de forma prática e aplicável.`;
 
     try {
-        // Tenta usar a função de IA do sistema
         if (typeof chamarIA === 'function') {
             const resposta = await chamarIA(prompt);
             if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 10px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap;">${resposta}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar esta sugestão</button>`;
+                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
+                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
             }
         } else {
-            // Fallback: backend de IA
             const response = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1418,8 +1436,8 @@ Responda em formato de lista, cada estratégia com 2-3 linhas, em português.`;
             const data = await response.json();
             const texto = data.resposta || data.message || JSON.stringify(data);
             if (resultadoDiv) {
-                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 10px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap;">${texto}</div>
-                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar esta sugestão</button>`;
+                resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${texto}</div>
+                <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
             }
         }
     } catch (e) {
