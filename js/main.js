@@ -1961,7 +1961,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                 colunaPrioridade = 'prioridade_6';
                 mensagemContexto = `📘 SAEB 5º ano:\n\n`;
             } else if (anoEscolar === 6) {
-                anoSaebReferencia = 5;  // Base diagnóstica
+                anoSaebReferencia = 5;
                 colunaPrioridade = 'prioridade_6';
                 mensagemContexto = `📘 SAEB - Descritores para o 6º ano:\n\n`;
             } else if (anoEscolar === 7) {
@@ -1984,10 +1984,10 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             
             console.log('🔍 [CURRICULO] Buscando SAEB:', { anoEscolar, anoSaebReferencia, colunaPrioridade });
             
-            // Busca todos os descritores (da nova tabela)
+            // Busca todos os descritores (sem alias, direto pelo nome da coluna)
             const { data: dadosSAEB, error } = await supabase
                 .from('descritores_saeb')
-                .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, ' + colunaPrioridade + ' as prioridade')
+                .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, ' + colunaPrioridade)
                 .order('tema', { ascending: true })
                 .order('codigo', { ascending: true });
 
@@ -1998,15 +1998,16 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             if (dadosSAEB && dadosSAEB.length > 0) {
                 // Filtra apenas os que têm prioridade para este ano OU são do ano de referência
                 const filtrados = dadosSAEB.filter(d => 
-                    d.prioridade !== null || d.ano_referencia === anoSaebReferencia
+                    d[colunaPrioridade] !== null || d.ano_referencia === anoSaebReferencia
                 );
                 
                 // Agrupa por prioridade
                 const agrupados = { 1: [], 2: [], 3: [], base: [] };
                 filtrados.forEach(d => {
-                    if (d.prioridade === 1) agrupados[1].push(d);
-                    else if (d.prioridade === 2) agrupados[2].push(d);
-                    else if (d.prioridade === 3) agrupados[3].push(d);
+                    const prioridade = d[colunaPrioridade];
+                    if (prioridade === 1) agrupados[1].push(d);
+                    else if (prioridade === 2) agrupados[2].push(d);
+                    else if (prioridade === 3) agrupados[3].push(d);
                     else if (d.ano_referencia === 5 && anoEscolar >= 6 && anoEscolar <= 8) {
                         agrupados.base.push(d);
                     }
@@ -2014,7 +2015,6 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                 
                 let textoSAEB = mensagemContexto;
                 
-                // Mostra Prioridade 1 primeiro (mais importante)
                 if (agrupados[1].length > 0) {
                     textoSAEB += `🔴 PRIORIDADE 1 (Foco Principal - ${agrupados[1].length} descritores):\n`;
                     textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
