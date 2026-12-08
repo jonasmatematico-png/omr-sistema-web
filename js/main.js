@@ -1944,105 +1944,102 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
     }
 
     // ========================================================================
-    // 2. BUSCAR DESCRITORES SAEB (INTELIGENTE - POR PRIORIDADE)
+    // 2. BUSCAR DESCRITORES SAEB (FILTRADO POR AE RELACIONADA)
     // ========================================================================
     if (saebEl) {
         try {
-            let anoSaebReferencia;
-            let mensagemContexto = '';
-            let colunaPrioridade = '';
+            // Pega as AEs selecionadas para filtrar os descritores
+            const aeIdsSelecionados = aeIdsSelecionados; // já vem como parâmetro
+            const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
             
-            if (anoEscolar <= 4) {
-                anoSaebReferencia = 5;
-                colunaPrioridade = 'prioridade_6';
-                mensagemContexto = `📘 SAEB 5º ano (referência de alfabetização):\n\n`;
-            } else if (anoEscolar === 5) {
-                anoSaebReferencia = 5;
-                colunaPrioridade = 'prioridade_6';
-                mensagemContexto = `📘 SAEB 5º ano:\n\n`;
-            } else if (anoEscolar === 6) {
-                anoSaebReferencia = 5;
-                colunaPrioridade = 'prioridade_6';
-                mensagemContexto = `📘 SAEB - Descritores para o 6º ano:\n\n`;
-            } else if (anoEscolar === 7) {
-                anoSaebReferencia = 9;
-                colunaPrioridade = 'prioridade_7';
-                mensagemContexto = `📘 SAEB - Descritores para o 7º ano:\n\n`;
-            } else if (anoEscolar === 8) {
-                anoSaebReferencia = 9;
-                colunaPrioridade = 'prioridade_8';
-                mensagemContexto = `📘 SAEB - Descritores para o 8º ano:\n\n`;
-            } else if (anoEscolar === 9) {
-                anoSaebReferencia = 9;
-                colunaPrioridade = 'prioridade_9';
-                mensagemContexto = `📘 SAEB 9º ano (avaliação oficial):\n\n`;
-            } else {
-                anoSaebReferencia = 9;
-                colunaPrioridade = 'prioridade_9';
-                mensagemContexto = `📘 Descritores SAEB de referência:\n\n`;
+            // Extrai os códigos das AEs (AE1, AE2, etc.)
+            const codigosAE = aesSelecionadas.map(ae => ae.codigo).filter(c => c);
+            
+            console.log('🔍 [SAEB] AEs selecionadas:', codigosAE);
+            
+            if (codigosAE.length === 0) {
+                saebEl.value = '(Selecione pelo menos uma AE para ver os descritores relacionados)';
+                return;
             }
             
-            console.log('🔍 [CURRICULO] Buscando SAEB:', { anoEscolar, anoSaebReferencia, colunaPrioridade });
-            
-            // Busca todos os descritores (sem alias, direto pelo nome da coluna)
+            // Busca APENAS os descritores relacionados às AEs selecionadas
             const { data: dadosSAEB, error } = await supabase
                 .from('descritores_saeb')
-                .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, ' + colunaPrioridade)
+                .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, prioridade_6, prioridade_7, prioridade_8, prioridade_9')
+                .in('ae_relacionada', codigosAE)
                 .order('tema', { ascending: true })
                 .order('codigo', { ascending: true });
 
             if (error) throw error;
 
-            console.log('🔍 [CURRICULO] Resultado SAEB:', dadosSAEB?.length || 0, 'descritores');
+            console.log('🔍 [SAEB] Descritores encontrados:', dadosSAEB?.length || 0);
 
             if (dadosSAEB && dadosSAEB.length > 0) {
-                // Filtra apenas os que têm prioridade para este ano OU são do ano de referência
-                const filtrados = dadosSAEB.filter(d => 
-                    d[colunaPrioridade] !== null || d.ano_referencia === anoSaebReferencia
-                );
+                // Define qual coluna de prioridade usar baseado no ano
+                let colunaPrioridade = '';
+                let mensagemContexto = '';
+                
+                if (anoEscolar === 6) {
+                    colunaPrioridade = 'prioridade_6';
+                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (6º ano):\n\n`;
+                } else if (anoEscolar === 7) {
+                    colunaPrioridade = 'prioridade_7';
+                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (7º ano):\n\n`;
+                } else if (anoEscolar === 8) {
+                    colunaPrioridade = 'prioridade_8';
+                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (8º ano):\n\n`;
+                } else if (anoEscolar === 9) {
+                    colunaPrioridade = 'prioridade_9';
+                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (9º ano):\n\n`;
+                } else {
+                    colunaPrioridade = 'prioridade_6';
+                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados:\n\n`;
+                }
                 
                 // Agrupa por prioridade
-                const agrupados = { 1: [], 2: [], 3: [], base: [] };
-                filtrados.forEach(d => {
+                const agrupados = { 1: [], 2: [], 3: [], semPrioridade: [] };
+                dadosSAEB.forEach(d => {
                     const prioridade = d[colunaPrioridade];
                     if (prioridade === 1) agrupados[1].push(d);
                     else if (prioridade === 2) agrupados[2].push(d);
                     else if (prioridade === 3) agrupados[3].push(d);
-                    else if (d.ano_referencia === 5 && anoEscolar >= 6 && anoEscolar <= 8) {
-                        agrupados.base.push(d);
-                    }
+                    else agrupados.semPrioridade.push(d);
                 });
                 
                 let textoSAEB = mensagemContexto;
+                textoSAEB += `AEs selecionadas: ${codigosAE.join(', ')}\n`;
+                textoSAEB += `Total de descritores relacionados: ${dadosSAEB.length}\n\n`;
+                textoSAEB += '─'.repeat(50) + '\n\n';
                 
                 if (agrupados[1].length > 0) {
                     textoSAEB += `🔴 PRIORIDADE 1 (Foco Principal - ${agrupados[1].length} descritores):\n`;
-                    textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
+                    textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 if (agrupados[2].length > 0) {
                     textoSAEB += `🟡 PRIORIDADE 2 (Consolidação - ${agrupados[2].length} descritores):\n`;
-                    textoSAEB += agrupados[2].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
+                    textoSAEB += agrupados[2].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 if (agrupados[3].length > 0) {
                     textoSAEB += `🟢 PRIORIDADE 3 (Aprofundamento - ${agrupados[3].length} descritores):\n`;
-                    textoSAEB += agrupados[3].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
+                    textoSAEB += agrupados[3].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
-                if (agrupados.base.length > 0) {
-                    textoSAEB += `📘 BASE DIAGNÓSTICA (5º ano - ${agrupados.base.length} descritores):\n`;
-                    textoSAEB += agrupados.base.map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
+                if (agrupados.semPrioridade.length > 0) {
+                    textoSAEB += `⚪ SEM PRIORIDADE DEFINIDA (${agrupados.semPrioridade.length} descritores):\n`;
+                    textoSAEB += agrupados.semPrioridade.map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 saebEl.value = textoSAEB.trim();
-                console.log('✅ [CURRICULO] SAEB carregado:', filtrados.length, 'descritores organizados por prioridade');
+                console.log('✅ [SAEB] Descritores carregados e filtrados por AE');
             } else {
-                saebEl.value = `(Nenhum descritor SAEB encontrado)`;
+                saebEl.value = `(Nenhum descritor SAEB encontrado para as AEs: ${codigosAE.join(', ')})`;
+                console.log('⚠️ [SAEB] Nenhum descritor relacionado encontrado');
             }
         } catch (e) {
             console.error('❌ Erro ao buscar SAEB:', e);
