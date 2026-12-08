@@ -1949,7 +1949,6 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
     if (saebEl) {
         try {
             // Pega as AEs selecionadas para filtrar os descritores
-            const aeIdsSelecionados = aeIdsSelecionados; // já vem como parâmetro
             const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
             
             // Extrai os códigos das AEs (AE1, AE2, etc.)
