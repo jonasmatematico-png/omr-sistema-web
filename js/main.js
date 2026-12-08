@@ -1424,12 +1424,16 @@ Estruture a resposta EXATAMENTE neste formato:
 Responda em português, de forma prática e aplicável.`;
 
     try {
-        // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
         const resposta = await chamarIA(prompt, 'estrategias');
         
         if (resultadoDiv) {
-            resultadoDiv.innerHTML = `<div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
-            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>`;
+            resultadoDiv.innerHTML = `
+                <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 400px; overflow-y: auto;">${resposta}</div>
+                <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                    <button class="btn btn-sm btn-primary" onclick="usarSugestaoIA('estrategias')">✅ Usar este plano</button>
+                    <button class="btn btn-sm btn-secondary" onclick="descartarSugestaoIA('estrategias')">❌ Descartar</button>
+                </div>
+            `;
         }
     } catch (e) {
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
@@ -1472,12 +1476,16 @@ Para cada aluno, sugira:
 Responda em português, formato de lista.`;
 
     try {
-        // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
         const resposta = await chamarIA(prompt, 'adaptacao_nee');
         
         if (resultadoDiv) {
-            resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
-            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>`;
+            resultadoDiv.innerHTML = `
+                <div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 400px; overflow-y: auto;">${resposta}</div>
+                <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                    <button class="btn btn-sm btn-primary" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>
+                    <button class="btn btn-sm btn-secondary" onclick="descartarSugestaoIA('adaptacao')">❌ Descartar</button>
+                </div>
+            `;
         }
     } catch (e) {
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
@@ -1497,6 +1505,17 @@ function usarSugestaoIA(campo) {
         }
         toast('✅ Sugestão aplicada!', 'success');
     }
+}
+
+// ========================================================================
+// ❌ DESCARTAR SUGESTÃO DA IA (limpa apenas o resultado, mantém o campo original)
+// ========================================================================
+function descartarSugestaoIA(campo) {
+    const resultadoDiv = document.getElementById(`resultadoIA${campo === 'estrategias' ? 'Estrategias' : 'Adaptacao'}`);
+    if (resultadoDiv) {
+        resultadoDiv.innerHTML = '';
+    }
+    toast('🗑️ Sugestão descartada. O campo original foi mantido.', 'info');
 }
 
 // Resumo final + botões flutuantes
@@ -1859,10 +1878,11 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
         saeb: !!saebEl
     });
     
-    // Limpa os campos
+    // Limpa os campos (Habilidades e Objetos sempre, SAEB só se estiver vazio)
     if (habilidadesEl) habilidadesEl.value = '';
     if (objetosEl) objetosEl.value = '';
-    if (saebEl) saebEl.value = '';
+    // ✅ SAEB: só limpa se estiver vazio (respeita edição do professor)
+    if (saebEl && saebEl.value.trim() === '') saebEl.value = '';
 
     if (aeIdsSelecionados.length === 0) {
         console.log('⚠️ [CURRICULO] Nenhuma AE selecionada');
