@@ -1206,7 +1206,8 @@ async function carregarAEsDoBimestre() {
 
         const { data: aes, error } = await supabase
             .from('aprendizagens_essenciais')
-            .select('id, codigo, titulo, escopo_resumido, unidade_tematica')
+            // ✅ DEPOIS (certo)
+            .select('id, codigo, titulo, escopo_resumido, unidade_tematica, habilidade_bncc')
             .eq('ano', anoEscolar)
             .eq('bimestre', bimestre)
             .order('codigo');
