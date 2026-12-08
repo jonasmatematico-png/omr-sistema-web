@@ -1314,12 +1314,14 @@ function atualizarAEsWizard() {
     const hidden = document.getElementById('w_ae_ids');
     if (hidden) hidden.value = JSON.stringify(ids);
     
-    // Mantém o contador
     const contEl = document.getElementById('contadorAEsWizard');
     if (contEl) contEl.textContent = `${ids.length} selecionada${ids.length !== 1 ? 's' : ''}`;
     
-    // Chama a busca dos dados curriculares oficiais
+    // Busca dados do Currículo Paulista
     buscarDadosCurriculares(ids);
+    
+    // 🆕 Busca objetivos e conteúdo da escopo_sequencia
+    buscarEscopoSequencia(ids);
 }
 
 function marcarTodasAEsWizard() {
@@ -1969,6 +1971,84 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
     console.log('🔍 [CURRICULO] === FIM buscarDadosCurriculares ===');
 }
 
+// ========================================================================
+// 📚 BUSCAR OBJETIVOS E CONTEÚDO DA TABELA ESCOPO_SEQUENCIA
+// ========================================================================
+async function buscarEscopoSequencia(aeIdsSelecionados) {
+    console.log('📚 [ESCOPO] === INÍCIO buscarEscopoSequencia ===');
+    
+    const objetivosEl = document.getElementById('w_objetivos');
+    const conteudoEl = document.getElementById('w_conteudo');
+    
+    if (!objetivosEl || !conteudoEl) {
+        console.log('⚠️ [ESCOPO] Campos não encontrados');
+        return;
+    }
+    
+    // ⚠️ Só preenche se os campos estiverem VAZIOS (não sobrescreve o que o professor digitou)
+    if (objetivosEl.value.trim() !== '' || conteudoEl.value.trim() !== '') {
+        console.log('ℹ️ [ESCOPO] Campos já preenchidos pelo professor, não sobrescrevendo');
+        return;
+    }
+    
+    if (aeIdsSelecionados.length === 0) return;
+    
+    // Pega o ano escolar da turma
+    const turmaId = parseInt(document.getElementById('w_turma').value);
+    let anoEscolar = 6;
+    try {
+        const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
+        if (turma?.nome) {
+            const match = turma.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
+        }
+    } catch (e) { console.error('Erro ao pegar ano da turma:', e); }
+    
+    console.log('📚 [ESCOPO] Buscando para AEs:', aeIdsSelecionados, 'ano:', anoEscolar);
+    
+    try {
+        const { data: aulas, error } = await supabase
+            .from('escopo_sequencia')
+            .select('ae_id, titulo, objetivos, conteudo, tipo, numero_aula')
+            .in('ae_id', aeIdsSelecionados)
+            .eq('ano', anoEscolar)
+            .order('numero_aula', { ascending: true });
+        
+        if (error) throw error;
+        
+        console.log('📚 [ESCOPO] Aulas encontradas:', aulas?.length || 0);
+        
+        if (aulas && aulas.length > 0) {
+            // Agrupa objetivos e conteúdos únicos
+            const objetivosUnicos = [...new Set(aulas.map(a => a.objetivos).filter(o => o && o.trim() !== ''))];
+            const conteudosUnicos = [...new Set(aulas.map(a => a.conteudo).filter(c => c && c.trim() !== ''))];
+            
+            // Monta o texto final
+            const textoObjetivos = objetivosUnicos.length > 0 
+                ? objetivosUnicos.map((o, i) => `${i + 1}. ${o}`).join('\n')
+                : '';
+            
+            const textoConteudo = conteudosUnicos.length > 0
+                ? conteudosUnicos.join('\n')
+                : '';
+            
+            // Preenche os campos
+            if (textoObjetivos) objetivosEl.value = textoObjetivos;
+            if (textoConteudo) conteudoEl.value = textoConteudo;
+            
+            console.log('✅ [ESCOPO] Campos preenchidos:', {
+                objetivos: objetivosUnicos.length,
+                conteudos: conteudosUnicos.length
+            });
+        } else {
+            console.log('ℹ️ [ESCOPO] Nenhuma aula encontrada na escopo_sequencia para estas AEs');
+        }
+    } catch (e) {
+        console.error('❌ [ESCOPO] Erro ao buscar:', e);
+    }
+    
+    console.log('📚 [ESCOPO] === FIM buscarEscopoSequencia ===');
+}
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
