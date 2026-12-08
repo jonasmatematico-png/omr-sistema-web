@@ -1514,6 +1514,7 @@ function gerarResumoFinal() {
         return el ? (el.value || '-') : '-';
     }
     
+    // Dados básicos
     const data = pegarValor('w_data');
     const numAula = pegarValor('w_num_aula');
     const status = pegarValor('w_status');
@@ -1528,6 +1529,11 @@ function gerarResumoFinal() {
     const tarefas = pegarValor('w_tarefas');
     const dificuldades = pegarValor('w_dificuldades');
     const encaminhamentos = pegarValor('w_encaminhamentos');
+    
+    // 🆕 NOVOS CAMPOS CURRICULARES
+    const habilidadesCP = pegarValor('w_habilidades_cp');
+    const objetosCP = pegarValor('w_objetos_cp');
+    const descritoresSAEB = pegarValor('w_descritores_saeb');
     
     const matLista = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value);
     const materialFinal = matLista.length > 0 
@@ -1547,9 +1553,27 @@ function gerarResumoFinal() {
     
     const statusIcon = status === 'confirmado' ? '✅' : '📋';
     
+    // 🆕 HTML ATUALIZADO COM OS NOVOS CAMPOS
     resumoDiv.innerHTML = `
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📅 Data:</strong> ${data} | <strong>Aula:</strong> ${numAula} | <strong>Status:</strong> ${statusIcon} ${status}</div>
+        
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🎯 Habilidades (AEs):</strong>${aesHTML}</div>
+        
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
+            <strong>📘 Habilidades (Currículo Paulista):</strong><br>
+            <span style="white-space:pre-wrap; font-size:12px;">${habilidadesCP}</span>
+        </div>
+        
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
+            <strong>📙 Objetos de Conhecimento (CP):</strong><br>
+            <span style="white-space:pre-wrap; font-size:12px;">${objetosCP}</span>
+        </div>
+        
+        <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;">
+            <strong>📗 Descritores SAEB:</strong><br>
+            <span style="white-space:pre-wrap; font-size:11px; display:block; max-height:120px; overflow-y:auto; background:#f9fafb; padding:8px; border-radius:4px;">${descritoresSAEB}</span>
+        </div>
+
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📚 Conteúdo:</strong><br><span style="white-space:pre-wrap;">${conteudo}</span></div>
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🎯 Objetivos:</strong><br><span style="white-space:pre-wrap;">${objetivos}</span></div>
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📚 Material:</strong> ${materialFinal}</div>
@@ -1573,13 +1597,16 @@ function gerarResumoFinal() {
             const b = document.createElement('button');
             b.textContent = texto;
             b.onclick = funcao;
-            b.style.cssText = `padding:14px 28px;font-weight:bold;font-size:15px;border:none;border-radius:6px;cursor:pointer;background:${bg};color:white;`;
+            b.style.cssText = `padding:12px 24px;font-weight:bold;font-size:14px;border:none;border-radius:6px;cursor:pointer;background:${bg};color:white;`;
             container.appendChild(b);
         };
 
+        // 🆕 BOTÃO VOLTAR ADICIONADO
+        criar('⬅️ Voltar para Ajustar', '#6b7280', function() { mudarPasso(-1); });
+        
         criar('💾 Salvar Aula', '#10b981', salvarAulaFinal);
         criar('📋 Copiar p/ Planilha', '#3b82f6', copiarParaPlanilha);
-        criar('🔄 Novo Planejamento', '#6b7280', novoPlanejamento);
+        criar('🔄 Novo Planejamento', '#ef4444', novoPlanejamento);
 
         viewAula.appendChild(container);
     }
