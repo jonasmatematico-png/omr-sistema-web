@@ -1948,10 +1948,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
     // ========================================================================
     if (saebEl) {
         try {
-            // Pega as AEs selecionadas para filtrar os descritores
             const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
-            
-            // Extrai os códigos das AEs (AE1, AE2, etc.)
             const codigosAE = aesSelecionadas.map(ae => ae.codigo).filter(c => c);
             
             console.log('🔍 [SAEB] AEs selecionadas:', codigosAE);
@@ -1961,7 +1958,6 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                 return;
             }
             
-            // Busca APENAS os descritores relacionados às AEs selecionadas
             const { data: dadosSAEB, error } = await supabase
                 .from('descritores_saeb')
                 .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, prioridade_6, prioridade_7, prioridade_8, prioridade_9')
@@ -1974,26 +1970,13 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             console.log('🔍 [SAEB] Descritores encontrados:', dadosSAEB?.length || 0);
 
             if (dadosSAEB && dadosSAEB.length > 0) {
-                // Define qual coluna de prioridade usar baseado no ano
+                // Define qual coluna de prioridade usar
                 let colunaPrioridade = '';
-                let mensagemContexto = '';
-                
-                if (anoEscolar === 6) {
-                    colunaPrioridade = 'prioridade_6';
-                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (6º ano):\n\n`;
-                } else if (anoEscolar === 7) {
-                    colunaPrioridade = 'prioridade_7';
-                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (7º ano):\n\n`;
-                } else if (anoEscolar === 8) {
-                    colunaPrioridade = 'prioridade_8';
-                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (8º ano):\n\n`;
-                } else if (anoEscolar === 9) {
-                    colunaPrioridade = 'prioridade_9';
-                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados às AEs selecionadas (9º ano):\n\n`;
-                } else {
-                    colunaPrioridade = 'prioridade_6';
-                    mensagemContexto = `📘 Descritores SAEB/SARESP relacionados:\n\n`;
-                }
+                if (anoEscolar === 6) colunaPrioridade = 'prioridade_6';
+                else if (anoEscolar === 7) colunaPrioridade = 'prioridade_7';
+                else if (anoEscolar === 8) colunaPrioridade = 'prioridade_8';
+                else if (anoEscolar === 9) colunaPrioridade = 'prioridade_9';
+                else colunaPrioridade = 'prioridade_6';
                 
                 // Agrupa por prioridade
                 const agrupados = { 1: [], 2: [], 3: [], semPrioridade: [] };
@@ -2005,40 +1988,37 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                     else agrupados.semPrioridade.push(d);
                 });
                 
-                let textoSAEB = mensagemContexto;
-                textoSAEB += `AEs selecionadas: ${codigosAE.join(', ')}\n`;
-                textoSAEB += `Total de descritores relacionados: ${dadosSAEB.length}\n\n`;
-                textoSAEB += '─'.repeat(50) + '\n\n';
+                // Monta texto simples e limpo
+                let textoSAEB = '';
                 
                 if (agrupados[1].length > 0) {
-                    textoSAEB += `🔴 PRIORIDADE 1 (Foco Principal - ${agrupados[1].length} descritores):\n`;
-                    textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
+                    textoSAEB += `🔴 PRIORIDADE 1:\n`;
+                    textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 if (agrupados[2].length > 0) {
-                    textoSAEB += `🟡 PRIORIDADE 2 (Consolidação - ${agrupados[2].length} descritores):\n`;
-                    textoSAEB += agrupados[2].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
+                    textoSAEB += `🟡 PRIORIDADE 2:\n`;
+                    textoSAEB += agrupados[2].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 if (agrupados[3].length > 0) {
-                    textoSAEB += `🟢 PRIORIDADE 3 (Aprofundamento - ${agrupados[3].length} descritores):\n`;
-                    textoSAEB += agrupados[3].map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
+                    textoSAEB += `🟢 PRIORIDADE 3:\n`;
+                    textoSAEB += agrupados[3].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 if (agrupados.semPrioridade.length > 0) {
-                    textoSAEB += `⚪ SEM PRIORIDADE DEFINIDA (${agrupados.semPrioridade.length} descritores):\n`;
-                    textoSAEB += agrupados.semPrioridade.map(d => `  • ${d.codigo} - ${d.descricao}\n    [Tema: ${d.tema} | AE: ${d.ae_relacionada}]`).join('\n');
+                    textoSAEB += `⚪ OUTROS:\n`;
+                    textoSAEB += agrupados.semPrioridade.map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
                 
                 saebEl.value = textoSAEB.trim();
-                console.log('✅ [SAEB] Descritores carregados e filtrados por AE');
+                console.log('✅ [SAEB] Descritores carregados:', dadosSAEB.length);
             } else {
                 saebEl.value = `(Nenhum descritor SAEB encontrado para as AEs: ${codigosAE.join(', ')})`;
-                console.log('⚠️ [SAEB] Nenhum descritor relacionado encontrado');
             }
         } catch (e) {
             console.error('❌ Erro ao buscar SAEB:', e);
