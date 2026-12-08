@@ -1844,6 +1844,105 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
     } catch (e) { console.error('Erro ao buscar SAEB:', e); }
 }
 
+// ========================================================================
+// 🧠 BUSCAR DADOS CURRICULARES OFICIAIS (CP + SAEB) - VERSÃO CORRIGIDA
+// ========================================================================
+async function buscarDadosCurriculares(aeIdsSelecionados) {
+    console.log('🔍 [CURRICULO] === INÍCIO buscarDadosCurriculares ===');
+    console.log('🔍 [CURRICULO] AEs selecionadas:', aeIdsSelecionados);
+    
+    // ✅ CORREÇÃO: Usar os IDs corretos do HTML
+    const habilidadesEl = document.getElementById('w_habilidades_cp');
+    const objetosEl = document.getElementById('w_objetos_cp');
+    const saebEl = document.getElementById('w_descritores_saeb');
+    
+    console.log('🔍 [CURRICULO] Elementos encontrados:', {
+        habilidades: !!habilidadesEl,
+        objetos: !!objetosEl,
+        saeb: !!saebEl
+    });
+    
+    // Limpa os campos
+    if (habilidadesEl) habilidadesEl.value = '';
+    if (objetosEl) objetosEl.value = '';
+    if (saebEl) saebEl.value = '';
+
+    if (aeIdsSelecionados.length === 0) {
+        console.log('⚠️ [CURRICULO] Nenhuma AE selecionada');
+        return;
+    }
+
+    // Pega as AEs selecionadas
+    const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
+    if (aesSelecionadas.length === 0) {
+        console.log('⚠️ [CURRICULO] AEs não encontradas em aesDisponiveis');
+        return;
+    }
+
+    console.log('🔍 [CURRICULO] AEs encontradas:', aesSelecionadas.length);
+
+    // Pega o ano escolar da turma
+    const turmaId = parseInt(document.getElementById('w_turma').value);
+    let anoEscolar = 6;
+    try {
+        const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
+        if (turma?.nome) {
+            const match = turma.nome.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
+            if (match) anoEscolar = parseInt(match[1]);
+        }
+    } catch (e) { console.error('Erro ao pegar ano da turma:', e); }
+    
+    console.log('🔍 [CURRICULO] Ano escolar da turma:', anoEscolar);
+
+    // Extrai códigos BNCC das AEs selecionadas
+    let codigosBNCC = [];
+    aesSelecionadas.forEach(ae => {
+        if (ae.habilidade_bncc) {
+            const codigos = ae.habilidade_bncc.split(',').map(c => c.trim());
+            codigosBNCC = [...codigosBNCC, ...codigos];
+        }
+    });
+    codigosBNCC = [...new Set(codigosBNCC)];
+    
+    console.log('🔍 [CURRICULO] Códigos BNCC extraídos:', codigosBNCC);
+
+    // ========================================================================
+    // 1. BUSCAR CURRÍCULO PAULISTA
+    // ========================================================================
+    if (codigosBNCC.length > 0 && habilidadesEl && objetosEl) {
+        try {
+            console.log('🔍 [CURRICULO] Buscando CP com códigos:', codigosBNCC, 'ano:', anoEscolar);
+            
+            const { data: dadosCP, error } = await supabase
+                .from('matriz_curricular')
+                .select('codigo, habilidade, objetos_de_conhecimento')
+                .eq('fonte', 'Currículo Paulista')
+                .in('codigo', codigosBNCC)
+                .eq('ano', anoEscolar);
+
+            if (error) throw error;
+
+            console.log('🔍 [CURRICULO] Resultado CP:', dadosCP?.length || 0, 'registros');
+
+            if (dadosCP && dadosCP.length > 0) {
+                const habilidadesTexto = dadosCP.map(d => `[${d.codigo}] ${d.habilidade}`).join('\n\n');
+                const objetosUnicos = [...new Set(dadosCP.map(d => d.objetos_de_conhecimento).filter(Boolean))];
+                
+                habilidadesEl.value = habilidadesTexto;
+                objetosEl.value = '• ' + objetosUnicos.join('\n• ');
+                
+                console.log('✅ [CURRICULO] CP carregado com sucesso!');
+            } else {
+                habilidadesEl.value = `(Nenhuma habilidade do CP encontrada para o ${anoEscolar}º ano com códigos: ${codigosBNCC.join(', ')})`;
+                objetosEl.value = '';
+                console.log('⚠️ [CURRICULO] CP não encontrado');
+            }
+        } catch (e) {
+            console.error('❌ Erro ao buscar CP:', e);
+            if (habilidadesEl) habilidadesEl.value = 'Erro ao carregar: ' + e.message;
+        }
+    }
+
     // ========================================================================
     // 2. BUSCAR DESCRITORES SAEB (INTELIGENTE - POR PRIORIDADE)
     // ========================================================================
@@ -1950,6 +2049,9 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
             saebEl.value = 'Erro ao carregar: ' + e.message;
         }
     }
+    
+    console.log('🔍 [CURRICULO] === FIM buscarDadosCurriculares ===');
+}
 
 // ========================================================================
 // 📚 BUSCAR OBJETIVOS E CONTEÚDO DA TABELA ESCOPO_SEQUENCIA
