@@ -1359,6 +1359,52 @@
         <!-- ✅ FIM DA ÁREA DE CONTEÚDO -->
 
     </div>
+
+    <!-- VIEW: EXPORTAR ROTINA SEMANAL -->
+<div id="view-rotina-semanal" class="view" style="display: none;">
+    <h2>📅 Exportar Rotina Semanal (Para a Planilha da Escola)</h2>
+    
+    <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="rotinaTurma" class="form-control">
+                    <option value="">Carregando turmas...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📅 Data da Segunda-feira da Semana</label>
+                <input type="date" id="rotinaDataInicio" class="form-control">
+            </div>
+        </div>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; border-left: 4px solid #0ea5e9; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #0369a1;">📋 Como usar:</h4>
+            <ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
+                <li>Selecione a <strong>Turma</strong> e a <strong>Data da Segunda-feira</strong>.</li>
+                <li>Clique no botão abaixo para copiar as <strong>Estratégias</strong>.</li>
+                <li>Vá na planilha da escola, clique na <strong>primeira célula da linha "Estratégias e Recursos"</strong> (Aula 1).</li>
+                <li>Dê <strong>Ctrl + V</strong>. O sistema preencherá da Aula 1 até a Aula 5 automaticamente!</li>
+            </ol>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-primary" style="flex: 1; padding: 12px;" onclick="copiarEstrategiasSemanais()">
+                📋 Copiar Linha de ESTRATÉGIAS (Aula 1 a 5)
+            </button>
+            <button class="btn btn-secondary" style="padding: 12px;" onclick="visualizarRotina()">
+                👁️ Visualizar na Tela
+            </button>
+        </div>
+    </div>
+
+    <!-- Área de Visualização (Opcional, para conferir antes de copiar) -->
+    <div id="resultadoRotina" class="card" style="display: none; margin-top: 20px;">
+        <h3>Pré-visualização da Semana</h3>
+        <div id="tabelaRotina" style="overflow-x: auto;"></div>
+    </div>
+</div>
+
     <!-- ✅ FIM DA TELA PRINCIPAL -->
 
 

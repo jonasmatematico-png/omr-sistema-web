@@ -2239,6 +2239,155 @@ async function buscarEscopoSequencia(aeIdsSelecionados) {
     
     console.log('📚 [ESCOPO] === FIM buscarEscopoSequencia ===');
 }
+
+// ========================================================================
+// 📅 CARREGAR TURMAS NA TELA DE ROTINA SEMANAL
+// ========================================================================
+async function carregarTurmasRotina() {
+    const select = document.getElementById('rotinaTurma');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">⏳ Carregando...</option>';
+    const email = localStorage.getItem('sb_email');
+    
+    try {
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const res = await response.json();
+        
+        select.innerHTML = '<option value="">-- Selecione a turma --</option>';
+        if (res.turmas) {
+            res.turmas.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id; 
+                opt.text = t.nome;
+                select.appendChild(opt);
+            });
+        }
+    } catch (e) {
+        console.error('Erro ao carregar turmas para rotina:', e);
+    }
+}
+
+// ========================================================================
+// 📋 COPIAR ESTRATÉGIAS SEMANAIS (O BOTÃO MÁGICO)
+// ========================================================================
+async function copiarEstrategiasSemanais() {
+    const turmaId = document.getElementById('rotinaTurma').value;
+    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
+    
+    if (!turmaId || !dataInicioStr) {
+        toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
+        return;
+    }
+
+    // 1. Calcular as 5 datas da semana (Segunda a Sexta)
+    const datasSemana = [];
+    let dataAtual = new Date(dataInicioStr + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
+    
+    for (let i = 0; i < 5; i++) {
+        datasSemana.push(dataAtual.toISOString().split('T')[0]);
+        dataAtual.setDate(dataAtual.getDate() + 1);
+    }
+
+    toast('🔍 Buscando aulas planejadas...', 'info');
+
+    // 2. Buscar no Supabase
+    const { data: aulas, error } = await supabase
+        .from('plano_aula')
+        .select('data, estrategias_recursos, metodologia') // Pegamos os dois campos por segurança
+        .eq('turma_id', turmaId)
+        .in('data', datasSemana);
+
+    if (error) {
+        toast('❌ Erro ao buscar dados: ' + error.message, 'error');
+        return;
+    }
+
+    // 3. Montar a string com TABS (\t) para o Excel
+    let textoParaCopiar = "";
+    
+    datasSemana.forEach(dataDia => {
+        // Tenta achar a aula deste dia
+        const aula = aulas.find(a => a.data === dataDia);
+        
+        // Pega a estratégia (prioriza estrategias_recursos, fallback para metodologia)
+        let estrategia = "";
+        if (aula) {
+            estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
+        } else {
+            estrategia = "Sem aula planejada";
+        }
+        
+        // Adiciona o texto e o TAB (exceto no último dia para não criar coluna vazia)
+        textoParaCopiar += estrategia + "\t";
+    });
+
+    // Remove o último TAB
+    textoParaCopiar = textoParaCopiar.trim();
+
+    // 4. Copiar para a área de transferência
+    try {
+        await navigator.clipboard.writeText(textoParaCopiar);
+        toast('✅ Linha de Estratégias copiada! Cole no Excel com Ctrl+V', 'success');
+        
+        // Opcional: Mostrar na tela para conferência
+        visualizarRotina(aulas, datasSemana);
+    } catch (err) {
+        toast('❌ Falha ao copiar. Tente manualmente.', 'error');
+    }
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR NA TELA (Conferência)
+// ========================================================================
+function visualizarRotina(aulas, datasSemana) {
+    const divResultado = document.getElementById('resultadoRotina');
+    const divTabela = document.getElementById('tabelaRotina');
+    
+    if (!divResultado || !divTabela) return;
+    
+    divResultado.style.display = 'block';
+    
+    const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
+    
+    let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+    html += '<tr style="background: #4f46e5; color: white;">';
+    diasNomes.forEach(dia => { html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; });
+    html += '</tr><tr>';
+    
+    datasSemana.forEach((dataDia, index) => {
+        const aula = aulas.find(a => a.data === dataDia);
+        const estrategia = aula ? (aula.estrategias_recursos || aula.metodologia || '-') : 'Sem aula';
+        
+        html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
+                    <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
+                    ${estrategia.replace(/\n/g, '<br>')}
+                 </td>`;
+    });
+    
+    html += '</tr></table>';
+    divTabela.innerHTML = html;
+}
+
+// ========================================================================
+// 🚀 INICIALIZAÇÃO DA VIEW DE ROTINA
+// ========================================================================
+// Adicione isso na sua função de navegação ou no DOMContentLoaded
+function abrirViewRotina() {
+    // Esconde outras views e mostra esta (adapte conforme seu sistema de navegação)
+    document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+    document.getElementById('view-rotina-semanal').style.display = 'block';
+    
+    carregarTurmasRotina();
+    
+    // Define a segunda-feira da semana atual automaticamente
+    const hoje = new Date();
+    const diaSemana = hoje.getDay(); // 0 = Dom, 1 = Seg...
+    const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); // Ajusta para segunda
+    const segunda = new Date(hoje.setDate(diff));
+    document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
+}
+
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
