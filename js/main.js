@@ -2353,67 +2353,6 @@ async function copiarEstrategiasSemanais() {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR NA TELA (Conferência)
-// ========================================================================
-async function visualizarRotina(aulasExistentes, datasExistentes) {
-    const turmaId = document.getElementById('rotinaTurma').value;
-    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
-    const divTabela = document.getElementById('tabelaRotina');
-    
-    if (!divTabela) return;
-
-    let datasSemana = datasExistentes;
-    let aulas = aulasExistentes;
-
-    // Se não recebeu parâmetros, busca os dados
-    if (!datasSemana || !aulas) {
-        if (!turmaId || !dataInicioStr) {
-            toast('⚠️ Selecione a turma e a data!', 'error');
-            return;
-        }
-        
-        datasSemana = [];
-        let dataAtual = new Date(dataInicioStr + 'T12:00:00');
-        for (let i = 0; i < 5; i++) {
-            datasSemana.push(dataAtual.toISOString().split('T')[0]);
-            dataAtual.setDate(dataAtual.getDate() + 1);
-        }
-
-        const { data, error } = await supabase
-            .from('plano_aula')
-            .select('data, estrategias_recursos, metodologia') 
-            .eq('turma_id', turmaId)
-            .in('data', datasSemana);
-            
-        if (error) {
-            divTabela.innerHTML = '<p style="color: #dc3545;">Erro ao buscar dados.</p>';
-            return;
-        }
-        aulas = data || [];
-    }
-
-    const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
-    
-    let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
-    html += '<tr style="background: #4f46e5; color: white;">';
-    diasNomes.forEach(dia => { html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; });
-    html += '</tr><tr>';
-    
-    datasSemana.forEach((dataDia) => {
-        const aula = aulas.find(a => a.data === dataDia);
-        const estrategia = aula ? (aula.estrategias_recursos || aula.metodologia || '-') : 'Sem aula';
-        
-        html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
-                    <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
-                    ${estrategia.replace(/\n/g, '<br>')}
-                 </td>`;
-    });
-    
-    html += '</tr></table>';
-    divTabela.innerHTML = html;
-}
-
-// ========================================================================
 // 🚀 INICIALIZAÇÃO DA VIEW DE ROTINA (Chamar ao abrir a tela)
 // ========================================================================
 function inicializarViewSemanal() {
@@ -2497,35 +2436,74 @@ async function copiarEstrategiasSemanais() {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR NA TELA (Conferência)
+// 👁️ VISUALIZAR ROTINA NA TELA (VERSÃO BLINDADA)
 // ========================================================================
-function visualizarRotina(aulas, datasSemana) {
-    const divResultado = document.getElementById('resultadoRotina');
+async function visualizarRotina() {
+    console.log('🔍 [ROTINA] === INÍCIO visualizarRotina ===');
     const divTabela = document.getElementById('tabelaRotina');
+    if (!divTabela) { 
+        console.error('❌ [ROTINA] div tabelaRotina não encontrado!'); 
+        return; 
+    }
+
+    const turmaId = document.getElementById('rotinaTurma')?.value;
+    const dataInicioStr = document.getElementById('rotinaDataInicio')?.value;
     
-    if (!divResultado || !divTabela) return;
-    
-    divResultado.style.display = 'block';
-    
-    const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
-    
-    let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
-    html += '<tr style="background: #4f46e5; color: white;">';
-    diasNomes.forEach(dia => { html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; });
-    html += '</tr><tr>';
-    
-    datasSemana.forEach((dataDia, index) => {
-        const aula = aulas.find(a => a.data === dataDia);
-        const estrategia = aula ? (aula.estrategias_recursos || aula.metodologia || '-') : 'Sem aula';
+    if (!turmaId || !dataInicioStr) {
+        divTabela.innerHTML = '<p style="color: #f59e0b; text-align: center; padding: 20px;">⚠️ Selecione a turma e a data da segunda-feira.</p>';
+        return;
+    }
+
+    // Calcula as 5 datas da semana (Segunda a Sexta)
+    const datasSemana = [];
+    let dataAtual = new Date(dataInicioStr + 'T12:00:00');
+    for (let i = 0; i < 5; i++) {
+        datasSemana.push(dataAtual.toISOString().split('T')[0]);
+        dataAtual.setDate(dataAtual.getDate() + 1);
+    }
+    console.log('🔍 [ROTINA] Datas da semana:', datasSemana);
+
+    try {
+        const { data: aulas, error } = await supabase
+            .from('plano_aula')
+            .select('data, estrategias_recursos, metodologia')
+            .eq('turma_id', parseInt(turmaId))
+            .in('data', datasSemana);
         
-        html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
-                    <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
-                    ${estrategia.replace(/\n/g, '<br>')}
-                 </td>`;
-    });
-    
-    html += '</tr></table>';
-    divTabela.innerHTML = html;
+        if (error) throw error;
+        
+        const aulasLista = aulas || [];
+        console.log('🔍 [ROTINA] Aulas encontradas:', aulasLista.length);
+
+        const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
+        let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+        html += '<tr style="background: #4f46e5; color: white;">';
+        
+        diasNomes.forEach(dia => { 
+            html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; 
+        });
+        html += '</tr><tr>';
+        
+        datasSemana.forEach(dataDia => {
+            const aula = aulasLista.find(a => a.data === dataDia);
+            const estrategia = aula 
+                ? (aula.estrategias_recursos || aula.metodologia || '-') 
+                : 'Sem aula planejada';
+            
+            html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
+                        <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
+                        ${String(estrategia).replace(/\n/g, '<br>')}
+                     </td>`;
+        });
+        
+        html += '</tr></table>';
+        divTabela.innerHTML = html;
+        console.log('✅ [ROTINA] Tabela renderizada com sucesso');
+        
+    } catch (e) {
+        console.error('❌ [ROTINA] Erro ao buscar dados:', e);
+        divTabela.innerHTML = `<p style="color: #dc3545; text-align: center; padding: 20px;">Erro: ${e.message}</p>`;
+    }
 }
 
 // ========================================================================
