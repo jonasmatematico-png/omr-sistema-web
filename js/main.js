@@ -25,6 +25,11 @@ function navegarPara(viewId, btn) {
     if (viewId === 'view-gestao' && typeof carregarListaUsuarios === 'function') {
         carregarListaUsuarios();
     }
+
+    if (viewId === 'view-inclusao-gerar' && typeof carregarAlunosAdaptacao === 'function') {
+        carregarAlunosAdaptacao();
+    }
+
 }
 
 // ========================================================================

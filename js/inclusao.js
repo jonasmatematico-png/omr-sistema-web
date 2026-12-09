@@ -293,26 +293,144 @@ async function chamarIaAdaptacao(perfil, original, contexto) {
     return dados;
 }
 
+// ========================================================================
+// 🤖 GERAR ADAPTAÇÃO COM IA (USANDO PERFIL COMPLETO DO ALUNO)
+// ========================================================================
 async function gerarAdaptacaoIA() {
-    const perfilId = document.getElementById('selPerfilAdaptacao').value;
-    const original = document.getElementById('adaptOriginal').value.trim();
-    if (!perfilId) { toast('❌ Selecione o aluno!', 'error'); return; }
-    if (!original) { toast('❌ Cole a atividade original!', 'error'); return; }
-    const perfil = (perfisNEE || []).find(p => p.id === perfilId);
-    if (!perfil) { toast('❌ Perfil não encontrado. Reabra a tela.', 'error'); return; }
-    const contexto = {
-        disciplina: document.getElementById('adaptDisciplina').value.trim(),
-        ano: document.getElementById('adaptAno').value.trim(),
-        tema: document.getElementById('adaptTema').value.trim(),
-        habilidade: document.getElementById('adaptHabilidade').value.trim()
-    };
-    toast('🤖 Gerando adaptação com IA... pode levar até 1 minuto.', 'info');
+    const alunoId = parseInt(document.getElementById('selPerfilAdaptacao').value);
+    const disciplina = document.getElementById('adaptDisciplina').value;
+    const ano = document.getElementById('adaptAno').value;
+    const tema = document.getElementById('adaptTema').value;
+    const habilidade = document.getElementById('adaptHabilidade').value;
+    const atividadeOriginal = document.getElementById('adaptOriginal').value;
+    const resultadoDiv = document.getElementById('resultadoAdaptacao'); // Verifique se existe este div
+    
+    if (!alunoId) {
+        toast('⚠️ Selecione um aluno com perfil NEE!', 'error');
+        return;
+    }
+    
+    if (!atividadeOriginal.trim()) {
+        toast('⚠️ Cole a atividade original para adaptar!', 'error');
+        return;
+    }
+    
+    if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA analisando perfil e gerando adaptação...</p>';
+    
     try {
-        const dados = await chamarIaAdaptacao(perfil, original, contexto);
-        adaptacaoAtual = { id: null, perfil, original, contexto, adaptacao: dados.adaptacao, prompt: dados.prompt_usado || '' };
-        toast('✅ Adaptação gerada! Revise no modo co-piloto.', 'success');
-        abrirModoCopiloto();
-    } catch (e) { toast('❌ ' + e.message, 'error'); }
+        // 1. Busca o perfil NEE completo do aluno
+        const { data: perfil, error: perfilError } = await supabase
+            .from('perfis_nee')
+            .select('*')
+            .eq('aluno_id', alunoId)
+            .single();
+        
+        if (perfilError) throw perfilError;
+        
+        // 2. Busca o nome real do aluno
+        const { data: alunoData, error: alunoError } = await supabase
+            .from('alunos')
+            .select('nome_completo')
+            .eq('id', alunoId)
+            .single();
+        
+        if (alunoError) throw alunoError;
+        
+        const nomeAluno = alunoData?.nome_completo || 'Aluno';
+        const tipoNEE = perfil.tipo_nee || 'NEE';
+        const nivelSuporte = perfil.nivel_suporte || '?';
+        const estrategiasPref = Array.isArray(perfil.estrategias_preferenciais) 
+            ? perfil.estrategias_preferenciais.join(', ') 
+            : (perfil.estrategias_preferenciais || 'não informadas');
+        const estrategiasEvitar = Array.isArray(perfil.estrategias_evitar) 
+            ? perfil.estrategias_evitar.join(', ') 
+            : (perfil.estrategias_evitar || 'não informadas');
+        const tempoAdicional = perfil.tempo_adicional_minutos || 0;
+        const observacoes = perfil.observacoes_geral || 'nenhuma';
+        
+        // 3. Monta o prompt completo
+        const prompt = `Você é um especialista em Educação Inclusiva e adaptação curricular.
+
+DADOS DO ALUNO:
+👤 Nome: ${nomeAluno}
+🧩 Tipo de NEE: ${tipoNEE}
+📊 Nível de suporte: ${nivelSuporte}/5
+⏱️ Tempo adicional sugerido: ${tempoAdicional} minutos
+✅ Estratégias preferenciais: ${estrategiasPref}
+❌ Estratégias a evitar: ${estrategiasEvitar}
+📝 Observações: ${observacoes}
+
+DADOS DA AULA:
+📚 Disciplina: ${disciplina}
+🎓 Ano/Série: ${ano}
+🎯 Tema: ${tema}
+🔗 Habilidade/Descritor: ${habilidade || 'Não especificado'}
+
+ATIVIDADE ORIGINAL:
+${atividadeOriginal}
+
+TAREFA:
+Crie uma ADAPTAÇÃO CURRICULAR completa para esta atividade, considerando:
+
+1. 📝 ATIVIDADE ADAPTADA:
+   - Reescreva a atividade mantendo o mesmo objetivo de aprendizagem
+   - Use linguagem clara e direta
+   - Aplique as estratégias preferenciais do aluno
+   - Evite as estratégias que podem dificultar a aprendizagem
+
+2. 🎯 AJUSTES ESPECÍFICOS:
+   - Reduza a quantidade de questões se necessário
+   - Use apoio visual (descreva como implementar)
+   - Divida em etapas menores
+   - Inclua exemplos resolvidos
+
+3. ⏱️ TEMPO E APOIO:
+   - Sugira tempo adicional (${tempoAdicional} minutos recomendados)
+   - Indique quando o professor deve intervir
+   - Sugira material de apoio concreto
+
+4. ✅ CRITÉRIOS DE AVALIAÇÃO ADAPTADOS:
+   - Como verificar se o aluno alcançou o objetivo
+   - O que considerar como sucesso nesta adaptação
+
+Responda em português, formato organizado e prático.`;
+        
+        // 4. Chama a IA
+        const resposta = await chamarIA(prompt, 'adaptacao_nee');
+        
+        if (resultadoDiv) {
+            resultadoDiv.innerHTML = `
+                <div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 500px; overflow-y: auto;">${resposta}</div>
+                <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                    <button class="btn btn-sm btn-primary" onclick="copiarAdaptacao()">📋 Copiar Adaptação</button>
+                    <button class="btn btn-sm btn-secondary" onclick="limparAdaptacao()">🗑️ Limpar</button>
+                </div>
+            `;
+        }
+        
+    } catch (e) {
+        console.error('❌ [INCLUSÃO] Erro ao gerar adaptação:', e);
+        if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
+    }
+}
+
+// Função auxiliar para copiar
+function copiarAdaptacao() {
+    const resultadoDiv = document.getElementById('resultadoAdaptacao');
+    const textoDiv = resultadoDiv?.querySelector('div');
+    if (textoDiv) {
+        navigator.clipboard.writeText(textoDiv.textContent).then(() => {
+            toast('📋 Adaptação copiada!', 'success');
+        });
+    }
+}
+
+// Função auxiliar para limpar
+function limparAdaptacao() {
+    const resultadoDiv = document.getElementById('resultadoAdaptacao');
+    if (resultadoDiv) resultadoDiv.innerHTML = '';
+    document.getElementById('adaptOriginal').value = '';
+    toast('🗑️ Limpo!', 'info');
 }
 
 // ========================================================================
@@ -945,5 +1063,76 @@ async function excluirPerfilNEE(perfilId) {
     } catch (e) {
         console.error('❌ [INCLUSÃO] Erro ao excluir perfil:', e);
         toast('Erro ao excluir: ' + e.message, 'error');
+    }
+}
+
+// ========================================================================
+// 👤 CARREGAR ALUNOS COM PERFIL NEE NO SELECT DE ADAPTAÇÃO
+// ========================================================================
+async function carregarAlunosAdaptacao() {
+    const select = document.getElementById('selPerfilAdaptacao');
+    if (!select) {
+        console.error('❌ [INCLUSÃO] Select selPerfilAdaptacao não encontrado!');
+        return;
+    }
+
+    select.innerHTML = '<option value="">⏳ Carregando alunos com NEE...</option>';
+
+    try {
+        const professorId = getUsuarioLogadoId();
+
+        // 1. Busca os perfis NEE deste professor
+        const { data: perfis, error: errorPerfis } = await supabase
+            .from('perfis_nee')
+            .select('id, aluno_id, tipo_nee, nivel_suporte')
+            .eq('professor_id', professorId);
+
+        if (errorPerfis) throw errorPerfis;
+
+        if (!perfis || perfis.length === 0) {
+            select.innerHTML = '<option value="">Nenhum aluno com perfil NEE cadastrado</option>';
+            return;
+        }
+
+        // 2. Pega os IDs dos alunos e cria um mapa de perfis
+        const alunoIds = perfis.map(p => p.aluno_id).filter(id => id);
+        const mapaPerfis = {};
+        perfis.forEach(p => { 
+            mapaPerfis[p.aluno_id] = {
+                tipo: p.tipo_nee || 'NEE',
+                nivel: p.nivel_suporte || '?'
+            };
+        });
+
+        // 3. Busca os nomes REAIS na tabela alunos
+        const { data: alunos, error: errorAlunos } = await supabase
+            .from('alunos')
+            .select('id, nome_completo')
+            .in('id', alunoIds)
+            .order('nome_completo', { ascending: true });
+
+        if (errorAlunos) throw errorAlunos;
+
+        select.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+
+        if (alunos && alunos.length > 0) {
+            alunos.forEach(aluno => {
+                const perfil = mapaPerfis[aluno.id];
+                if (perfil) {
+                    const option = document.createElement('option');
+                    option.value = aluno.id;
+                    option.textContent = `${aluno.nome_completo} (${perfil.tipo} - Nível ${perfil.nivel})`;
+                    option.dataset.tipoNee = perfil.tipo;
+                    option.dataset.nivelSuporte = perfil.nivel;
+                    select.appendChild(option);
+                }
+            });
+            console.log(`✅ [INCLUSÃO] ${alunos.length} alunos com NEE carregados`);
+        } else {
+            select.innerHTML = '<option value="">Nenhum aluno encontrado</option>';
+        }
+    } catch (e) {
+        console.error('❌ [INCLUSÃO] Erro ao carregar alunos com NEE:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
 }
