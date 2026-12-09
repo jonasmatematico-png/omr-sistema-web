@@ -2436,7 +2436,7 @@ async function copiarEstrategiasSemanais() {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR ROTINA NA TELA (COM LINHA DE HABILIDADES)
+// 👁️ VISUALIZAR ROTINA NA TELA (COM HABILIDADES DO CURRÍCULO PAULISTA)
 // ========================================================================
 async function visualizarRotina() {
     console.log('🔍 [ROTINA] === INÍCIO visualizarRotina ===');
@@ -2461,10 +2461,9 @@ async function visualizarRotina() {
         datasSemana.push(dataAtual.toISOString().split('T')[0]);
         dataAtual.setDate(dataAtual.getDate() + 1);
     }
-    console.log('🔍 [ROTINA] Datas da semana:', datasSemana);
 
     try {
-        // ✅ Busca também o campo 'habilidades' (onde ficam os códigos BNCC/AEs)
+        // 1. Busca as aulas da semana
         const { data: aulas, error } = await supabase
             .from('plano_aula')
             .select('data, estrategias_recursos, metodologia, habilidades, ae_id')
@@ -2472,56 +2471,64 @@ async function visualizarRotina() {
             .in('data', datasSemana);
         
         if (error) throw error;
-        
         const aulasLista = aulas || [];
-        console.log('🔍 [ROTINA] Aulas encontradas:', aulasLista.length);
+
+        // 2. ✅ Busca os códigos BNCC/CP das AEs vinculadas às aulas
+        const aeIds = [...new Set(aulasLista.map(a => a.ae_id).filter(id => id))];
+        let mapaHabilidadesCP = {};
+        
+        if (aeIds.length > 0) {
+            const { data: aes, error: aesError } = await supabase
+                .from('aprendizagens_essenciais')
+                .select('id, habilidade_bncc')
+                .in('id', aeIds);
+            
+            if (!aesError && aes) {
+                aes.forEach(ae => {
+                    mapaHabilidadesCP[ae.id] = ae.habilidade_bncc || '';
+                });
+            }
+            console.log('🔍 [ROTINA] Mapa de habilidades CP:', mapaHabilidadesCP);
+        }
 
         const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
         
         let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
         
-        // 🔷 CABEÇALHO: Dias da semana
+        // 🔷 LINHA 1: Cabeçalho (dias da semana)
         html += '<tr style="background: #4f46e5; color: white;">';
         diasNomes.forEach(dia => { 
             html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; 
         });
         html += '</tr>';
         
-        // 🔶 LINHA 1: Códigos das Habilidades (BNCC/AEs)
+        // 🔶 LINHA 2: HABILIDADES DO CURRÍCULO PAULISTA (EF06MA11, etc.)
         html += '<tr style="background: #fef3c7;">';
         datasSemana.forEach(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
-            let habilidadesTexto = '—';
+            let codigosCP = '—';
             
-            if (aula) {
-                // Tenta pegar do campo 'habilidades' (texto com códigos)
-                if (aula.habilidades) {
-                    // Extrai apenas os códigos (ex: EF06MA01, EF06MA02)
-                    const codigos = aula.habilidades.match(/EF\d+MA\d+/g);
-                    habilidadesTexto = codigos ? codigos.join(', ') : aula.habilidades.substring(0, 50) + '...';
-                }
-                // Fallback: se não tem 'habilidades', tenta pegar do ae_id
-                else if (aula.ae_id) {
-                    habilidadesTexto = `AE ID: ${aula.ae_id}`;
-                }
+            if (aula && aula.ae_id && mapaHabilidadesCP[aula.ae_id]) {
+                // Extrai apenas os códigos (EF06MA11, EF06MA32...)
+                const codigos = mapaHabilidadesCP[aula.ae_id].match(/EF\d+MA\d+/g);
+                codigosCP = codigos ? codigos.join(', ') : mapaHabilidadesCP[aula.ae_id];
             }
             
-            html += `<td style="padding: 6px 8px; border: 1px solid #ddd; font-size: 11px; color: #92400e; font-weight: 600;">
-                        🎯 ${habilidadesTexto}
+            html += `<td style="padding: 6px 8px; border: 1px solid #ddd; font-size: 11px; color: #92400e; font-weight: 700; text-align: center;">
+                        ${codigosCP}
                      </td>`;
         });
         html += '</tr>';
         
-        // 🟢 LINHA 2: Estratégias e Recursos
+        // 🟢 LINHA 3: Estratégias e Recursos
         html += '<tr>';
         datasSemana.forEach(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
             const estrategia = aula 
-                ? (aula.estrategias_recursos || aula.metodologia || 'Sem estratégia registrada') 
+                ? (aula.estrategias_recursos || aula.metodologia || 'Sem estratégia') 
                 : 'Sem aula planejada';
             
             html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb; font-size: 12px;">
-                        <strong style="color: #666; font-size: 10px;">📅 ${dataDia.split('-').reverse().join('/')}</strong><br>
                         ${String(estrategia).replace(/\n/g, '<br>')}
                      </td>`;
         });
@@ -2529,10 +2536,10 @@ async function visualizarRotina() {
         
         html += '</table>';
         divTabela.innerHTML = html;
-        console.log('✅ [ROTINA] Tabela renderizada com linha de habilidades');
+        console.log('✅ [ROTINA] Tabela renderizada com habilidades CP');
         
     } catch (e) {
-        console.error('❌ [ROTINA] Erro ao buscar dados:', e);
+        console.error('❌ [ROTINA] Erro:', e);
         divTabela.innerHTML = `<p style="color: #dc3545; text-align: center; padding: 20px;">Erro: ${e.message}</p>`;
     }
 }
