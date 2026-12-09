@@ -1349,7 +1349,7 @@ async function verificarNEETurma(turmaId) {
     try {
         const { data: perfis, error } = await supabase
             .from('perfis_nee')
-            .select('id, aluno_nome, tipo_nee, nivel_suporte, estrategias_preferenciais')
+            .select('id, nome_aluno, tipo_nee, nivel_suporte, estrategias_preferenciais')
             .eq('turma_id', turmaId);
         
         if (error) throw error;
@@ -1364,9 +1364,12 @@ async function verificarNEETurma(turmaId) {
             if (avisoNEE) avisoNEE.style.display = 'block';
             if (textoNEE) textoNEE.textContent = `Esta turma possui ${perfisNEETurma.length} aluno(s) com NEE cadastrado(s).`;
             
-            const detalhes = perfisNEETurma.map(p => 
-                `• ${p.aluno_nome || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte})`
-            ).join('<br>');
+            const detalhes = perfisNEETurma.map(p => {
+                const estrategias = Array.isArray(p.estrategias_preferenciais) 
+                    ? p.estrategias_preferenciais.join(', ') 
+                    : '';
+                return `• ${p.nome_aluno || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte})${estrategias ? ' | Estratégias: ' + estrategias : ''}`;
+            }).join('<br>');
             
             if (detalhesNEE) {
                 detalhesNEE.innerHTML = `<strong>Perfis detectados:</strong><br>${detalhes}`;
