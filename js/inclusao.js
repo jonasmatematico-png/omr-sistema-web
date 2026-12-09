@@ -1070,9 +1070,11 @@ async function excluirPerfilNEE(perfilId) {
 // 👤 CARREGAR ALUNOS COM PERFIL NEE NO SELECT DE ADAPTAÇÃO
 // ========================================================================
 async function carregarAlunosAdaptacao() {
+    console.log('🔍 [ADAPTACAO] === INÍCIO carregarAlunosAdaptacao ===');
+    
     const select = document.getElementById('selPerfilAdaptacao');
     if (!select) {
-        console.error('❌ [INCLUSÃO] Select selPerfilAdaptacao não encontrado!');
+        console.error('❌ [ADAPTACAO] Select selPerfilAdaptacao não encontrado!');
         return;
     }
 
@@ -1080,6 +1082,7 @@ async function carregarAlunosAdaptacao() {
 
     try {
         const professorId = getUsuarioLogadoId();
+        console.log('🔍 [ADAPTACAO] Professor ID:', professorId);
 
         // 1. Busca os perfis NEE deste professor
         const { data: perfis, error: errorPerfis } = await supabase
@@ -1088,6 +1091,8 @@ async function carregarAlunosAdaptacao() {
             .eq('professor_id', professorId);
 
         if (errorPerfis) throw errorPerfis;
+
+        console.log('🔍 [ADAPTACAO] Perfis encontrados:', perfis?.length || 0);
 
         if (!perfis || perfis.length === 0) {
             select.innerHTML = '<option value="">Nenhum aluno com perfil NEE cadastrado</option>';
@@ -1127,12 +1132,12 @@ async function carregarAlunosAdaptacao() {
                     select.appendChild(option);
                 }
             });
-            console.log(`✅ [INCLUSÃO] ${alunos.length} alunos com NEE carregados`);
+            console.log(`✅ [ADAPTACAO] ${alunos.length} alunos com NEE carregados`);
         } else {
             select.innerHTML = '<option value="">Nenhum aluno encontrado</option>';
         }
     } catch (e) {
-        console.error('❌ [INCLUSÃO] Erro ao carregar alunos com NEE:', e);
+        console.error('❌ [ADAPTACAO] Erro ao carregar alunos com NEE:', e);
         select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
 }
