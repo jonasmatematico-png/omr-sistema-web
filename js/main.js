@@ -1516,7 +1516,9 @@ Responda em português, de forma prática e aplicável.`;
     }
 }
 
-// IA: Sugerir Adaptação NEE
+// ========================================================================
+// 🤖 IA: SUGERIR ADAPTAÇÃO NEE (COM NOMES REAIS DOS ALUNOS)
+// ========================================================================
 async function sugerirAdaptacaoIA() {
     const aeIds = JSON.parse(document.getElementById('w_ae_ids')?.value || '[]');
     const resultadoDiv = document.getElementById('resultadoIAAdaptacao');
@@ -1526,20 +1528,55 @@ async function sugerirAdaptacaoIA() {
         return;
     }
     
+    if (aeIds.length === 0) {
+        toast('Selecione pelo menos uma AE no Passo 2.', 'error');
+        return;
+    }
+    
     const aesTexto = aesDisponiveis
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo} - ${ae.titulo}`)
         .join('; ');
     
-    const perfisTexto = perfisNEETurma.map(p => 
-        `${p.aluno_nome || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte}) - Estratégias: ${p.estrategias_preferenciais || 'não informadas'}`
-    ).join('\n');
-    
     if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA analisando perfis NEE...</p>';
     
-    const prompt = `Você é especialista em educação inclusiva. Sugira adaptações para esta aula:
-
-Habilidades trabalhadas: ${aesTexto}
+    try {
+        // ✅ BUSCA OS NOMES REAIS DOS ALUNOS DA TABELA ALUNOS
+        const alunoIds = perfisNEETurma.map(p => p.aluno_id).filter(id => id);
+        let nomesAlunos = {};
+        
+        if (alunoIds.length > 0) {
+            const { data: alunosData, error: alunosError } = await supabase
+                .from('alunos')
+                .select('id, nome_completo')
+                .in('id', alunoIds);
+            
+            if (!alunosError && alunosData) {
+                alunosData.forEach(a => {
+                    nomesAlunos[a.id] = a.nome_completo;
+                });
+            }
+        }
+        
+        // ✅ MONTA O TEXTO DOS PERFIS COM OS NOMES REAIS
+        const perfisTexto = perfisNEETurma.map(p => {
+            const nomeReal = nomesAlunos[p.aluno_id] || p.nome_aluno || 'Aluno não identificado';
+            const estrategias = Array.isArray(p.estrategias_preferenciais) 
+                ? p.estrategias_preferenciais.join(', ') 
+                : (p.estrategias_preferenciais || 'não informadas');
+            const estrategiasEvitar = Array.isArray(p.estrategias_evitar) 
+                ? p.estrategias_evitar.join(', ') 
+                : (p.estrategias_evitar || 'não informadas');
+            
+            return `👤 ${nomeReal} (${p.tipo_nee} - Nível ${p.nivel_suporte})
+   • Estratégias preferenciais: ${estrategias}
+   • Estratégias a evitar: ${estrategiasEvitar}
+   • Observações: ${p.observacoes_geral || 'nenhuma'}`;
+        }).join('\n\n');
+        
+        console.log('🔍 [IA-NEE] Perfis enviados para IA:', perfisTexto);
+        
+        const prompt = `Habilidades trabalhadas: ${aesTexto}
 
 Alunos com NEE na turma:
 ${perfisTexto}
@@ -1548,20 +1585,17 @@ Para cada aluno, sugira:
 1. Adaptação específica da atividade
 2. Estratégia de apoio
 3. Material complementar se necessário
+4. Tempo adicional sugerido
 
-Responda em português, formato de lista.`;
-
-    try {
+Responda em português, formato de lista, mencionando o nome de cada aluno.`;
+        
+        // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
         const resposta = await chamarIA(prompt, 'adaptacao_nee');
         
         if (resultadoDiv) {
-            resultadoDiv.innerHTML = `
-                <div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 400px; overflow-y: auto;">${resposta}</div>
-                <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
-                    <button class="btn btn-sm btn-primary" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>
-                    <button class="btn btn-sm btn-secondary" onclick="descartarSugestaoIA('adaptacao')">❌ Descartar</button>
-                </div>
-            `;
+            resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>
+            <button class="btn btn-sm btn-secondary" style="margin-top: 8px;" onclick="descartarSugestaoIA('adaptacao')">❌ Descartar</button>`;
         }
     } catch (e) {
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
