@@ -3,7 +3,7 @@ console.log('🟢 [MAIN.JS] Versão: 2026-12-08-ESCOPO');
 // 📚 PASSO 3 DO WIZARD: Sugerir Estratégias
 
 // ========================================================================
-// 🔄 NAVEGAÇÃO GLOBAL DO SISTEMA (CORRIGIDA)
+// 🔄 NAVEGAÇÃO GLOBAL DO SISTEMA (VERSÃO ÚNICA E COMPLETA)
 // ========================================================================
 function navegarPara(viewId, btn) {
     // Remove active de todas as views
@@ -21,15 +21,34 @@ function navegarPara(viewId, btn) {
     document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
     if (btn) btn.classList.add('active');
     
-    // Carrega dados específicos de algumas views
+    // ====================================================================
+    // CARREGAMENTOS ESPECÍFICOS POR VIEW
+    // ====================================================================
+    
+    // Gestão de Usuários
     if (viewId === 'view-gestao' && typeof carregarListaUsuarios === 'function') {
         carregarListaUsuarios();
     }
-
+    
+    // ✅ Inclusão - Gerar Atividade Adaptada
     if (viewId === 'view-inclusao-gerar' && typeof carregarAlunosAdaptacao === 'function') {
         carregarAlunosAdaptacao();
     }
-
+    
+    // ✅ Planejamento Semanal (Rotina)
+    if (viewId === 'view-planejamento-semanal' && typeof inicializarViewSemanal === 'function') {
+        setTimeout(() => inicializarViewSemanal(), 100);
+    }
+    
+    // ✅ Planejamento de Aula (Wizard)
+    if (viewId === 'view-planejamento-aula' && typeof carregarTelaPlanejamentoAula === 'function') {
+        carregarTelaPlanejamentoAula();
+    }
+    
+    // ✅ Tela Hoje (Diário)
+    if (viewId === 'view-hoje' && typeof carregarTelaHoje === 'function') {
+        carregarTelaHoje();
+    }
 }
 
 // ========================================================================
@@ -2247,6 +2266,9 @@ async function carregarTurmasRotina() {
     const select = document.getElementById('rotinaTurma');
     if (!select) return;
     
+    // Só carrega se estiver vazio ou com a mensagem de carregando
+    if (select.options.length > 1 && select.value !== '') return;
+    
     select.innerHTML = '<option value="">⏳ Carregando...</option>';
     const email = localStorage.getItem('sb_email');
     
@@ -2265,7 +2287,144 @@ async function carregarTurmasRotina() {
         }
     } catch (e) {
         console.error('Erro ao carregar turmas para rotina:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
+}
+
+// ========================================================================
+// 📋 COPIAR ESTRATÉGIAS SEMANAIS (O BOTÃO MÁGICO)
+// ========================================================================
+async function copiarEstrategiasSemanais() {
+    const turmaId = document.getElementById('rotinaTurma').value;
+    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
+    
+    if (!turmaId || !dataInicioStr) {
+        toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
+        return;
+    }
+
+    // 1. Calcular as 5 datas da semana (Segunda a Sexta)
+    const datasSemana = [];
+    let dataAtual = new Date(dataInicioStr + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
+    
+    for (let i = 0; i < 5; i++) {
+        datasSemana.push(dataAtual.toISOString().split('T')[0]);
+        dataAtual.setDate(dataAtual.getDate() + 1);
+    }
+
+    toast('🔍 Buscando aulas planejadas...', 'info');
+
+    // 2. Buscar no Supabase
+    const { data: aulas, error } = await supabase
+        .from('plano_aula')
+        .select('data, estrategias_recursos, metodologia') 
+        .eq('turma_id', turmaId)
+        .in('data', datasSemana);
+
+    if (error) {
+        toast('❌ Erro ao buscar dados: ' + error.message, 'error');
+        return;
+    }
+
+    // 3. Montar a string com TABS (\t) para o Excel
+    let textoParaCopiar = "";
+    
+    datasSemana.forEach(dataDia => {
+        const aula = aulas.find(a => a.data === dataDia);
+        let estrategia = "";
+        if (aula) {
+            estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
+        } else {
+            estrategia = "Sem aula planejada";
+        }
+        textoParaCopiar += estrategia + "\t";
+    });
+
+    textoParaCopiar = textoParaCopiar.trim();
+
+    // 4. Copiar para a área de transferência
+    try {
+        await navigator.clipboard.writeText(textoParaCopiar);
+        toast('✅ Linha de Estratégias copiada! Cole no Excel com Ctrl+V', 'success');
+        visualizarRotina(aulas, datasSemana); // Mostra na tela também
+    } catch (err) {
+        toast('❌ Falha ao copiar. Tente manualmente.', 'error');
+    }
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR NA TELA (Conferência)
+// ========================================================================
+async function visualizarRotina(aulasExistentes, datasExistentes) {
+    const turmaId = document.getElementById('rotinaTurma').value;
+    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
+    const divTabela = document.getElementById('tabelaRotina');
+    
+    if (!divTabela) return;
+
+    let datasSemana = datasExistentes;
+    let aulas = aulasExistentes;
+
+    // Se não recebeu parâmetros, busca os dados
+    if (!datasSemana || !aulas) {
+        if (!turmaId || !dataInicioStr) {
+            toast('⚠️ Selecione a turma e a data!', 'error');
+            return;
+        }
+        
+        datasSemana = [];
+        let dataAtual = new Date(dataInicioStr + 'T12:00:00');
+        for (let i = 0; i < 5; i++) {
+            datasSemana.push(dataAtual.toISOString().split('T')[0]);
+            dataAtual.setDate(dataAtual.getDate() + 1);
+        }
+
+        const { data, error } = await supabase
+            .from('plano_aula')
+            .select('data, estrategias_recursos, metodologia') 
+            .eq('turma_id', turmaId)
+            .in('data', datasSemana);
+            
+        if (error) {
+            divTabela.innerHTML = '<p style="color: #dc3545;">Erro ao buscar dados.</p>';
+            return;
+        }
+        aulas = data || [];
+    }
+
+    const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
+    
+    let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+    html += '<tr style="background: #4f46e5; color: white;">';
+    diasNomes.forEach(dia => { html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; });
+    html += '</tr><tr>';
+    
+    datasSemana.forEach((dataDia) => {
+        const aula = aulas.find(a => a.data === dataDia);
+        const estrategia = aula ? (aula.estrategias_recursos || aula.metodologia || '-') : 'Sem aula';
+        
+        html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
+                    <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
+                    ${estrategia.replace(/\n/g, '<br>')}
+                 </td>`;
+    });
+    
+    html += '</tr></table>';
+    divTabela.innerHTML = html;
+}
+
+// ========================================================================
+// 🚀 INICIALIZAÇÃO DA VIEW DE ROTINA (Chamar ao abrir a tela)
+// ========================================================================
+function inicializarViewSemanal() {
+    carregarTurmasRotina();
+    
+    // Define a segunda-feira da semana atual automaticamente
+    const hoje = new Date();
+    const diaSemana = hoje.getDay(); // 0 = Dom, 1 = Seg...
+    const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); 
+    const segunda = new Date(hoje.setDate(diff));
+    document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
 }
 
 // ========================================================================

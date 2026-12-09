@@ -156,11 +156,6 @@
                     </div>
                 </section>
 
-                <!-- Adicione este item no seu Menu Lateral -->
-                <li class="menu-item" onclick="abrirViewRotina()">
-                <span>📅</span> Exportar Rotina Semanal
-                </li>
-
                 <!-- 🧩 INCLUSÃO -->
                 <section class="omr-grupo" data-grupo="inclusao" style="--g:179,136,255; --i:2;">
                     <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('inclusao')" aria-expanded="false" aria-controls="omr-grupo-inclusao">
@@ -780,22 +775,62 @@
 </div>
 
            <!-- ============================================================ -->
-            <!-- ✅ VIEW: PLANEJAMENTO SEMANAL (PLACEHOLDER) -->
-            <!-- ============================================================ -->
-            <div id="view-planejamento-semanal" class="view">
-                <h2>📆 Planejamento Semanal</h2>
-                <div class="card">
-                    <p style="color: #666; text-align: center; padding: 40px; font-size: 15px;">
-                        🚧 Esta tela está em construção.<br><br>
-                        Use o <strong>Planejamento de Aula</strong> (wizard de 5 passos) para planejar cada aula da semana.
-                    </p>
-                    <div style="text-align: center; margin-top: 20px;">
-                        <button class="btn btn-primary" style="padding: 14px 28px; font-size: 15px;" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
-                            📝 Ir para Planejamento de Aula
-                        </button>
-                    </div>
-                </div>
+<!-- ✅ VIEW: PLANEJAMENTO SEMANAL (EXPORTADOR MÁGICO) -->
+<!-- ============================================================ -->
+<div id="view-planejamento-semanal" class="view">
+    <h2>📆 Planejamento Semanal & Exportação</h2>
+    
+    <!-- Card 1: O Exportador -->
+    <div class="card">
+        <h3 style="margin-top:0; color: #4f46e5;">📤 Exportar para Planilha da Escola (Rotina Semanal)</h3>
+        <p style="color: #666; font-size: 14px;">Copie as estratégias da semana e cole diretamente na planilha da escola.</p>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>🏫 Turma</label>
+                <select id="rotinaTurma" class="form-control" onchange="carregarTurmasRotina()">
+                    <option value="">Carregando turmas...</option>
+                </select>
             </div>
+            <div class="form-group">
+                <label>📅 Data da Segunda-feira da Semana</label>
+                <input type="date" id="rotinaDataInicio" class="form-control">
+            </div>
+        </div>
+        
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; border-left: 4px solid #0ea5e9; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #0369a1;">📋 Como usar:</h4>
+            <ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155;">
+                <li>Selecione a <strong>Turma</strong> e a <strong>Data da Segunda-feira</strong>.</li>
+                <li>Clique no botão abaixo para copiar as <strong>Estratégias</strong>.</li>
+                <li>Vá na planilha da escola, clique na <strong>primeira célula da linha "Estratégias e Recursos"</strong> (Aula 1).</li>
+                <li>Dê <strong>Ctrl + V</strong>. O sistema preencherá da Aula 1 até a Aula 5 automaticamente!</li>
+            </ol>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-primary" style="flex: 1; padding: 12px;" onclick="copiarEstrategiasSemanais()">
+                📋 Copiar Linha de ESTRATÉGIAS (Aula 1 a 5)
+            </button>
+            <button class="btn btn-secondary" style="padding: 12px;" onclick="visualizarRotina()">
+                👁️ Visualizar na Tela
+            </button>
+        </div>
+    </div>
+
+    <!-- Card 2: Visualização e Link para o Wizard -->
+    <div class="card" style="margin-top: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <h3 style="margin: 0;">👁️ Pré-visualização da Semana</h3>
+            <button class="btn btn-sm btn-primary" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
+                📝 Ir para Planejamento de Aula (Wizard)
+            </button>
+        </div>
+        <div id="tabelaRotina" style="overflow-x: auto; min-height: 100px; display: flex; align-items: center; justify-content: center; color: #999; border: 1px dashed #ddd; border-radius: 6px; padding: 20px;">
+            Selecione a turma e a data, depois clique em "Visualizar" ou "Copiar".
+        </div>
+    </div>
+</div>
 
             <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
             <div id="view-hoje" class="view">
