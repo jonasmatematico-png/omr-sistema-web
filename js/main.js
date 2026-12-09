@@ -2292,21 +2292,22 @@ async function carregarTurmasRotina() {
 }
 
 // ========================================================================
-// 📋 COPIAR ESTRATÉGIAS SEMANAIS (O BOTÃO MÁGICO)
+// 📋 COPIAR ESTRATÉGIAS SEMANAIS (CORRIGIDO - UMA LINHA HORIZONTAL)
 // ========================================================================
 async function copiarEstrategiasSemanais() {
-    const turmaId = document.getElementById('rotinaTurma').value;
-    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
+    console.log('🔍 [ROTINA] === INÍCIO copiarEstrategiasSemanais ===');
+    
+    const turmaId = document.getElementById('rotinaTurma')?.value;
+    const dataInicioStr = document.getElementById('rotinaDataInicio')?.value;
     
     if (!turmaId || !dataInicioStr) {
         toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
         return;
     }
 
-    // 1. Calcular as 5 datas da semana (Segunda a Sexta)
+    // Calcula as 5 datas da semana (Segunda a Sexta)
     const datasSemana = [];
-    let dataAtual = new Date(dataInicioStr + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
-    
+    let dataAtual = new Date(dataInicioStr + 'T12:00:00');
     for (let i = 0; i < 5; i++) {
         datasSemana.push(dataAtual.toISOString().split('T')[0]);
         dataAtual.setDate(dataAtual.getDate() + 1);
@@ -2314,41 +2315,56 @@ async function copiarEstrategiasSemanais() {
 
     toast('🔍 Buscando aulas planejadas...', 'info');
 
-    // 2. Buscar no Supabase
-    const { data: aulas, error } = await supabase
-        .from('plano_aula')
-        .select('data, estrategias_recursos, metodologia') 
-        .eq('turma_id', turmaId)
-        .in('data', datasSemana);
-
-    if (error) {
-        toast('❌ Erro ao buscar dados: ' + error.message, 'error');
-        return;
-    }
-
-    // 3. Montar a string com TABS (\t) para o Excel
-    let textoParaCopiar = "";
-    
-    datasSemana.forEach(dataDia => {
-        const aula = aulas.find(a => a.data === dataDia);
-        let estrategia = "";
-        if (aula) {
-            estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
-        } else {
-            estrategia = "Sem aula planejada";
-        }
-        textoParaCopiar += estrategia + "\t";
-    });
-
-    textoParaCopiar = textoParaCopiar.trim();
-
-    // 4. Copiar para a área de transferência
     try {
+        const { data: aulas, error } = await supabase
+            .from('plano_aula')
+            .select('data, estrategias_recursos, metodologia')
+            .eq('turma_id', parseInt(turmaId))
+            .in('data', datasSemana);
+
+        if (error) throw error;
+        
+        const aulasLista = aulas || [];
+        console.log('🔍 [ROTINA] Aulas encontradas:', aulasLista.length);
+
+        // ✅ MONTA UMA ÚNICA LINHA COM 5 COLUNAS SEPARADAS POR TAB
+        const estrategias = datasSemana.map(dataDia => {
+            const aula = aulasLista.find(a => a.data === dataDia);
+            let estrategia = "Sem aula planejada";
+            
+            if (aula) {
+                estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
+            }
+            
+            // ✅ REMOVE TODAS AS QUEBRAS DE LINHA E TABS INTERNOS
+            // Substitui \n, \r, \t por espaços
+            estrategia = String(estrategia)
+                .replace(/\n/g, ' ')      // quebra de linha → espaço
+                .replace(/\r/g, ' ')      // retorno de carro → espaço
+                .replace(/\t/g, ' ')      // tab interno → espaço
+                .replace(/\s+/g, ' ')     // múltiplos espaços → um só
+                .trim();
+            
+            return estrategia;
+        });
+
+        // ✅ JUNTA AS 5 ESTRATÉGIAS COM TABS (uma única linha)
+        const textoParaCopiar = estrategias.join('\t');
+        
+        console.log('🔍 [ROTINA] Texto final:', textoParaCopiar);
+        console.log('🔍 [ROTINA] Número de TABs:', (textoParaCopiar.match(/\t/g) || []).length);
+
+        // ✅ COPIA PARA A ÁREA DE TRANSFERÊNCIA
         await navigator.clipboard.writeText(textoParaCopiar);
-        toast('✅ Linha de Estratégias copiada! Cole no Excel com Ctrl+V', 'success');
-        visualizarRotina(aulas, datasSemana); // Mostra na tela também
-    } catch (err) {
-        toast('❌ Falha ao copiar. Tente manualmente.', 'error');
+        
+        toast('✅ Copiado! Cole no Excel com Ctrl+V na primeira célula', 'success');
+        
+        // Mostra na tela para conferência
+        visualizarRotina();
+        
+    } catch (e) {
+        console.error('❌ [ROTINA] Erro:', e);
+        toast('❌ Erro: ' + e.message, 'error');
     }
 }
 
