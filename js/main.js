@@ -2436,7 +2436,7 @@ async function copiarEstrategiasSemanais() {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR ROTINA NA TELA (VERSÃO BLINDADA)
+// 👁️ VISUALIZAR ROTINA NA TELA (COM LINHA DE HABILIDADES)
 // ========================================================================
 async function visualizarRotina() {
     console.log('🔍 [ROTINA] === INÍCIO visualizarRotina ===');
@@ -2464,9 +2464,10 @@ async function visualizarRotina() {
     console.log('🔍 [ROTINA] Datas da semana:', datasSemana);
 
     try {
+        // ✅ Busca também o campo 'habilidades' (onde ficam os códigos BNCC/AEs)
         const { data: aulas, error } = await supabase
             .from('plano_aula')
-            .select('data, estrategias_recursos, metodologia')
+            .select('data, estrategias_recursos, metodologia, habilidades, ae_id')
             .eq('turma_id', parseInt(turmaId))
             .in('data', datasSemana);
         
@@ -2476,29 +2477,59 @@ async function visualizarRotina() {
         console.log('🔍 [ROTINA] Aulas encontradas:', aulasLista.length);
 
         const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
-        let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
-        html += '<tr style="background: #4f46e5; color: white;">';
         
+        let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+        
+        // 🔷 CABEÇALHO: Dias da semana
+        html += '<tr style="background: #4f46e5; color: white;">';
         diasNomes.forEach(dia => { 
             html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; 
         });
-        html += '</tr><tr>';
+        html += '</tr>';
         
+        // 🔶 LINHA 1: Códigos das Habilidades (BNCC/AEs)
+        html += '<tr style="background: #fef3c7;">';
+        datasSemana.forEach(dataDia => {
+            const aula = aulasLista.find(a => a.data === dataDia);
+            let habilidadesTexto = '—';
+            
+            if (aula) {
+                // Tenta pegar do campo 'habilidades' (texto com códigos)
+                if (aula.habilidades) {
+                    // Extrai apenas os códigos (ex: EF06MA01, EF06MA02)
+                    const codigos = aula.habilidades.match(/EF\d+MA\d+/g);
+                    habilidadesTexto = codigos ? codigos.join(', ') : aula.habilidades.substring(0, 50) + '...';
+                }
+                // Fallback: se não tem 'habilidades', tenta pegar do ae_id
+                else if (aula.ae_id) {
+                    habilidadesTexto = `AE ID: ${aula.ae_id}`;
+                }
+            }
+            
+            html += `<td style="padding: 6px 8px; border: 1px solid #ddd; font-size: 11px; color: #92400e; font-weight: 600;">
+                        🎯 ${habilidadesTexto}
+                     </td>`;
+        });
+        html += '</tr>';
+        
+        // 🟢 LINHA 2: Estratégias e Recursos
+        html += '<tr>';
         datasSemana.forEach(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
             const estrategia = aula 
-                ? (aula.estrategias_recursos || aula.metodologia || '-') 
+                ? (aula.estrategias_recursos || aula.metodologia || 'Sem estratégia registrada') 
                 : 'Sem aula planejada';
             
-            html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb;">
-                        <strong style="color: #666; font-size: 11px;">${dataDia.split('-').reverse().join('/')}</strong><br>
+            html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb; font-size: 12px;">
+                        <strong style="color: #666; font-size: 10px;">📅 ${dataDia.split('-').reverse().join('/')}</strong><br>
                         ${String(estrategia).replace(/\n/g, '<br>')}
                      </td>`;
         });
+        html += '</tr>';
         
-        html += '</tr></table>';
+        html += '</table>';
         divTabela.innerHTML = html;
-        console.log('✅ [ROTINA] Tabela renderizada com sucesso');
+        console.log('✅ [ROTINA] Tabela renderizada com linha de habilidades');
         
     } catch (e) {
         console.error('❌ [ROTINA] Erro ao buscar dados:', e);
