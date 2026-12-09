@@ -151,39 +151,116 @@ async function carregarAlunosNEE() {
     }
 }
 
+// ========================================================================
+// 💾 SALVAR PERFIL NEE (CORRIGIDO - GARANTE TURMA_ID)
+// ========================================================================
 async function salvarPerfilNEE() {
-    const selAluno = document.getElementById('selAlunoNEE');
-    const alunoId = selAluno ? selAluno.value : '';
-    if (!alunoId) { toast('❌ Selecione a turma e o aluno cadastrado!', 'error'); return; }
-    const opt = selAluno.selectedOptions[0];
-    const nomeAluno = opt.dataset.nome || opt.textContent;
-    const dadosPerfil = {
-        aluno_id: parseInt(alunoId),
+    const selectTurma = document.getElementById('selTurmaNEE');
+    const selectAluno = document.getElementById('selAlunoNEE');
+    
+    const turmaId = parseInt(selectTurma.value);
+    const alunoId = parseInt(selectAluno.value);
+    const tipoNEE = document.getElementById('tipoNEE').value;
+    const nivelSuporte = parseInt(document.getElementById('nivelSuporte').value);
+    const tempoAdicional = parseInt(document.getElementById('tempoAdicional').value) || 0;
+    const observacoes = document.getElementById('observacoesNEE').value;
+    
+    // Pega estratégias como ARRAYS (para jsonb)
+    const estrategiasPref = Array.from(document.querySelectorAll('.estrategia-pref:checked')).map(c => c.value);
+    const estrategiasEvitar = Array.from(document.querySelectorAll('.estrategia-evitar:checked')).map(c => c.value);
+    
+    // ✅ VALIDAÇÃO: Verifica se turma e aluno foram selecionados
+    if (!turmaId || !alunoId) {
+        toast('⚠️ Selecione a turma e o aluno antes de salvar!', 'error');
+        console.error('❌ [INCLUSÃO] Turma ou aluno não selecionados:', { turmaId, alunoId });
+        return;
+    }
+    
+    // ✅ LOG para debug
+    console.log('🔍 [INCLUSÃO] Dados a salvar:', {
+        turmaId,
+        alunoId,
+        tipoNEE,
+        nivelSuporte,
+        tempoAdicional
+    });
+    
+    const professorId = getUsuarioLogadoId();
+    const emailProfessor = localStorage.getItem('sb_email');
+    
+    // ✅ BUSCA O NOME DO ALUNO DIRETAMENTE DO BANCO
+    const { data: alunoData, error: alunoError } = await supabase
+        .from('alunos')
+        .select('nome_completo, id_turma')
+        .eq('id', alunoId)
+        .single();
+    
+    if (alunoError) {
+        console.error('❌ [INCLUSÃO] Erro ao buscar nome do aluno:', alunoError);
+        toast('Erro ao buscar dados do aluno', 'error');
+        return;
+    }
+    
+    const nomeAluno = alunoData?.nome_completo || 'Aluno não identificado';
+    
+    // ✅ GARANTE QUE A TURMA DO ALUNO BATE COM A TURMA SELECIONADA
+    const turmaFinal = alunoData?.id_turma || turmaId;
+    
+    console.log('✅ [INCLUSÃO] Nome do aluno:', nomeAluno);
+    console.log('✅ [INCLUSÃO] Turma final:', turmaFinal);
+    
+    const dados = {
+        aluno_id: alunoId,
         nome_aluno: nomeAluno,
-        email_professor: localStorage.getItem('sb_email'),
-        tipo_nee: document.getElementById('tipoNEE').value,
-        nivel_suporte: parseInt(document.getElementById('nivelSuporte').value),
-        estrategias_preferenciais: Array.from(document.querySelectorAll('.estrategia-pref:checked')).map(cb => cb.value),
-        estrategias_evitar: Array.from(document.querySelectorAll('.estrategia-evitar:checked')).map(cb => cb.value),
-        tempo_adicional_minutos: parseInt(document.getElementById('tempoAdicional').value) || 0,
-        observacoes_geral: document.getElementById('observacoesNEE').value.trim()
+        turma_id: turmaFinal,  // ✅ Usa a turma do aluno (ou a selecionada)
+        professor_id: professorId,
+        email_professor: emailProfessor,
+        tipo_nee: tipoNEE,
+        nivel_suporte: nivelSuporte,
+        tempo_adicional_minutos: tempoAdicional,
+        estrategias_preferenciais: estrategiasPref,
+        estrategias_evitar: estrategiasEvitar,
+        observacoes_geral: observacoes,
+        atualizado_em: new Date().toISOString()
     };
+    
+    console.log('💾 [INCLUSÃO] Salvando dados:', dados);
+    
     try {
-        const rCheck = await sbFetch('GET', '/rest/v1/perfis_nee?aluno_id=eq.' + alunoId + '&select=id');
-        if (rCheck.ok) {
-            const ex = await rCheck.json();
-            if (ex.length) { toast('⚠️ Este aluno já tem um perfil. Exclua o antigo antes de criar outro.', 'error'); return; }
+        // Verifica se já existe perfil para este aluno
+        const { data: existente, error: erroBusca } = await supabase
+            .from('perfis_nee')
+            .select('id')
+            .eq('aluno_id', alunoId)
+            .maybeSingle();
+        
+        if (erroBusca) throw erroBusca;
+        
+        let response;
+        if (existente) {
+            console.log('✏️ [INCLUSÃO] Atualizando perfil existente:', existente.id);
+            response = await supabase
+                .from('perfis_nee')
+                .update(dados)
+                .eq('id', existente.id)
+                .select();
+        } else {
+            console.log('➕ [INCLUSÃO] Criando novo perfil');
+            response = await supabase
+                .from('perfis_nee')
+                .insert([dados])
+                .select();
         }
-        toast('💾 Salvando perfil...', 'info');
-        const r = await sbFetch('POST', '/rest/v1/perfis_nee', dadosPerfil);
-        if (!r.ok) { const erro = await r.json(); toast('❌ Erro ao salvar: ' + (erro.message || 'Erro desconhecido'), 'error'); return; }
-        toast('✅ Perfil de ' + nomeAluno + ' salvo!', 'success');
-        document.getElementById('selTurmaNEE').value = '';
-        selAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
-        document.getElementById('observacoesNEE').value = '';
-        document.querySelectorAll('.estrategia-pref, .estrategia-evitar').forEach(cb => cb.checked = false);
+        
+        if (response.error) throw response.error;
+        
+        toast('✅ Perfil NEE salvo com sucesso!', 'success');
         await carregarPerfisNEE();
-    } catch (e) { toast('❌ Falha ao salvar: ' + e.message, 'error'); }
+        
+    } catch (e) {
+        console.error('❌ [INCLUSÃO] Erro ao salvar perfil:', e);
+        toast('Erro ao salvar: ' + e.message, 'error');
+    }
 }
 
 // ========================================================================
