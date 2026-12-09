@@ -756,50 +756,6 @@ async function carregarPerfisNEE() {
 }
 
 // ========================================================================
-// 👤 CARREGAR ALUNOS DA TURMA SELECIONADA
-// ========================================================================
-async function carregarAlunosNEE() {
-    const turmaId = parseInt(document.getElementById('selTurmaNEE').value);
-    const selectAluno = document.getElementById('selAlunoNEE');
-    
-    if (!selectAluno) return;
-    
-    if (!turmaId) {
-        selectAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
-        return;
-    }
-    
-    selectAluno.innerHTML = '<option value="">⏳ Carregando alunos...</option>';
-    
-    try {
-        const { data: alunos, error } = await supabase
-            .from('alunos')
-            .select('id, nome')
-            .eq('turma_id', turmaId)
-            .order('nome', { ascending: true });
-        
-        if (error) throw error;
-        
-        selectAluno.innerHTML = '<option value="">-- Selecione o aluno --</option>';
-        
-        if (alunos && alunos.length > 0) {
-            alunos.forEach(aluno => {
-                const option = document.createElement('option');
-                option.value = aluno.id;
-                option.textContent = aluno.nome;
-                selectAluno.appendChild(option);
-            });
-            console.log(`✅ [INCLUSÃO] ${alunos.length} alunos carregados`);
-        } else {
-            selectAluno.innerHTML = '<option value="">Nenhum aluno nesta turma</option>';
-        }
-    } catch (e) {
-        console.error('❌ [INCLUSÃO] Erro ao carregar alunos:', e);
-        selectAluno.innerHTML = '<option value="">Erro ao carregar</option>';
-    }
-}
-
-// ========================================================================
 // 👤 CARREGAR ALUNOS DA TURMA SELECIONADA (CORRIGIDO - nome_completo)
 // ========================================================================
 async function carregarAlunosNEE() {
