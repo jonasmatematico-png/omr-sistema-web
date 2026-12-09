@@ -1346,13 +1346,14 @@ function desmarcarTodasAEsWizard() {
 }
 
 // ========================================================================
-// 👁️ VERIFICAR PERFIS NEE DA TURMA (EXIBIÇÃO MELHORADA)
+// 👁️ VERIFICAR PERFIS NEE DA TURMA (BUSCA NOME ATUALIZADO DA TABELA ALUNOS)
 // ========================================================================
 async function verificarNEETurma(turmaId) {
     try {
+        // 1. Busca os perfis NEE da turma
         const { data: perfis, error } = await supabase
             .from('perfis_nee')
-            .select('id, nome_aluno, tipo_nee, nivel_suporte, estrategias_preferenciais, observacoes_geral')
+            .select('id, aluno_id, tipo_nee, nivel_suporte, estrategias_preferenciais, observacoes_geral')
             .eq('turma_id', turmaId);
         
         if (error) throw error;
@@ -1364,39 +1365,49 @@ async function verificarNEETurma(turmaId) {
         const detalhesNEE = document.getElementById('detalhesNEE');
         
         if (perfisNEETurma.length > 0) {
-            // ✅ Cabeçalho do aviso
             if (avisoNEE) avisoNEE.style.display = 'block';
             if (textoNEE) {
                 textoNEE.innerHTML = `⚠️ Esta turma possui <strong>${perfisNEETurma.length} aluno(s) com NEE</strong> cadastrado(s). Ajuste sua aula no campo abaixo.`;
             }
             
-            // ✅ Detalhes formatados (mais visual)
+            // 2. ✅ BUSCA OS NOMES ATUALIZADOS DA TABELA ALUNOS
+            const alunoIds = perfisNEETurma.map(p => p.aluno_id).filter(id => id);
+            
+            let nomesAlunos = {};
+            if (alunoIds.length > 0) {
+                const { data: alunosData, error: alunosError } = await supabase
+                    .from('alunos')
+                    .select('id, nome_completo')
+                    .in('id', alunoIds);
+                
+                if (!alunosError && alunosData) {
+                    alunosData.forEach(a => {
+                        nomesAlunos[a.id] = a.nome_completo;
+                    });
+                }
+            }
+            
+            // 3. Monta o HTML com os nomes corretos
             if (detalhesNEE) {
                 let htmlDetalhes = '<div style="margin-top: 8px;">';
                 
                 perfisNEETurma.forEach(p => {
-                    // Converte estratégias (pode ser array JSON ou string)
+                    // ✅ Usa o nome da tabela alunos (atualizado), com fallback
+                    const nomeExibicao = nomesAlunos[p.aluno_id] || p.nome_aluno || 'Aluno não identificado';
+                    
                     const estrategias = Array.isArray(p.estrategias_preferenciais) 
                         ? p.estrategias_preferenciais.join(', ') 
                         : (p.estrategias_preferenciais || 'Não informadas');
                     
-                    // Define cores por nível de suporte
                     let corNivel, corFundo, iconeNivel;
                     if (p.nivel_suporte <= 2) {
-                        corNivel = '#065f46';
-                        corFundo = '#d1fae5';
-                        iconeNivel = '🟢';
+                        corNivel = '#065f46'; corFundo = '#d1fae5'; iconeNivel = '🟢';
                     } else if (p.nivel_suporte <= 3) {
-                        corNivel = '#92400e';
-                        corFundo = '#fef3c7';
-                        iconeNivel = '🟡';
+                        corNivel = '#92400e'; corFundo = '#fef3c7'; iconeNivel = '🟡';
                     } else {
-                        corNivel = '#991b1b';
-                        corFundo = '#fee2e2';
-                        iconeNivel = '🔴';
+                        corNivel = '#991b1b'; corFundo = '#fee2e2'; iconeNivel = '🔴';
                     }
                     
-                    // Define emoji por tipo de NEE
                     let emojiNEE = '🧩';
                     const tipoUpper = (p.tipo_nee || '').toUpperCase();
                     if (tipoUpper.includes('TEA')) emojiNEE = '🧠';
@@ -1410,7 +1421,7 @@ async function verificarNEETurma(turmaId) {
                     <div style="background: #f9fafb; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; border-left: 4px solid ${corFundo};">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
                             <div style="font-size: 13px;">
-                                <strong style="color: #1f2937;">${emojiNEE} ${p.nome_aluno || 'Aluno não identificado'}</strong>
+                                <strong style="color: #1f2937;">${emojiNEE} ${nomeExibicao}</strong>
                                 <span style="background: ${corFundo}; color: ${corNivel}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 6px;">
                                     ${p.tipo_nee || 'NEE'}
                                 </span>
