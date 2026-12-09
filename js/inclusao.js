@@ -103,19 +103,52 @@ async function excluirPerfilNEE(id) {
     } catch (e) { toast('❌ Erro: ' + e.message, 'error'); }
 }
 
+// ========================================================================
+// 👤 CARREGAR ALUNOS DA TURMA SELECIONADA (CORRIGIDO)
+// ========================================================================
 async function carregarAlunosNEE() {
-    const turmaId = document.getElementById('selTurmaNEE').value;
-    const sel = document.getElementById('selAlunoNEE');
-    if (!turmaId) { sel.innerHTML = '<option value="">Selecione a turma primeiro...</option>'; return; }
-    sel.innerHTML = '<option value="">Carregando alunos...</option>';
+    const turmaId = parseInt(document.getElementById('selTurmaNEE').value);
+    const selectAluno = document.getElementById('selAlunoNEE');
+    
+    if (!selectAluno) return;
+    
+    if (!turmaId) {
+        selectAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+        return;
+    }
+    
+    selectAluno.innerHTML = '<option value="">⏳ Carregando alunos...</option>';
+    
     try {
-        const r = await sbFetch('GET', '/rest/v1/alunos?id_turma=eq.' + turmaId + '&select=id,nome_completo,numero_chamada&order=numero_chamada.asc');
-        const alunos = await r.json();
-        if (!alunos.length) { sel.innerHTML = '<option value="">Nenhum aluno nesta turma</option>'; return; }
-        sel.innerHTML = '<option value="">Selecione o aluno...</option>' + alunos.map(a =>
-            '<option value="' + a.id + '" data-nome="' + escaparHTML(a.nome_completo || 'Sem nome') + '">' +
-            (a.numero_chamada || '') + '. ' + escaparHTML(a.nome_completo || 'Sem nome') + '</option>').join('');
-    } catch (e) { sel.innerHTML = '<option value="">Erro ao carregar alunos</option>'; }
+        const { data: alunos, error } = await supabase
+            .from('alunos')
+            .select('id, nome_completo')  // ✅ Nome correto da coluna
+            .eq('id_turma', turmaId)       // ✅ Nome correto da coluna
+            .eq('status', 'ativo')         // ✅ Só alunos ativos
+            .order('nome_completo', { ascending: true });
+        
+        if (error) {
+            console.error('❌ [INCLUSÃO] Erro Supabase:', error);
+            throw error;
+        }
+        
+        selectAluno.innerHTML = '<option value="">-- Selecione o aluno --</option>';
+        
+        if (alunos && alunos.length > 0) {
+            alunos.forEach(aluno => {
+                const option = document.createElement('option');
+                option.value = aluno.id;
+                option.textContent = aluno.nome_completo;  // ✅ Nome correto
+                selectAluno.appendChild(option);
+            });
+            console.log(`✅ [INCLUSÃO] ${alunos.length} alunos carregados`);
+        } else {
+            selectAluno.innerHTML = '<option value="">Nenhum aluno ativo nesta turma</option>';
+        }
+    } catch (e) {
+        console.error('❌ [INCLUSÃO] Erro ao carregar alunos:', e);
+        selectAluno.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
 }
 
 async function salvarPerfilNEE() {
@@ -791,6 +824,7 @@ async function salvarPerfilNEE() {
     
     // Pega o nome do aluno selecionado
     const selectAluno = document.getElementById('selAlunoNEE');
+    // ✅ DEPOIS (mesma lógica, mas garante que pega o nome completo)
     const nomeAluno = selectAluno.options[selectAluno.selectedIndex]?.text || 'Aluno';
     
     const dados = {
