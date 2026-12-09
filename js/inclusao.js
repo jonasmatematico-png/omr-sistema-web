@@ -800,89 +800,50 @@ async function carregarAlunosNEE() {
 }
 
 // ========================================================================
-// 💾 SALVAR PERFIL NEE (BUSCA NOME DO BANCO)
+// 👤 CARREGAR ALUNOS DA TURMA SELECIONADA (CORRIGIDO - nome_completo)
 // ========================================================================
-async function salvarPerfilNEE() {
-    const alunoId = parseInt(document.getElementById('selAlunoNEE').value);
+async function carregarAlunosNEE() {
     const turmaId = parseInt(document.getElementById('selTurmaNEE').value);
-    const tipoNEE = document.getElementById('tipoNEE').value;
-    const nivelSuporte = parseInt(document.getElementById('nivelSuporte').value);
-    const tempoAdicional = parseInt(document.getElementById('tempoAdicional').value) || 0;
-    const observacoes = document.getElementById('observacoesNEE').value;
+    const selectAluno = document.getElementById('selAlunoNEE');
     
-    // Pega estratégias como ARRAYS (para jsonb)
-    const estrategiasPref = Array.from(document.querySelectorAll('.estrategia-pref:checked')).map(c => c.value);
-    const estrategiasEvitar = Array.from(document.querySelectorAll('.estrategia-evitar:checked')).map(c => c.value);
+    if (!selectAluno) return;
     
-    if (!alunoId || !turmaId) {
-        toast('Selecione a turma e o aluno!', 'error');
+    if (!turmaId) {
+        selectAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
     
-    const professorId = getUsuarioLogadoId();
-    const emailProfessor = localStorage.getItem('sb_email');
-    
-    // ✅ BUSCA O NOME DO ALUNO DIRETAMENTE DO BANCO
-    const { data: alunoData, error: alunoError } = await supabase
-        .from('alunos')
-        .select('nome_completo')
-        .eq('id', alunoId)
-        .single();
-    
-    if (alunoError) {
-        console.error('❌ [INCLUSÃO] Erro ao buscar nome do aluno:', alunoError);
-        toast('Erro ao buscar dados do aluno', 'error');
-        return;
-    }
-    
-    const nomeAluno = alunoData?.nome_completo || 'Aluno não identificado';
-    console.log('✅ [INCLUSÃO] Nome do aluno buscado:', nomeAluno);
-    
-    const dados = {
-        aluno_id: alunoId,
-        nome_aluno: nomeAluno,
-        turma_id: turmaId,
-        professor_id: professorId,
-        email_professor: emailProfessor,
-        tipo_nee: tipoNEE,
-        nivel_suporte: nivelSuporte,
-        tempo_adicional_minutos: tempoAdicional,
-        estrategias_preferenciais: estrategiasPref,
-        estrategias_evitar: estrategiasEvitar,
-        observacoes_geral: observacoes,
-        atualizado_em: new Date().toISOString()
-    };
+    selectAluno.innerHTML = '<option value="">⏳ Carregando alunos...</option>';
     
     try {
-        // Verifica se já existe perfil para este aluno
-        const { data: existente } = await supabase
-            .from('perfis_nee')
-            .select('id')
-            .eq('aluno_id', alunoId)
-            .maybeSingle();
+        // ✅ CORREÇÃO: usar 'nome_completo' e 'id_turma'
+        const { data: alunos, error } = await supabase
+            .from('alunos')
+            .select('id, nome_completo')
+            .eq('id_turma', turmaId)
+            .order('nome_completo', { ascending: true });
         
-        let response;
-        if (existente) {
-            response = await supabase
-                .from('perfis_nee')
-                .update(dados)
-                .eq('id', existente.id)
-                .select();
-        } else {
-            response = await supabase
-                .from('perfis_nee')
-                .insert([dados])
-                .select();
+        if (error) {
+            console.error('❌ [INCLUSÃO] Erro Supabase:', error);
+            throw error;
         }
         
-        if (response.error) throw response.error;
+        selectAluno.innerHTML = '<option value="">-- Selecione o aluno --</option>';
         
-        toast('✅ Perfil NEE salvo com sucesso!', 'success');
-        await carregarPerfisNEE();
-        
+        if (alunos && alunos.length > 0) {
+            alunos.forEach(aluno => {
+                const option = document.createElement('option');
+                option.value = aluno.id;
+                option.textContent = aluno.nome_completo;
+                selectAluno.appendChild(option);
+            });
+            console.log(`✅ [INCLUSÃO] ${alunos.length} alunos carregados`);
+        } else {
+            selectAluno.innerHTML = '<option value="">Nenhum aluno nesta turma</option>';
+        }
     } catch (e) {
-        console.error('❌ [INCLUSÃO] Erro ao salvar perfil:', e);
-        toast('Erro ao salvar: ' + e.message, 'error');
+        console.error('❌ [INCLUSÃO] Erro ao carregar alunos:', e);
+        selectAluno.innerHTML = '<option value="">Erro ao carregar</option>';
     }
 }
 
