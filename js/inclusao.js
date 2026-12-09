@@ -800,7 +800,7 @@ async function carregarAlunosNEE() {
 }
 
 // ========================================================================
-// 💾 SALVAR PERFIL NEE (AJUSTADO PARA A ESTRUTURA REAL DA TABELA)
+// 💾 SALVAR PERFIL NEE (BUSCA NOME DO BANCO)
 // ========================================================================
 async function salvarPerfilNEE() {
     const alunoId = parseInt(document.getElementById('selAlunoNEE').value);
@@ -810,7 +810,7 @@ async function salvarPerfilNEE() {
     const tempoAdicional = parseInt(document.getElementById('tempoAdicional').value) || 0;
     const observacoes = document.getElementById('observacoesNEE').value;
     
-    // ✅ Pega estratégias como ARRAYS (para jsonb)
+    // Pega estratégias como ARRAYS (para jsonb)
     const estrategiasPref = Array.from(document.querySelectorAll('.estrategia-pref:checked')).map(c => c.value);
     const estrategiasEvitar = Array.from(document.querySelectorAll('.estrategia-evitar:checked')).map(c => c.value);
     
@@ -822,23 +822,34 @@ async function salvarPerfilNEE() {
     const professorId = getUsuarioLogadoId();
     const emailProfessor = localStorage.getItem('sb_email');
     
-    // Pega o nome do aluno selecionado
-    const selectAluno = document.getElementById('selAlunoNEE');
-    // ✅ DEPOIS (mesma lógica, mas garante que pega o nome completo)
-    const nomeAluno = selectAluno.options[selectAluno.selectedIndex]?.text || 'Aluno';
+    // ✅ BUSCA O NOME DO ALUNO DIRETAMENTE DO BANCO
+    const { data: alunoData, error: alunoError } = await supabase
+        .from('alunos')
+        .select('nome_completo')
+        .eq('id', alunoId)
+        .single();
+    
+    if (alunoError) {
+        console.error('❌ [INCLUSÃO] Erro ao buscar nome do aluno:', alunoError);
+        toast('Erro ao buscar dados do aluno', 'error');
+        return;
+    }
+    
+    const nomeAluno = alunoData?.nome_completo || 'Aluno não identificado';
+    console.log('✅ [INCLUSÃO] Nome do aluno buscado:', nomeAluno);
     
     const dados = {
         aluno_id: alunoId,
-        nome_aluno: nomeAluno,              // ✅ nome correto
-        turma_id: turmaId,                   // ✅ nova coluna
-        professor_id: professorId,           // ✅ nova coluna
-        email_professor: emailProfessor,     // mantém email também
+        nome_aluno: nomeAluno,
+        turma_id: turmaId,
+        professor_id: professorId,
+        email_professor: emailProfessor,
         tipo_nee: tipoNEE,
         nivel_suporte: nivelSuporte,
-        tempo_adicional_minutos: tempoAdicional,  // ✅ nome correto
-        estrategias_preferenciais: estrategiasPref,   // ✅ array JSON
-        estrategias_evitar: estrategiasEvitar,        // ✅ array JSON
-        observacoes_geral: observacoes,      // ✅ nome correto
+        tempo_adicional_minutos: tempoAdicional,
+        estrategias_preferenciais: estrategiasPref,
+        estrategias_evitar: estrategiasEvitar,
+        observacoes_geral: observacoes,
         atualizado_em: new Date().toISOString()
     };
     
