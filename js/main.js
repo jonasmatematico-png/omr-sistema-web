@@ -2372,20 +2372,25 @@ function visualizarRotina(aulas, datasSemana) {
 // ========================================================================
 // 🚀 INICIALIZAÇÃO DA VIEW DE ROTINA
 // ========================================================================
-// Adicione isso na sua função de navegação ou no DOMContentLoaded
 function abrirViewRotina() {
-    // Esconde outras views e mostra esta (adapte conforme seu sistema de navegação)
+    // 1. Esconde todas as outras telas (Views)
     document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-    document.getElementById('view-rotina-semanal').style.display = 'block';
     
-    carregarTurmasRotina();
-    
-    // Define a segunda-feira da semana atual automaticamente
-    const hoje = new Date();
-    const diaSemana = hoje.getDay(); // 0 = Dom, 1 = Seg...
-    const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); // Ajusta para segunda
-    const segunda = new Date(hoje.setDate(diff));
-    document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
+    // 2. Mostra a tela de Rotina Semanal
+    const viewRotina = document.getElementById('view-rotina-semanal');
+    if (viewRotina) {
+        viewRotina.style.display = 'block';
+        carregarTurmasRotina(); // Carrega as turmas no select
+        
+        // Define a segunda-feira da semana atual automaticamente
+        const hoje = new Date();
+        const diaSemana = hoje.getDay(); 
+        const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); 
+        const segunda = new Date(hoje.setDate(diff));
+        document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
+    } else {
+        alert('Erro: A tela "view-rotina-semanal" não foi encontrada no HTML!');
+    }
 }
 
 // ========================================================================
