@@ -1345,11 +1345,14 @@ function desmarcarTodasAEsWizard() {
     atualizarAEsWizard();
 }
 
+// ========================================================================
+// 👁️ VERIFICAR PERFIS NEE DA TURMA (EXIBIÇÃO MELHORADA)
+// ========================================================================
 async function verificarNEETurma(turmaId) {
     try {
         const { data: perfis, error } = await supabase
             .from('perfis_nee')
-            .select('id, nome_aluno, tipo_nee, nivel_suporte, estrategias_preferenciais')
+            .select('id, nome_aluno, tipo_nee, nivel_suporte, estrategias_preferenciais, observacoes_geral')
             .eq('turma_id', turmaId);
         
         if (error) throw error;
@@ -1361,18 +1364,70 @@ async function verificarNEETurma(turmaId) {
         const detalhesNEE = document.getElementById('detalhesNEE');
         
         if (perfisNEETurma.length > 0) {
+            // ✅ Cabeçalho do aviso
             if (avisoNEE) avisoNEE.style.display = 'block';
-            if (textoNEE) textoNEE.textContent = `Esta turma possui ${perfisNEETurma.length} aluno(s) com NEE cadastrado(s).`;
+            if (textoNEE) {
+                textoNEE.innerHTML = `⚠️ Esta turma possui <strong>${perfisNEETurma.length} aluno(s) com NEE</strong> cadastrado(s). Ajuste sua aula no campo abaixo.`;
+            }
             
-            const detalhes = perfisNEETurma.map(p => {
-                const estrategias = Array.isArray(p.estrategias_preferenciais) 
-                    ? p.estrategias_preferenciais.join(', ') 
-                    : '';
-                return `• ${p.nome_aluno || 'Aluno'}: ${p.tipo_nee} (Nível ${p.nivel_suporte})${estrategias ? ' | Estratégias: ' + estrategias : ''}`;
-            }).join('<br>');
-            
+            // ✅ Detalhes formatados (mais visual)
             if (detalhesNEE) {
-                detalhesNEE.innerHTML = `<strong>Perfis detectados:</strong><br>${detalhes}`;
+                let htmlDetalhes = '<div style="margin-top: 8px;">';
+                
+                perfisNEETurma.forEach(p => {
+                    // Converte estratégias (pode ser array JSON ou string)
+                    const estrategias = Array.isArray(p.estrategias_preferenciais) 
+                        ? p.estrategias_preferenciais.join(', ') 
+                        : (p.estrategias_preferenciais || 'Não informadas');
+                    
+                    // Define cores por nível de suporte
+                    let corNivel, corFundo, iconeNivel;
+                    if (p.nivel_suporte <= 2) {
+                        corNivel = '#065f46';
+                        corFundo = '#d1fae5';
+                        iconeNivel = '🟢';
+                    } else if (p.nivel_suporte <= 3) {
+                        corNivel = '#92400e';
+                        corFundo = '#fef3c7';
+                        iconeNivel = '🟡';
+                    } else {
+                        corNivel = '#991b1b';
+                        corFundo = '#fee2e2';
+                        iconeNivel = '🔴';
+                    }
+                    
+                    // Define emoji por tipo de NEE
+                    let emojiNEE = '🧩';
+                    const tipoUpper = (p.tipo_nee || '').toUpperCase();
+                    if (tipoUpper.includes('TEA')) emojiNEE = '🧠';
+                    else if (tipoUpper.includes('TDAH')) emojiNEE = '⚡';
+                    else if (tipoUpper.includes('DISLEX')) emojiNEE = '📖';
+                    else if (tipoUpper.includes('DISCAL')) emojiNEE = '🔢';
+                    else if (tipoUpper.includes('SURDEZ') || tipoUpper.includes('AUDIT')) emojiNEE = '🦻';
+                    else if (tipoUpper.includes('CEGUEIRA') || tipoUpper.includes('VISUAL')) emojiNEE = '👁️';
+                    
+                    htmlDetalhes += `
+                    <div style="background: #f9fafb; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; border-left: 4px solid ${corFundo};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+                            <div style="font-size: 13px;">
+                                <strong style="color: #1f2937;">${emojiNEE} ${p.nome_aluno || 'Aluno não identificado'}</strong>
+                                <span style="background: ${corFundo}; color: ${corNivel}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 6px;">
+                                    ${p.tipo_nee || 'NEE'}
+                                </span>
+                                <span style="margin-left: 6px; font-size: 11px; color: #6b7280;">
+                                    ${iconeNivel} Nível de suporte: <strong>${p.nivel_suporte || '?'}/5</strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div style="font-size: 12px; color: #4b5563; margin-top: 6px; padding-left: 20px;">
+                            ✅ <strong>Estratégias preferenciais:</strong> ${estrategias}
+                        </div>
+                        ${p.observacoes_geral ? `<div style="font-size: 11px; color: #6b7280; margin-top: 4px; padding-left: 20px; font-style: italic;">📝 ${p.observacoes_geral}</div>` : ''}
+                    </div>`;
+                });
+                
+                htmlDetalhes += '</div>';
+                detalhesNEE.innerHTML = htmlDetalhes;
                 detalhesNEE.style.display = 'block';
             }
         } else {
