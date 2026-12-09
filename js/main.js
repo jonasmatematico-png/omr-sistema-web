@@ -1275,7 +1275,6 @@ async function herdarDadosDoBimestral() {
     console.log('🔍 [AULA-WIZARD] Buscando dados do Bimestral...');
     
     try {
-        // Busca o planejamento bimestral mais recente para esta turma/bimestre
         const { data: planBim, error } = await supabase
             .from('planejamentos')
             .select('*')
@@ -1290,10 +1289,18 @@ async function herdarDadosDoBimestral() {
         
         if (planBim) {
             console.log('✅ [AULA-WIZARD] Dados do Bimestral encontrados!');
+            console.log('🔍 [AULA-WIZARD] Dados:', {
+                metodologia: planBim.metodologia,
+                recursos: planBim.recursos,
+                avaliacao: planBim.avaliacao,
+                recuperacao: planBim.recuperacao,
+                adaptacoes: planBim.adaptacoes
+            });
             
+            // ✅ CORREÇÃO: Sempre preenche com os dados mais recentes (remove a condição !el.value)
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
-                if (el && !el.value) el.value = val || ''; // Só preenche se estiver vazio
+                if (el) el.value = val || ''; // ✅ Sempre preenche, mesmo se já tiver valor
             };
             
             // Herda os 5 campos pedagógicos
