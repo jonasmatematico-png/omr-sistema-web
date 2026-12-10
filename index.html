@@ -895,6 +895,19 @@
 <div id="view-editar-planejamento" class="view">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h2 style="margin: 0;">✏️ Editar Planejamento de Aula</h2>
+        <input type="hidden" id="edit_plano_id" value="">
+        <div id="view-editar-planejamento" class="view">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="margin: 0;">✏️ Editar Planejamento de Aula</h2>
+        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
+            ← Voltar
+        </button>
+    </div>
+    
+    <!-- ✅ CAMPO OCULTO PARA GUARDAR O ID -->
+    <input type="hidden" id="edit_plano_id" value="">
+    
+    <!-- ... resto do HTML da view ... -->
         <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
             ← Voltar
         </button>

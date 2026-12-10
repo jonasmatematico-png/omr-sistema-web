@@ -2989,6 +2989,13 @@ async function preencherWizardComPlano(plano) {
 function voltarMeusPlanejamentos() {
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
+    
+    // ✅ NOVA LINHA: Limpa o campo oculto
+    const campoIdOculto = document.getElementById('edit_plano_id');
+    if (campoIdOculto) {
+        campoIdOculto.value = '';
+    }
+    
     navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
     if (typeof carregarMeusPlanejamentos === 'function') {
         carregarMeusPlanejamentos();
@@ -3051,6 +3058,15 @@ async function editarPlanejamentoAula(id) {
 async function preencherTelaEdicao(plano) {
     console.log('🔍 [EDIT] Preenchendo tela de edição...', plano);
     
+    // ✅ NOVA LINHA: Guarda o ID no campo oculto
+    const campoIdOculto = document.getElementById('edit_plano_id');
+    if (campoIdOculto) {
+        campoIdOculto.value = plano.id;
+        console.log('✅ [EDIT] ID salvo no campo oculto:', plano.id);
+    } else {
+        console.error('❌ [EDIT] Campo edit_plano_id NÃO ENCONTRADO no HTML!');
+    }
+    
     const selectTurma = document.getElementById('edit_turma');
     if (selectTurma && selectTurma.options.length <= 1) {
         const email = localStorage.getItem('sb_email');
@@ -3101,11 +3117,16 @@ async function preencherTelaEdicao(plano) {
 async function salvarEdicaoPlanejamento() {
     console.log('💾 [EDIT] Salvando edição...');
     
-    const idEdicao = window.planoEmEdicaoId;
+    // ✅ MUDANÇA: Pega o ID do campo oculto em vez da variável global
+    const idEdicao = parseInt(document.getElementById('edit_plano_id').value);
+    
     if (!idEdicao) {
         toast('Erro: ID do planejamento não encontrado!', 'error');
+        console.error('❌ [EDIT] Campo edit_plano_id está vazio!');
         return;
     }
+
+    console.log('✅ [EDIT] ID do planejamento:', idEdicao);
 
     const pegar = (id) => {
         const el = document.getElementById(id);
@@ -3176,6 +3197,8 @@ async function salvarEdicaoPlanejamento() {
         }
     }
 
+    // Limpa o campo oculto
+    document.getElementById('edit_plano_id').value = '';
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
 
