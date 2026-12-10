@@ -2679,29 +2679,46 @@ function abrirViewRotina() {
 }
 
 // ========================================================================
-// 📋 CARREGAR MEUS PLANEJAMENTOS DE AULA
+// 📋 CARREGAR MEUS PLANEJAMENTOS DE AULA (COM NOMES REAIS DAS TURMAS)
 // ========================================================================
 async function carregarMeusPlanejamentos() {
     console.log('🔍 [MP] Carregando lista de planejamentos...');
     const divTabela = document.getElementById('tabelaMeusPlanejamentos');
     const selectTurma = document.getElementById('filtroMP_Turma');
     
-    // Carrega turmas no filtro se estiver vazio
-    if (selectTurma && selectTurma.options.length <= 1) {
-        const email = localStorage.getItem('sb_email');
-        try {
-            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
-            const data = await res.json();
-            if (data.turmas) {
-                data.turmas.forEach(t => {
-                    const opt = document.createElement('option');
-                    opt.value = t.id; opt.text = t.nome;
-                    selectTurma.appendChild(opt);
-                });
-            }
-        } catch (e) { console.error('Erro ao carregar turmas no filtro:', e); }
+    // ====================================================================
+    // 1. CARREGAR TURMAS (para o filtro E para exibir nomes na tabela)
+    // ====================================================================
+    let mapaTurmas = {}; // { id: nome }
+    const email = localStorage.getItem('sb_email');
+    
+    try {
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        
+        if (data.turmas) {
+            data.turmas.forEach(t => {
+                mapaTurmas[t.id] = t.nome; // Cria o mapa id -> nome
+            });
+        }
+    } catch (e) { 
+        console.error('Erro ao carregar turmas:', e); 
     }
 
+    // Preenche o select de filtro (se estiver vazio)
+    if (selectTurma && selectTurma.options.length <= 1) {
+        selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
+        Object.entries(mapaTurmas).forEach(([id, nome]) => {
+            const opt = document.createElement('option');
+            opt.value = id; 
+            opt.text = nome;
+            selectTurma.appendChild(opt);
+        });
+    }
+
+    // ====================================================================
+    // 2. BUSCAR PLANEJAMENTOS
+    // ====================================================================
     const professorId = getUsuarioLogadoId();
     const turmaFiltro = document.getElementById('filtroMP_Turma')?.value;
     const dataInicio = document.getElementById('filtroMP_DataInicio')?.value;
@@ -2711,13 +2728,17 @@ async function carregarMeusPlanejamentos() {
     divTabela.innerHTML = '<p style="text-align: center; padding: 20px;">⏳ Buscando dados...</p>';
 
     try {
-        let query = supabase.from('plano_aula').select('*').eq('professor_id', professorId).order('data', { ascending: false });
+        let query = supabase
+            .from('plano_aula')
+            .select('*')
+            .eq('professor_id', professorId)
+            .order('data', { ascending: false });
         
         if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
         if (dataInicio) query = query.gte('data', dataInicio);
         if (dataFim) query = query.lte('data', dataFim);
 
-        const { data: planos, error } = await query.limit(50); // Limita a 50 para não travar
+        const { data: planos, error } = await query.limit(100);
 
         if (error) throw error;
 
@@ -2726,7 +2747,9 @@ async function carregarMeusPlanejamentos() {
             return;
         }
 
-        // Monta a tabela
+        // ====================================================================
+        // 3. MONTAR TABELA COM NOMES REAIS
+        // ====================================================================
         let html = `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
             <tr style="background: #f3f4f6; border-bottom: 2px solid #e5e7eb;">
                 <th style="padding: 10px; text-align: left;">📅 Data</th>
@@ -2738,16 +2761,27 @@ async function carregarMeusPlanejamentos() {
 
         for (const p of planos) {
             const dataFmt = p.data ? p.data.split('-').reverse().join('/') : '-';
-            const diaSemana = p.data ? new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }) : '';
+            const diaSemana = p.data 
+                ? new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }) 
+                : '';
             
-            // Busca nome da turma (simplificado, idealmente faria um join)
-            const nomeTurma = `Turma ID ${p.turma_id}`; // Vamos melhorar isso depois com um cache de turmas
+            // ✅ USA O NOME REAL DA TURMA (com fallback)
+            const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
             
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 10px;"><strong>${dataFmt}</strong><br><span style="font-size: 11px; color: #666;">${diaSemana}</span></td>
-                <td style="padding: 10px;">${nomeTurma}</td>
+                <td style="padding: 10px;">
+                    <strong>${dataFmt}</strong><br>
+                    <span style="font-size: 11px; color: #666; text-transform: capitalize;">${diaSemana}</span>
+                </td>
+                <td style="padding: 10px;">
+                    <span style="background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                        ${nomeTurma}
+                    </span>
+                </td>
                 <td style="padding: 10px;">Aula ${p.numero_aula || '-'}</td>
-                <td style="padding: 10px; font-size: 12px; color: #4f46e5;">${p.habilidades || 'Não informada'}</td>
+                <td style="padding: 10px; font-size: 12px; color: #4f46e5; max-width: 200px;">
+                    ${p.habilidades || 'Não informada'}
+                </td>
                 <td style="padding: 10px; text-align: center;">
                     <button class="btn btn-sm btn-secondary" onclick="visualizarPlanejamentoAula(${p.id})" title="Visualizar">👁️</button>
                     <button class="btn btn-sm btn-primary" onclick="editarPlanejamentoAula(${p.id})" title="Editar">✏️</button>
@@ -2765,23 +2799,30 @@ async function carregarMeusPlanejamentos() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO (OPÇÃO B: AVISO MULTI-TURMA)
+// ✏️ EDITAR PLANEJAMENTO (OPÇÃO B: AVISO MULTI-TURMA) - ATUALIZADA
 // ========================================================================
 async function editarPlanejamentoAula(id) {
     console.log('🔍 [MP] Editando planejamento ID:', id);
     
     // 1. Busca o planejamento atual
-    const { data: plano, error } = await supabase.from('plano_aula').select('*').eq('id', id).single();
-    if (error || !plano) { toast('Erro ao buscar planejamento', 'error'); return; }
+    const { data: plano, error } = await supabase
+        .from('plano_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        toast('Erro ao buscar planejamento', 'error'); 
+        return; 
+    }
 
-    // 2. Verifica se existem outros planejamentos idênticos em outras turmas (Lógica Multi-Turma)
-    // Critério: Mesmo professor, mesma data, mesmas habilidades (ou ae_id), mas turma diferente
+    // 2. Verifica turmas "irmãs" (Opção B)
     const { data: planosIrmaos, error: errorIrmaos } = await supabase
         .from('plano_aula')
         .select('id, turma_id')
         .eq('professor_id', plano.professor_id)
         .eq('data', plano.data)
-        .eq('habilidades', plano.habilidades) // Usando habilidades como identificador do "grupo"
+        .eq('habilidades', plano.habilidades)
         .neq('id', id);
 
     let turmasIrmas = [];
@@ -2789,33 +2830,36 @@ async function editarPlanejamentoAula(id) {
         turmasIrmas = planosIrmaos.map(p => p.turma_id);
     }
 
-    // 3. Aplica a OPÇÃO B
+    // 3. Aplica a OPÇÃO B (aviso de sincronização)
     if (turmasIrmas.length > 0) {
-        // Mostra o aviso
-        const confirmar = confirm(`⚠️ ATENÇÃO: Este planejamento também está vinculado a outras ${turmasIrmas.length} turma(s) (IDs: ${turmasIrmas.join(', ')}).\n\nDeseja aplicar as alterações para TODAS as turmas vinculadas?`);
+        const nomesIrmas = turmasIrmas.map(id => {
+            // Tenta pegar o nome da turma (se o mapa já estiver carregado)
+            return `Turma ${id}`; // Simplificado - pode melhorar depois
+        }).join(', ');
         
-        if (confirmar) {
-            // Salva os IDs das turmas irmãs em uma variável global para o Wizard usar ao salvar
-            window.planoEdicaoMultiTurma = turmasIrmas;
-            toast('✅ Modo Multi-Turma ativado para edição!', 'info');
-        } else {
-            window.planoEdicaoMultiTurma = [];
-            toast('ℹ️ Editando apenas esta turma.', 'info');
-        }
+        const confirmar = confirm(
+            `⚠️ ATENÇÃO: Este planejamento também está vinculado a outras ${turmasIrmas.length} turma(s): ${nomesIrmas}.\n\n` +
+            `Deseja aplicar as alterações para TODAS as turmas vinculadas?\n\n` +
+            `SIM = Editar todas sincronizadas\n` +
+            `NÃO = Editar apenas esta turma`
+        );
+        
+        window.planoEdicaoMultiTurma = confirmar ? turmasIrmas : [];
+        toast(confirmar ? '✅ Modo Multi-Turma ativado!' : 'ℹ️ Editando apenas esta turma.', 'info');
     } else {
         window.planoEdicaoMultiTurma = [];
     }
 
-    // 4. Abre o Wizard no modo edição
-    window.planoEmEdicaoId = id; // Variável global para o Wizard saber que é edição
+    // 4. Salva o ID em edição
+    window.planoEmEdicaoId = id;
+
+    // 5. Abre o Wizard
     navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]'));
     
-    // Chama a função de carregar o wizard e preencher com os dados
+    // 6. Preenche com os dados do plano (agora usa a função correta!)
     setTimeout(() => {
-        if (typeof carregarTelaPlanejamentoAula === 'function') {
-            carregarTelaPlanejamentoAula(plano); // Passamos o plano para preencher
-        }
-    }, 300);
+        preencherWizardComPlano(plano);
+    }, 500);
 }
 
 // ========================================================================
@@ -2825,6 +2869,86 @@ async function visualizarPlanejamentoAula(id) {
     toast('👁️ Função de visualização em breve! Use o botão Editar para ver os detalhes.', 'info');
     // Podemos implementar um modal de leitura depois
 }
+
+// ========================================================================
+// ✏️ PREENCHER WIZARD COM DADOS DE UM PLANEJAMENTO EXISTENTE
+// ========================================================================
+async function preencherWizardComPlano(plano) {
+    console.log('🔍 [MP] Preenchendo wizard com plano ID:', plano.id);
+    
+    // Aguarda o DOM estar pronto
+    await new Promise(r => setTimeout(r, 500));
+    
+    // ====================================================================
+    // PASSO 1: Contexto
+    // ====================================================================
+    const setValor = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el && valor !== null && valor !== undefined) {
+            el.value = valor;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+    
+    setValor('w_turma', plano.turma_id);
+    setValor('w_data', plano.data);
+    setValor('w_bimestre', plano.bimestre);
+    setValor('w_num_aula', plano.numero_aula);
+    setValor('w_status', plano.status || 'planejado');
+    
+    // Força ir para o Passo 1
+    if (typeof irParaPasso === 'function') {
+        irParaPasso(1);
+    } else {
+        // Fallback: mostra apenas o passo 1
+        document.querySelectorAll('.passo-wizard').forEach(p => p.style.display = 'none');
+        const passo1 = document.getElementById('passo-1') || document.querySelector('[data-passo="1"]');
+        if (passo1) passo1.style.display = 'block';
+    }
+    
+    // ====================================================================
+    // PASSO 2: Habilidades (AEs)
+    // ====================================================================
+    if (plano.ae_id) {
+        // Marca a AE correspondente
+        const chkAE = document.querySelector(`.chk-ae[value="${plano.ae_id}"]`);
+        if (chkAE) {
+            chkAE.checked = true;
+            chkAE.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+    
+    // ====================================================================
+    // PASSO 3: Campos pedagógicos
+    // ====================================================================
+    setValor('w_estrategias', plano.estrategias_recursos || plano.metodologia || '');
+    setValor('w_recursos', plano.recursos || plano.material_didatico || '');
+    setValor('w_avaliacao', plano.atividade_avaliativa || plano.avaliacao || '');
+    setValor('w_tipo_avaliacao', plano.tipo || '');
+    setValor('w_recuperacao', plano.recuperacao || '');
+    setValor('w_adaptacao', plano.adaptacao_nee || plano.adaptacoes || '');
+    
+    // ====================================================================
+    // PASSO 4: Objetivos e conteúdo
+    // ====================================================================
+    setValor('w_objetivos', plano.objetivos_aprendizagem || plano.objetivos || '');
+    setValor('w_conteudo', plano.conteudo || '');
+    setValor('w_descritivo', plano.descritivo || '');
+    setValor('w_objeto', plano.objeto || '');
+    
+    // ====================================================================
+    // PASSO 5: Tarefas e observações
+    // ====================================================================
+    setValor('w_tarefas', plano.tarefas_casa || plano.tarefas || '');
+    setValor('w_dificuldades', plano.dificuldades_observadas || plano.dificuldades || '');
+    setValor('w_encaminhamentos', plano.encaminhamentos || '');
+    setValor('w_material_detalhe', ''); // Limpa detalhes do material
+    
+    toast('📂 Planejamento carregado para edição!', 'info');
+    console.log('✅ [MP] Wizard preenchido com sucesso');
+}
+
+
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
