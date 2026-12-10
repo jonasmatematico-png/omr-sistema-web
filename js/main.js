@@ -2984,6 +2984,210 @@ async function preencherWizardComPlano(plano) {
 }
 
 // ========================================================================
+// ← VOLTAR PARA MEUS PLANEJAMENTOS
+// ========================================================================
+function voltarMeusPlanejamentos() {
+    window.planoEmEdicaoId = null;
+    window.planoEdicaoMultiTurma = [];
+    navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
+    if (typeof carregarMeusPlanejamentos === 'function') {
+        carregarMeusPlanejamentos();
+    }
+}
+
+// ========================================================================
+// ✏️ EDITAR PLANEJAMENTO (ABRE TELA SIMPLIFICADA)
+// ========================================================================
+async function editarPlanejamentoAula(id) {
+    console.log('🔍 [MP] Editando planejamento ID:', id);
+    
+    const { data: plano, error } = await supabase
+        .from('plano_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        toast('Erro ao buscar planejamento', 'error'); 
+        return; 
+    }
+
+    // Verifica turmas irmãs (Opção B)
+    const { data: planosIrmaos } = await supabase
+        .from('plano_aula')
+        .select('id, turma_id')
+        .eq('professor_id', plano.professor_id)
+        .eq('data', plano.data)
+        .eq('numero_aula', plano.numero_aula)
+        .neq('id', id);
+
+    let turmasIrmas = [];
+    if (planosIrmaos && planosIrmaos.length > 0) {
+        turmasIrmas = planosIrmaos.map(p => p.turma_id);
+    }
+
+    if (turmasIrmas.length > 0) {
+        const confirmar = confirm(
+            `⚠️ ATENÇÃO: Este planejamento também está vinculado a ${turmasIrmas.length} outra(s) turma(s).\n\n` +
+            `Deseja aplicar as alterações para TODAS as turmas vinculadas?`
+        );
+        window.planoEdicaoMultiTurma = confirmar ? turmasIrmas : [];
+        toast(confirmar ? '✅ Modo Multi-Turma ativado!' : 'ℹ️ Editando apenas esta turma.', 'info');
+    } else {
+        window.planoEdicaoMultiTurma = [];
+    }
+
+    window.planoEmEdicaoId = id;
+
+    // Abre a tela de edição simplificada
+    navegarPara('view-editar-planejamento', document.querySelector('[data-view=view-editar-planejamento]'));
+    
+    setTimeout(() => preencherTelaEdicao(plano), 300);
+}
+
+// ========================================================================
+// 📂 PREENCHER TELA DE EDIÇÃO
+// ========================================================================
+async function preencherTelaEdicao(plano) {
+    console.log('🔍 [EDIT] Preenchendo tela de edição...', plano);
+    
+    const selectTurma = document.getElementById('edit_turma');
+    if (selectTurma && selectTurma.options.length <= 1) {
+        const email = localStorage.getItem('sb_email');
+        try {
+            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (data.turmas) {
+                selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
+                data.turmas.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id; 
+                    opt.text = t.nome;
+                    selectTurma.appendChild(opt);
+                });
+            }
+        } catch (e) { console.error('Erro ao carregar turmas:', e); }
+    }
+
+    const setCampo = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el && valor !== null && valor !== undefined) {
+            el.value = valor;
+            console.log(`✅ [EDIT] ${id} = ${valor}`);
+        }
+    };
+
+    setCampo('edit_data', plano.data);
+    setCampo('edit_turma', plano.turma_id);
+    setCampo('edit_num_aula', plano.numero_aula);
+    setCampo('edit_bimestre', plano.bimestre);
+    setCampo('edit_habilidades', plano.habilidades);
+    setCampo('edit_objetivos', plano.objetivos_aprendizagem || plano.objetivos);
+    setCampo('edit_conteudo', plano.conteudo);
+    setCampo('edit_estrategias', plano.estrategias_recursos || plano.metodologia);
+    setCampo('edit_material', plano.material_didatico);
+    setCampo('edit_avaliacao', plano.atividade_avaliativa || plano.avaliacao);
+    setCampo('edit_adaptacao', plano.adaptacao_nee || plano.adaptacoes);
+    setCampo('edit_tarefas', plano.tarefas_casa || plano.tarefas);
+    setCampo('edit_dificuldades', plano.dificuldades_observadas || plano.dificuldades);
+    setCampo('edit_encaminhamentos', plano.encaminhamentos);
+    
+    toast('📂 Planejamento carregado para edição!', 'success');
+}
+
+// ========================================================================
+// 💾 SALVAR EDIÇÃO DO PLANEJAMENTO
+// ========================================================================
+async function salvarEdicaoPlanejamento() {
+    console.log('💾 [EDIT] Salvando edição...');
+    
+    const idEdicao = window.planoEmEdicaoId;
+    if (!idEdicao) {
+        toast('Erro: ID do planejamento não encontrado!', 'error');
+        return;
+    }
+
+    const pegar = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+    };
+
+    const dados = {
+        data: pegar('edit_data'),
+        turma_id: parseInt(pegar('edit_turma')),
+        numero_aula: parseInt(pegar('edit_num_aula')),
+        bimestre: parseInt(pegar('edit_bimestre')),
+        habilidades: pegar('edit_habilidades'),
+        objetivos_aprendizagem: pegar('edit_objetivos'),
+        conteudo: pegar('edit_conteudo'),
+        estrategias_recursos: pegar('edit_estrategias'),
+        material_didatico: pegar('edit_material'),
+        atividade_avaliativa: pegar('edit_avaliacao'),
+        adaptacao_nee: pegar('edit_adaptacao'),
+        tarefas_casa: pegar('edit_tarefas'),
+        dificuldades_observadas: pegar('edit_dificuldades'),
+        encaminhamentos: pegar('edit_encaminhamentos'),
+        metodologia: pegar('edit_estrategias'),
+        atualizado_em: new Date().toISOString()
+    };
+
+    console.log('🔍 [EDIT] Dados a salvar:', dados);
+
+    let turmasParaSalvar = [dados.turma_id];
+    if (window.planoEdicaoMultiTurma && window.planoEdicaoMultiTurma.length > 0) {
+        turmasParaSalvar = [dados.turma_id, ...window.planoEdicaoMultiTurma];
+    }
+
+    let sucessoTotal = 0;
+    
+    for (const turmaAtual of turmasParaSalvar) {
+        const dadosParaTurma = { ...dados, turma_id: turmaAtual };
+        
+        try {
+            const { data: existente } = await supabase
+                .from('plano_aula')
+                .select('id')
+                .eq('professor_id', getUsuarioLogadoId())
+                .eq('data', dados.data)
+                .eq('numero_aula', dados.numero_aula)
+                .eq('turma_id', turmaAtual)
+                .maybeSingle();
+
+            if (existente) {
+                const { error } = await supabase
+                    .from('plano_aula')
+                    .update(dadosParaTurma)
+                    .eq('id', existente.id);
+                
+                if (error) throw error;
+                console.log(`✅ [EDIT] Atualizado na turma ${turmaAtual}`);
+                sucessoTotal++;
+            } else {
+                const { error } = await supabase
+                    .from('plano_aula')
+                    .insert([dadosParaTurma]);
+                
+                if (error) throw error;
+                console.log(`✅ [EDIT] Criado na turma ${turmaAtual}`);
+                sucessoTotal++;
+            }
+        } catch (e) {
+            console.error(`❌ Erro na turma ${turmaAtual}:`, e);
+        }
+    }
+
+    window.planoEmEdicaoId = null;
+    window.planoEdicaoMultiTurma = [];
+
+    if (sucessoTotal === turmasParaSalvar.length) {
+        toast(`✅ Alterações salvas em ${sucessoTotal} turma(s)!`, 'success');
+        setTimeout(() => voltarMeusPlanejamentos(), 1000);
+    } else {
+        toast(`⚠️ Salvo em ${sucessoTotal} de ${turmasParaSalvar.length} turmas.`, 'warning');
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
