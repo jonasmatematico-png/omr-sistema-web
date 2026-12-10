@@ -3147,9 +3147,9 @@ async function salvarEdicaoPlanejamento() {
         tarefas_casa: pegar('edit_tarefas'),
         dificuldades_observadas: pegar('edit_dificuldades'),
         encaminhamentos: pegar('edit_encaminhamentos'),
-        metodologia: pegar('edit_estrategias'),
-        atualizado_em: new Date().toISOString()
-    };
+        metodologia: pegar('edit_estrategias')
+        // ✅ REMOVIDO: atualizado_em (não existe na tabela)
+};
 
     console.log('🔍 [EDIT] Dados a salvar:', dados);
 
