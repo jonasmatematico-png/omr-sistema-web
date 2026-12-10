@@ -3112,13 +3112,12 @@ async function preencherTelaEdicao(plano) {
 }
 
 // ========================================================================
-// 💾 SALVAR EDIÇÃO DO PLANEJAMENTO
+// 💾 SALVAR EDIÇÃO DO PLANEJAMENTO (COM LOGS DE ERRO DETALHADOS)
 // ========================================================================
 async function salvarEdicaoPlanejamento() {
-    console.log('💾 [EDIT] Salvando edição...');
+    console.log('💾 [EDIT] === INÍCIO salvarEdicaoPlanejamento ===');
     
-    // ✅ MUDANÇA: Pega o ID do campo oculto em vez da variável global
-    const idEdicao = parseInt(document.getElementById('edit_plano_id').value);
+    const idEdicao = parseInt(document.getElementById('edit_plano_id')?.value);
     
     if (!idEdicao) {
         toast('Erro: ID do planejamento não encontrado!', 'error');
@@ -3160,54 +3159,90 @@ async function salvarEdicaoPlanejamento() {
     }
 
     let sucessoTotal = 0;
+    let mensagemErro = '';
     
     for (const turmaAtual of turmasParaSalvar) {
         const dadosParaTurma = { ...dados, turma_id: turmaAtual };
         
         try {
-            const { data: existente } = await supabase
+            const professorId = getUsuarioLogadoId();
+            console.log('🔍 [EDIT] Buscando existente para turma', turmaAtual, 'professor', professorId, 'data', dados.data, 'aula', dados.numero_aula);
+            
+            const { data: existente, error: errorBusca } = await supabase
                 .from('plano_aula')
                 .select('id')
-                .eq('professor_id', getUsuarioLogadoId())
+                .eq('professor_id', professorId)
                 .eq('data', dados.data)
                 .eq('numero_aula', dados.numero_aula)
                 .eq('turma_id', turmaAtual)
                 .maybeSingle();
 
+            if (errorBusca) {
+                console.error('❌ [EDIT] Erro na busca:', errorBusca);
+                throw errorBusca;
+            }
+
+            console.log('🔍 [EDIT] Registro existente:', existente);
+
             if (existente) {
-                const { error } = await supabase
+                console.log(`✏️ [EDIT] Atualizando ID ${existente.id} na turma ${turmaAtual}`);
+                
+                const { data: result, error } = await supabase
                     .from('plano_aula')
                     .update(dadosParaTurma)
-                    .eq('id', existente.id);
+                    .eq('id', existente.id)
+                    .select();
                 
-                if (error) throw error;
-                console.log(`✅ [EDIT] Atualizado na turma ${turmaAtual}`);
+                if (error) {
+                    console.error('❌ [EDIT] ERRO DO SUPABASE NO UPDATE:', error);
+                    console.error('❌ [EDIT] Código:', error.code);
+                    console.error('❌ [EDIT] Mensagem:', error.message);
+                    console.error('❌ [EDIT] Detalhes:', error.details);
+                    console.error('❌ [EDIT] Dados que tentou salvar:', dadosParaTurma);
+                    mensagemErro = `Turma ${turmaAtual}: ${error.message || error.code || 'Erro desconhecido'}`;
+                    throw error;
+                }
+                console.log('✅ [EDIT] UPDATE bem-sucedido!', result);
                 sucessoTotal++;
             } else {
-                const { error } = await supabase
-                    .from('plano_aula')
-                    .insert([dadosParaTurma]);
+                console.log(`➕ [EDIT] Criando novo na turma ${turmaAtual}`);
                 
-                if (error) throw error;
-                console.log(`✅ [EDIT] Criado na turma ${turmaAtual}`);
+                const { data: result, error } = await supabase
+                    .from('plano_aula')
+                    .insert([dadosParaTurma])
+                    .select();
+                
+                if (error) {
+                    console.error('❌ [EDIT] ERRO DO SUPABASE NO INSERT:', error);
+                    console.error('❌ [EDIT] Código:', error.code);
+                    console.error('❌ [EDIT] Mensagem:', error.message);
+                    console.error('❌ [EDIT] Detalhes:', error.details);
+                    mensagemErro = `Turma ${turmaAtual}: ${error.message || error.code || 'Erro desconhecido'}`;
+                    throw error;
+                }
+                console.log('✅ [EDIT] INSERT bem-sucedido!', result);
                 sucessoTotal++;
             }
         } catch (e) {
-            console.error(`❌ Erro na turma ${turmaAtual}:`, e);
+            console.error(`❌ [EDIT] Erro geral na turma ${turmaAtual}:`, e);
+            if (!mensagemErro) {
+                mensagemErro = e.message || 'Erro desconhecido';
+            }
         }
     }
 
-    // Limpa o campo oculto
-    document.getElementById('edit_plano_id').value = '';
-    window.planoEmEdicaoId = null;
-    window.planoEdicaoMultiTurma = [];
-
     if (sucessoTotal === turmasParaSalvar.length) {
         toast(`✅ Alterações salvas em ${sucessoTotal} turma(s)!`, 'success');
+        document.getElementById('edit_plano_id').value = '';
+        window.planoEmEdicaoId = null;
+        window.planoEdicaoMultiTurma = [];
         setTimeout(() => voltarMeusPlanejamentos(), 1000);
     } else {
-        toast(`⚠️ Salvo em ${sucessoTotal} de ${turmasParaSalvar.length} turmas.`, 'warning');
+        toast(`⚠️ Erro ao salvar: ${mensagemErro}`, 'error');
+        console.error('❌ [EDIT] Falha no salvamento. Erro:', mensagemErro);
     }
+    
+    console.log('💾 [EDIT] === FIM salvarEdicaoPlanejamento ===');
 }
 
 // ========================================================================
