@@ -1809,7 +1809,7 @@ function gerarResumoFinal() {
     console.log('=== FIM gerarResumoFinal ===');
 }
 
-// Salvar aula final (COM SUPORTE MULTI-TURMA - CORRIGIDA)
+// Salvar aula final (COM SUPORTE MULTI-TURMA + LOGS DE DEBUG)
 async function salvarAulaFinal() {
     console.log('💾 [AULA] === INÍCIO salvarAulaFinal ===');
     
@@ -1839,9 +1839,6 @@ async function salvarAulaFinal() {
     
     const professorId = getUsuarioLogadoId();
     
-    // ====================================================================
-    // ✅ VALIDAÇÕES
-    // ====================================================================
     if (!turmaId || !data || !bimestre) {
         toast('Preencha turma, data e bimestre!', 'error');
         return;
@@ -1852,15 +1849,20 @@ async function salvarAulaFinal() {
     }
     
     // ====================================================================
-    // ✅ LOG DE DEBUG: Verificar se os campos estão preenchidos
+    // 🔍 LOGS DE DEBUG: Verificar se os campos estão preenchidos
     // ====================================================================
-    console.log('🔍 [DEBUG] Campos do formulário:');
-    console.log('  - w_estrategias:', estrategias);
-    console.log('  - w_avaliacao:', avaliacao);
-    console.log('  - w_objetivos:', objetivos);
-    console.log('  - w_conteudo:', conteudo);
+    console.log('🔍 [DEBUG] === VERIFICAÇÃO DE CAMPOS ===');
     console.log('  - planoEmEdicaoId:', window.planoEmEdicaoId);
     console.log('  - planoEdicaoMultiTurma:', window.planoEdicaoMultiTurma);
+    console.log('  - turmaId:', turmaId);
+    console.log('  - data:', data);
+    console.log('  - bimestre:', bimestre);
+    console.log('  - numAula:', numAula);
+    console.log('  - estrategias:', estrategias);
+    console.log('  - avaliacao:', avaliacao);
+    console.log('  - objetivos:', objetivos);
+    console.log('  - conteudo:', conteudo);
+    console.log('🔍 [DEBUG] === FIM VERIFICAÇÃO ===');
     
     let aeIds = [];
     try { aeIds = JSON.parse(aeIdsRaw || '[]'); } catch (e) {}
@@ -1892,35 +1894,6 @@ async function salvarAulaFinal() {
     }
     
     console.log('💾 [AULA] Turmas para salvar:', turmasParaSalvar);
-    
-    // ====================================================================
-    // ✅ BUSCAR IDs EXISTENTES DE TODAS AS TURMAS (CRÍTICO!)
-    // ====================================================================
-    console.log('🔍 [DEBUG] Buscando registros existentes para todas as turmas...');
-    
-    const { data: registrosExistentes, error: errorBusca } = await supabase
-        .from('plano_aula')
-        .select('id, turma_id')
-        .eq('professor_id', professorId)
-        .eq('data', data)
-        .eq('numero_aula', numAula)
-        .in('turma_id', turmasParaSalvar);
-    
-    if (errorBusca) {
-        console.error('❌ Erro ao buscar registros existentes:', errorBusca);
-        toast('Erro ao verificar registros existentes', 'error');
-        return;
-    }
-    
-    // Cria um mapa: turma_id -> id do registro existente
-    const mapaRegistrosExistentes = {};
-    if (registrosExistentes) {
-        registrosExistentes.forEach(reg => {
-            mapaRegistrosExistentes[reg.turma_id] = reg.id;
-        });
-    }
-    
-    console.log('🔍 [DEBUG] Registros existentes:', mapaRegistrosExistentes);
     
     // ====================================================================
     // ✅ LOOP DE SALVAMENTO
@@ -1957,25 +1930,29 @@ async function salvarAulaFinal() {
         };
         
         try {
-            // Verifica se já existe registro para ESTA turma
-            const idExistente = mapaRegistrosExistentes[turmaAtual];
+            // 🔍 LOG: Verificar se deve fazer UPDATE ou INSERT
+            console.log(`\n🔍 [DEBUG] Processando turma ${turmaAtual}:`);
+            console.log('  - planoEmEdicaoId:', window.planoEmEdicaoId);
+            console.log('  - turmaAtual === turmaId:', turmaAtual === turmaId);
+            console.log('  - Deve fazer UPDATE?', window.planoEmEdicaoId && turmaAtual === turmaId);
             
-            if (idExistente) {
-                // ✅ UPDATE: Atualiza o registro existente
-                console.log(`✏️ Atualizando aula ${idExistente} na turma ${turmaAtual}`);
+            if (window.planoEmEdicaoId && turmaAtual === turmaId) {
+                console.log(`✏️ Atualizando aula ${window.planoEmEdicaoId} na turma ${turmaAtual}`);
                 console.log('🔍 [DEBUG] Dados do UPDATE:', dados);
                 
                 const { data: result, error } = await supabase
                     .from('plano_aula')
                     .update(dados)
-                    .eq('id', idExistente)
+                    .eq('id', window.planoEmEdicaoId)
                     .select();
                 
-                if (error) throw error;
-                console.log('✅ [DEBUG] UPDATE bem-sucedido:', result);
+                if (error) {
+                    console.error('❌ Erro no UPDATE:', error);
+                    throw error;
+                }
+                console.log('✅ [DEBUG] UPDATE bem-sucedido! Resultado:', result);
                 sucessoTotal++;
             } else {
-                // ✅ INSERT: Cria novo registro
                 console.log(`➕ Criando nova aula na turma ${turmaAtual}`);
                 console.log('🔍 [DEBUG] Dados do INSERT:', dados);
                 
@@ -1984,8 +1961,11 @@ async function salvarAulaFinal() {
                     .insert([dados])
                     .select();
                 
-                if (error) throw error;
-                console.log('✅ [DEBUG] INSERT bem-sucedido:', result);
+                if (error) {
+                    console.error('❌ Erro no INSERT:', error);
+                    throw error;
+                }
+                console.log('✅ [DEBUG] INSERT bem-sucedido! Resultado:', result);
                 sucessoTotal++;
             }
         } catch (e) {
@@ -2020,7 +2000,7 @@ async function salvarAulaFinal() {
         }
     }
     
-    console.log('💾 [AULA] === FIM salvarAulaFinal ===');
+    console.log('💾 [AULA] === FIM salvarAulaFinal ===\n');
 }
 
 // Copiar para planilha
