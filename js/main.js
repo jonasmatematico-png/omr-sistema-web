@@ -1809,9 +1809,9 @@ function gerarResumoFinal() {
     console.log('=== FIM gerarResumoFinal ===');
 }
 
-// Salvar aula final (COM SUPORTE MULTI-TURMA)
+// Salvar aula final (COM SUPORTE MULTI-TURMA - CORRIGIDA)
 async function salvarAulaFinal() {
-    console.log('💾 [AULA] Salvando...');
+    console.log('💾 [AULA] === INÍCIO salvarAulaFinal ===');
     
     const pegar = (id) => {
         const el = document.getElementById(id);
@@ -1839,6 +1839,9 @@ async function salvarAulaFinal() {
     
     const professorId = getUsuarioLogadoId();
     
+    // ====================================================================
+    // ✅ VALIDAÇÕES
+    // ====================================================================
     if (!turmaId || !data || !bimestre) {
         toast('Preencha turma, data e bimestre!', 'error');
         return;
@@ -1847,6 +1850,17 @@ async function salvarAulaFinal() {
         toast('Erro: usuário não identificado!', 'error');
         return;
     }
+    
+    // ====================================================================
+    // ✅ LOG DE DEBUG: Verificar se os campos estão preenchidos
+    // ====================================================================
+    console.log('🔍 [DEBUG] Campos do formulário:');
+    console.log('  - w_estrategias:', estrategias);
+    console.log('  - w_avaliacao:', avaliacao);
+    console.log('  - w_objetivos:', objetivos);
+    console.log('  - w_conteudo:', conteudo);
+    console.log('  - planoEmEdicaoId:', window.planoEmEdicaoId);
+    console.log('  - planoEdicaoMultiTurma:', window.planoEdicaoMultiTurma);
     
     let aeIds = [];
     try { aeIds = JSON.parse(aeIdsRaw || '[]'); } catch (e) {}
@@ -1859,18 +1873,15 @@ async function salvarAulaFinal() {
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     
     // ====================================================================
-    // ✅ IDENTIFICAR TURMAS PARA SALVAR (LÓGICA MULTI-TURMA)
+    // ✅ IDENTIFICAR TURMAS PARA SALVAR
     // ====================================================================
-    let turmasParaSalvar = [turmaId]; // Sempre inclui a turma principal
+    let turmasParaSalvar = [turmaId];
     
-    // Cenário 1: Edição com Opção B (sincronizar turmas irmãs)
     if (window.planoEdicaoMultiTurma && window.planoEdicaoMultiTurma.length > 0) {
         turmasParaSalvar = [turmaId, ...window.planoEdicaoMultiTurma];
         console.log('🔄 [MULTI-TURMA] Modo edição sincronizada:', turmasParaSalvar);
         toast(`🔄 Salvando em ${turmasParaSalvar.length} turmas sincronizadas...`, 'info');
-    } 
-    // Cenário 2: Criação nova com checkboxes marcados
-    else {
+    } else {
         const turmasExtras = Array.from(document.querySelectorAll('.chk-turma-extra:checked'))
                                   .map(cb => parseInt(cb.value));
         if (turmasExtras.length > 0) {
@@ -1883,16 +1894,44 @@ async function salvarAulaFinal() {
     console.log('💾 [AULA] Turmas para salvar:', turmasParaSalvar);
     
     // ====================================================================
-    // ✅ LOOP DE SALVAMENTO (UMA VEZ PARA CADA TURMA)
+    // ✅ BUSCAR IDs EXISTENTES DE TODAS AS TURMAS (CRÍTICO!)
+    // ====================================================================
+    console.log('🔍 [DEBUG] Buscando registros existentes para todas as turmas...');
+    
+    const { data: registrosExistentes, error: errorBusca } = await supabase
+        .from('plano_aula')
+        .select('id, turma_id')
+        .eq('professor_id', professorId)
+        .eq('data', data)
+        .eq('numero_aula', numAula)
+        .in('turma_id', turmasParaSalvar);
+    
+    if (errorBusca) {
+        console.error('❌ Erro ao buscar registros existentes:', errorBusca);
+        toast('Erro ao verificar registros existentes', 'error');
+        return;
+    }
+    
+    // Cria um mapa: turma_id -> id do registro existente
+    const mapaRegistrosExistentes = {};
+    if (registrosExistentes) {
+        registrosExistentes.forEach(reg => {
+            mapaRegistrosExistentes[reg.turma_id] = reg.id;
+        });
+    }
+    
+    console.log('🔍 [DEBUG] Registros existentes:', mapaRegistrosExistentes);
+    
+    // ====================================================================
+    // ✅ LOOP DE SALVAMENTO
     // ====================================================================
     let sucessoTotal = 0;
     let erros = [];
     
     for (const turmaAtual of turmasParaSalvar) {
-        // Monta os dados para ESTA turma específica
         const dados = {
             professor_id: professorId,
-            turma_id: turmaAtual, // ✅ Usa a turma do loop
+            turma_id: turmaAtual,
             data: data,
             bimestre: bimestre,
             numero_aula: numAula,
@@ -1918,25 +1957,35 @@ async function salvarAulaFinal() {
         };
         
         try {
-            // Se for edição da turma principal, usa o ID existente
-            // Para as outras turmas (ou criação nova), deixa o banco criar novo ID
-            if (window.planoEmEdicaoId && turmaAtual === turmaId) {
-                console.log(`✏️ Atualizando aula ${window.planoEmEdicaoId} na turma ${turmaAtual}`);
-                const { error } = await supabase
+            // Verifica se já existe registro para ESTA turma
+            const idExistente = mapaRegistrosExistentes[turmaAtual];
+            
+            if (idExistente) {
+                // ✅ UPDATE: Atualiza o registro existente
+                console.log(`✏️ Atualizando aula ${idExistente} na turma ${turmaAtual}`);
+                console.log('🔍 [DEBUG] Dados do UPDATE:', dados);
+                
+                const { data: result, error } = await supabase
                     .from('plano_aula')
                     .update(dados)
-                    .eq('id', window.planoEmEdicaoId);
+                    .eq('id', idExistente)
+                    .select();
                 
                 if (error) throw error;
+                console.log('✅ [DEBUG] UPDATE bem-sucedido:', result);
                 sucessoTotal++;
             } else {
-                // Para as demais turmas, cria um NOVO registro
+                // ✅ INSERT: Cria novo registro
                 console.log(`➕ Criando nova aula na turma ${turmaAtual}`);
-                const { error } = await supabase
+                console.log('🔍 [DEBUG] Dados do INSERT:', dados);
+                
+                const { data: result, error } = await supabase
                     .from('plano_aula')
-                    .insert([dados]);
+                    .insert([dados])
+                    .select();
                 
                 if (error) throw error;
+                console.log('✅ [DEBUG] INSERT bem-sucedido:', result);
                 sucessoTotal++;
             }
         } catch (e) {
@@ -1946,7 +1995,7 @@ async function salvarAulaFinal() {
     }
     
     // ====================================================================
-    // ✅ LIMPAR VARIÁVEIS GLOBAIS DE EDIÇÃO
+    // ✅ LIMPAR VARIÁVEIS GLOBAIS
     // ====================================================================
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
@@ -1958,7 +2007,6 @@ async function salvarAulaFinal() {
     if (sucessoTotal === turmasParaSalvar.length) {
         toast(`✅ Aula salva com sucesso em ${sucessoTotal} turma(s)!`, 'success');
         
-        // Redireciona para "Meus Planejamentos"
         setTimeout(() => {
             navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
             if (typeof carregarMeusPlanejamentos === 'function') {
@@ -1971,6 +2019,8 @@ async function salvarAulaFinal() {
             console.error('Erros:', erros);
         }
     }
+    
+    console.log('💾 [AULA] === FIM salvarAulaFinal ===');
 }
 
 // Copiar para planilha
@@ -2871,84 +2921,87 @@ async function visualizarPlanejamentoAula(id) {
 }
 
 // ========================================================================
-// ✏️ PREENCHER WIZARD COM DADOS DE UM PLANEJAMENTO EXISTENTE
+// ✏️ PREENCHER WIZARD COM DADOS DE UM PLANEJAMENTO (COM LOGS DE DEBUG)
 // ========================================================================
 async function preencherWizardComPlano(plano) {
-    console.log('🔍 [MP] Preenchendo wizard com plano ID:', plano.id);
+    console.log('🔍 [MP] === INÍCIO preencherWizardComPlano ===');
+    console.log('🔍 [MP] Plano recebido:', plano);
     
     // Aguarda o DOM estar pronto
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 800)); // Aumentei para 800ms
+    
+    const setValor = (id, valor, label) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.value = valor || '';
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            console.log(`✅ [MP] Campo ${label} (${id}) preenchido com:`, valor);
+        } else {
+            console.warn(`⚠️ [MP] Campo ${label} (${id}) NÃO ENCONTRADO!`);
+        }
+    };
     
     // ====================================================================
     // PASSO 1: Contexto
     // ====================================================================
-    const setValor = (id, valor) => {
-        const el = document.getElementById(id);
-        if (el && valor !== null && valor !== undefined) {
-            el.value = valor;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-    };
+    console.log('🔍 [MP] Preenchendo Passo 1...');
+    setValor('w_turma', plano.turma_id, 'Turma');
+    setValor('w_data', plano.data, 'Data');
+    setValor('w_bimestre', plano.bimestre, 'Bimestre');
+    setValor('w_num_aula', plano.numero_aula, 'Nº Aula');
+    setValor('w_status', plano.status || 'planejado', 'Status');
     
-    setValor('w_turma', plano.turma_id);
-    setValor('w_data', plano.data);
-    setValor('w_bimestre', plano.bimestre);
-    setValor('w_num_aula', plano.numero_aula);
-    setValor('w_status', plano.status || 'planejado');
-    
-    // Força ir para o Passo 1
-    if (typeof irParaPasso === 'function') {
-        irParaPasso(1);
-    } else {
-        // Fallback: mostra apenas o passo 1
-        document.querySelectorAll('.passo-wizard').forEach(p => p.style.display = 'none');
-        const passo1 = document.getElementById('passo-1') || document.querySelector('[data-passo="1"]');
-        if (passo1) passo1.style.display = 'block';
-    }
+    // Aguarda as AEs carregarem após selecionar a turma
+    await new Promise(r => setTimeout(r, 1500));
     
     // ====================================================================
     // PASSO 2: Habilidades (AEs)
     // ====================================================================
+    console.log('🔍 [MP] Preenchendo Passo 2 (AEs)...');
     if (plano.ae_id) {
-        // Marca a AE correspondente
         const chkAE = document.querySelector(`.chk-ae[value="${plano.ae_id}"]`);
         if (chkAE) {
             chkAE.checked = true;
             chkAE.dispatchEvent(new Event('change', { bubbles: true }));
+            console.log(`✅ [MP] AE ${plano.ae_id} marcada`);
+        } else {
+            console.warn(`⚠️ [MP] Checkbox da AE ${plano.ae_id} NÃO ENCONTRADO!`);
         }
     }
     
     // ====================================================================
-    // PASSO 3: Campos pedagógicos
+    // PASSO 3: Estratégias e recursos
     // ====================================================================
-    setValor('w_estrategias', plano.estrategias_recursos || plano.metodologia || '');
-    setValor('w_recursos', plano.recursos || plano.material_didatico || '');
-    setValor('w_avaliacao', plano.atividade_avaliativa || plano.avaliacao || '');
-    setValor('w_tipo_avaliacao', plano.tipo || '');
-    setValor('w_recuperacao', plano.recuperacao || '');
-    setValor('w_adaptacao', plano.adaptacao_nee || plano.adaptacoes || '');
+    console.log('🔍 [MP] Preenchendo Passo 3...');
+    setValor('w_estrategias', plano.estrategias_recursos || plano.metodologia || '', 'Estratégias');
+    setValor('w_recursos', plano.recursos || plano.material_didatico || '', 'Recursos');
+    setValor('w_avaliacao', plano.atividade_avaliativa || plano.avaliacao || '', 'Avaliação');
+    setValor('w_tipo_avaliacao', plano.tipo || '', 'Tipo Avaliação');
+    setValor('w_recuperacao', plano.recuperacao || '', 'Recuperação');
+    setValor('w_adaptacao', plano.adaptacao_nee || plano.adaptacoes || '', 'Adaptação NEE');
     
     // ====================================================================
     // PASSO 4: Objetivos e conteúdo
     // ====================================================================
-    setValor('w_objetivos', plano.objetivos_aprendizagem || plano.objetivos || '');
-    setValor('w_conteudo', plano.conteudo || '');
-    setValor('w_descritivo', plano.descritivo || '');
-    setValor('w_objeto', plano.objeto || '');
+    console.log('🔍 [MP] Preenchendo Passo 4...');
+    setValor('w_objetivos', plano.objetivos_aprendizagem || plano.objetivos || '', 'Objetivos');
+    setValor('w_conteudo', plano.conteudo || '', 'Conteúdo');
+    setValor('w_descritivo', plano.descritivo || '', 'Descritivo');
+    setValor('w_objeto', plano.objeto || '', 'Objeto');
     
     // ====================================================================
     // PASSO 5: Tarefas e observações
     // ====================================================================
-    setValor('w_tarefas', plano.tarefas_casa || plano.tarefas || '');
-    setValor('w_dificuldades', plano.dificuldades_observadas || plano.dificuldades || '');
-    setValor('w_encaminhamentos', plano.encaminhamentos || '');
-    setValor('w_material_detalhe', ''); // Limpa detalhes do material
+    console.log('🔍 [MP] Preenchendo Passo 5...');
+    setValor('w_tarefas', plano.tarefas_casa || plano.tarefas || '', 'Tarefas');
+    setValor('w_dificuldades', plano.dificuldades_observadas || plano.dificuldades || '', 'Dificuldades');
+    setValor('w_encaminhamentos', plano.encaminhamentos || '', 'Encaminhamentos');
+    setValor('w_material_detalhe', '', 'Material Detalhe');
     
+    console.log('✅ [MP] === FIM preencherWizardComPlano ===');
     toast('📂 Planejamento carregado para edição!', 'info');
-    console.log('✅ [MP] Wizard preenchido com sucesso');
 }
-
-
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
