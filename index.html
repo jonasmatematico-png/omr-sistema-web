@@ -591,6 +591,18 @@
                             <option value="">Carregando...</option>
                         </select>
                     </div>
+                    <!-- ✅ MULTI-TURMA: Seleção de turmas paralelas -->
+<div id="box-multi-turma" style="display: none; background: #f0f9ff; padding: 12px; border-radius: 8px; border-left: 4px solid #0ea5e9; margin-top: 15px;">
+    <label style="font-weight: bold; color: #0369a1; display: block; margin-bottom: 8px;">
+        🔄 Aplicar este planejamento para outras turmas?
+    </label>
+    <div id="lista-turmas-extras" style="display: flex; flex-wrap: wrap; gap: 15px;">
+        <!-- Os checkboxes serão injetados aqui via JS -->
+    </div>
+    <small style="color: #64748b; display: block; margin-top: 8px;">
+        * Ao salvar, o sistema duplicará esta aula para as turmas selecionadas.
+    </small>
+</div>
                     <div class="form-group">
                         <label>📅 Data da Aula</label>
                         <input type="date" id="w_data">

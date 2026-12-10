@@ -1097,6 +1097,50 @@ async function carregarTelaPlanejamentoAula() {
             selectTurma.appendChild(opt);
         });
     } catch (e) { console.error('Erro turmas:', e); }
+
+    // ========================================================================
+// 🔄 CARREGAR CHECKBOXES DE MULTI-TURMA NO WIZARD
+// ========================================================================
+function carregarCheckboxesMultiTurma() {
+    const turmaPrincipal = document.getElementById('w_turma')?.value;
+    const boxMulti = document.getElementById('box-multi-turma');
+    const listaExtras = document.getElementById('lista-turmas-extras');
+    
+    if (!boxMulti || !listaExtras) return;
+
+    // Pega todas as turmas que já carregaram no sistema (geralmente salvas em uma variável global como 'turmasCarregadas' ou 'listaTurmas')
+    // ⚠️ ATENÇÃO: Ajuste 'window.listaTurmas' para a variável real onde seu sistema guarda as turmas.
+    const todasTurmas = window.listaTurmas || []; 
+
+    if (todasTurmas.length <= 1) {
+        boxMulti.style.display = 'none';
+        return;
+    }
+
+    listaExtras.innerHTML = '';
+    let temOutrasTurmas = false;
+
+    todasTurmas.forEach(turma => {
+        if (String(turma.id) !== String(turmaPrincipal)) {
+            temOutrasTurmas = true;
+            const label = document.createElement('label');
+            label.style.display = 'flex';
+            label.style.alignItems = 'center';
+            label.style.gap = '6px';
+            label.style.cursor = 'pointer';
+            label.style.fontSize = '14px';
+            
+            label.innerHTML = `
+                <input type="checkbox" class="chk-turma-extra" value="${turma.id}">
+                ${turma.nome}
+            `;
+            listaExtras.appendChild(label);
+        }
+    });
+
+    // Mostra a caixa apenas se houver outras turmas
+    boxMulti.style.display = temOutrasTurmas ? 'block' : 'none';
+}
 }
 
 // Navegação entre passos
@@ -1765,7 +1809,7 @@ function gerarResumoFinal() {
     console.log('=== FIM gerarResumoFinal ===');
 }
 
-// Salvar aula final
+// Salvar aula final (COM SUPORTE MULTI-TURMA)
 async function salvarAulaFinal() {
     console.log('💾 [AULA] Salvando...');
     
@@ -1814,68 +1858,118 @@ async function salvarAulaFinal() {
     
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     
-    const dados = {
-        professor_id: professorId,
-        turma_id: turmaId,
-        data: data,
-        bimestre: bimestre,
-        numero_aula: numAula,
-        ae_id: aeIds[0] || null,
-        habilidades: aesTexto,
-        objetivos: descritivo,
-        conteudo: conteudo,
-        objetivos_aprendizagem: objetivos,
-        estrategias_recursos: estrategias,
-        material_didatico: `${matCheck} ${materialDetalhe}`.trim(),
-        atividade_avaliativa: avaliacao,
-        tipo: tipoAval,
-        tarefas_casa: tarefas,
-        dificuldades_observadas: dificuldades,
-        encaminhamentos: encaminhamentos,
-        adaptacao_nee: adaptacao,
-        metodologia: pegar('w_estrategias') || '',
-        recursos: pegar('w_recursos') || '',
-        avaliacao: pegar('w_avaliacao') || '',
-        recuperacao: pegar('w_recuperacao') || '',
-        adaptacoes: pegar('w_adaptacao') || '',
-        status: status
-    };
+    // ====================================================================
+    // ✅ IDENTIFICAR TURMAS PARA SALVAR (LÓGICA MULTI-TURMA)
+    // ====================================================================
+    let turmasParaSalvar = [turmaId]; // Sempre inclui a turma principal
     
-    console.log('💾 Dados a salvar:', dados);
-    
-    try {
-        const { data: existente } = await supabase
-            .from('plano_aula')
-            .select('id')
-            .eq('professor_id', professorId)
-            .eq('turma_id', turmaId)
-            .eq('data', data)
-            .eq('numero_aula', numAula)
-            .maybeSingle();
-        
-        let response;
-        if (existente) {
-            console.log('✏️ Atualizando aula existente:', existente.id);
-            response = await supabase
-                .from('plano_aula')
-                .update(dados)
-                .eq('id', existente.id)
-                .select();
-        } else {
-            console.log('➕ Criando nova aula');
-            response = await supabase
-                .from('plano_aula')
-                .insert([dados])
-                .select();
+    // Cenário 1: Edição com Opção B (sincronizar turmas irmãs)
+    if (window.planoEdicaoMultiTurma && window.planoEdicaoMultiTurma.length > 0) {
+        turmasParaSalvar = [turmaId, ...window.planoEdicaoMultiTurma];
+        console.log('🔄 [MULTI-TURMA] Modo edição sincronizada:', turmasParaSalvar);
+        toast(`🔄 Salvando em ${turmasParaSalvar.length} turmas sincronizadas...`, 'info');
+    } 
+    // Cenário 2: Criação nova com checkboxes marcados
+    else {
+        const turmasExtras = Array.from(document.querySelectorAll('.chk-turma-extra:checked'))
+                                  .map(cb => parseInt(cb.value));
+        if (turmasExtras.length > 0) {
+            turmasParaSalvar = [...turmasParaSalvar, ...turmasExtras];
+            console.log('🔄 [MULTI-TURMA] Duplicando para:', turmasExtras);
+            toast(`🔄 Duplicando para ${turmasExtras.length} turma(s)...`, 'info');
         }
+    }
+    
+    console.log('💾 [AULA] Turmas para salvar:', turmasParaSalvar);
+    
+    // ====================================================================
+    // ✅ LOOP DE SALVAMENTO (UMA VEZ PARA CADA TURMA)
+    // ====================================================================
+    let sucessoTotal = 0;
+    let erros = [];
+    
+    for (const turmaAtual of turmasParaSalvar) {
+        // Monta os dados para ESTA turma específica
+        const dados = {
+            professor_id: professorId,
+            turma_id: turmaAtual, // ✅ Usa a turma do loop
+            data: data,
+            bimestre: bimestre,
+            numero_aula: numAula,
+            ae_id: aeIds[0] || null,
+            habilidades: aesTexto,
+            objetivos: descritivo,
+            conteudo: conteudo,
+            objetivos_aprendizagem: objetivos,
+            estrategias_recursos: estrategias,
+            material_didatico: `${matCheck} ${materialDetalhe}`.trim(),
+            atividade_avaliativa: avaliacao,
+            tipo: tipoAval,
+            tarefas_casa: tarefas,
+            dificuldades_observadas: dificuldades,
+            encaminhamentos: encaminhamentos,
+            adaptacao_nee: adaptacao,
+            metodologia: estrategias,
+            recursos: pegar('w_recursos') || '',
+            avaliacao: avaliacao,
+            recuperacao: pegar('w_recuperacao') || '',
+            adaptacoes: adaptacao,
+            status: status
+        };
         
-        if (response.error) throw response.error;
+        try {
+            // Se for edição da turma principal, usa o ID existente
+            // Para as outras turmas (ou criação nova), deixa o banco criar novo ID
+            if (window.planoEmEdicaoId && turmaAtual === turmaId) {
+                console.log(`✏️ Atualizando aula ${window.planoEmEdicaoId} na turma ${turmaAtual}`);
+                const { error } = await supabase
+                    .from('plano_aula')
+                    .update(dados)
+                    .eq('id', window.planoEmEdicaoId);
+                
+                if (error) throw error;
+                sucessoTotal++;
+            } else {
+                // Para as demais turmas, cria um NOVO registro
+                console.log(`➕ Criando nova aula na turma ${turmaAtual}`);
+                const { error } = await supabase
+                    .from('plano_aula')
+                    .insert([dados]);
+                
+                if (error) throw error;
+                sucessoTotal++;
+            }
+        } catch (e) {
+            console.error(`❌ Erro ao salvar na turma ${turmaAtual}:`, e);
+            erros.push(`Turma ${turmaAtual}: ${e.message}`);
+        }
+    }
+    
+    // ====================================================================
+    // ✅ LIMPAR VARIÁVEIS GLOBAIS DE EDIÇÃO
+    // ====================================================================
+    window.planoEmEdicaoId = null;
+    window.planoEdicaoMultiTurma = [];
+    document.querySelectorAll('.chk-turma-extra').forEach(cb => cb.checked = false);
+    
+    // ====================================================================
+    // ✅ FEEDBACK FINAL
+    // ====================================================================
+    if (sucessoTotal === turmasParaSalvar.length) {
+        toast(`✅ Aula salva com sucesso em ${sucessoTotal} turma(s)!`, 'success');
         
-        toast('✅ Aula salva com sucesso! Na Tela Hoje só faltará marcar presença.', 'success');
-        
-    } catch (e) {
-        console.error('❌ Erro ao salvar:', e);
-        toast('Erro ao salvar: ' + e.message, 'error');
+        // Redireciona para "Meus Planejamentos"
+        setTimeout(() => {
+            navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
+            if (typeof carregarMeusPlanejamentos === 'function') {
+                carregarMeusPlanejamentos();
+            }
+        }, 1000);
+    } else {
+        toast(`⚠️ Salvo em ${sucessoTotal} de ${turmasParaSalvar.length} turmas.`, 'warning');
+        if (erros.length > 0) {
+            console.error('Erros:', erros);
+        }
     }
 }
 
