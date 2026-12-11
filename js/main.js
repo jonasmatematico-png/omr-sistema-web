@@ -3919,6 +3919,7 @@ async function preencherTelaBimestral(plano) {
     setCampo('edit_bim_meta_part', plano.meta_participacao);
     setCampo('edit_bim_recuperacao', plano.recuperacao);
     setCampo('edit_bim_adaptacoes', plano.adaptacoes);
+    setTimeout(() => atualizarChipsAEs(), 100);
     
     toast('📂 Planejamento Bimestral carregado para edição!', 'success');
 }
@@ -3940,6 +3941,11 @@ async function salvarEdicaoBimestral() {
         return el ? el.value : null;
     };
 
+    // Garante que o JSON está sincronizado com os chips
+    const chipsJson = document.getElementById('edit_bim_aes_json')?.value;
+    if (chipsJson) {
+        document.getElementById('edit_bim_aes').value = chipsJson;
+    }
     const dados = {
         turma_id: parseInt(pegar('edit_bim_turma')),
         ano_letivo: parseInt(pegar('edit_bim_ano')),
@@ -3998,6 +4004,186 @@ function novoPlanejamentoBimestral() {
     if (typeof carregarTurmasPlanejamento === 'function') {
         carregarTurmasPlanejamento();
     }
+}
+
+// ========================================================================
+// 🎯 GERENCIAMENTO DE CHIPS DE AEs (BIMESTRAL)
+// ========================================================================
+
+// Variável global para guardar as AEs selecionadas temporariamente no modal
+let aesTemporariasModal = [];
+
+// Carrega os chips a partir do JSON
+function atualizarChipsAEs() {
+    const jsonField = document.getElementById('edit_bim_aes');
+    const chipsContainer = document.getElementById('chipsAEsContainer');
+    const hiddenField = document.getElementById('edit_bim_aes_json');
+    
+    if (!chipsContainer) return;
+    
+    let aes = [];
+    try {
+        const valor = jsonField?.value;
+        if (valor) {
+            aes = typeof valor === 'string' ? JSON.parse(valor) : valor;
+        }
+    } catch (e) {
+        console.warn('⚠️ [PB] JSON de AEs inválido:', e);
+    }
+    
+    // Guarda no campo oculto
+    if (hiddenField) hiddenField.value = JSON.stringify(aes);
+    
+    // Renderiza os chips
+    if (aes.length === 0) {
+        chipsContainer.innerHTML = '<span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>';
+        return;
+    }
+    
+    chipsContainer.innerHTML = aes.map((ae, index) => `
+        <span style="display: inline-flex; align-items: center; gap: 6px; background: #e0e7ff; color: #4338ca; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid #c7d2fe;">
+            ${ae.codigo || `AE${ae.id}`}
+            <button type="button" onclick="removerAE(${index})" style="background: none; border: none; color: #4338ca; cursor: pointer; font-weight: bold; padding: 0; margin-left: 4px; font-size: 14px;">✕</button>
+        </span>
+    `).join('');
+}
+
+// Remove uma AE específica
+function removerAE(index) {
+    const jsonField = document.getElementById('edit_bim_aes');
+    let aes = [];
+    try {
+        aes = JSON.parse(jsonField.value || '[]');
+    } catch (e) {}
+    
+    aes.splice(index, 1);
+    jsonField.value = JSON.stringify(aes);
+    atualizarChipsAEs();
+    console.log('✅ [PB] AE removida. Restantes:', aes.length);
+}
+
+// Abre o modal de seleção
+async function abrirModalSelecionarAE() {
+    console.log('🎯 [PB] Abrindo modal de seleção de AEs');
+    
+    // Carrega as AEs já selecionadas
+    const jsonField = document.getElementById('edit_bim_aes');
+    try {
+        aesTemporariasModal = JSON.parse(jsonField.value || '[]');
+    } catch (e) {
+        aesTemporariasModal = [];
+    }
+    
+    // Define o ano e bimestre baseado nos campos da tela
+    const ano = document.getElementById('edit_bim_ano')?.value || '6';
+    const bimestre = document.getElementById('edit_bim_bimestre')?.value || '1';
+    document.getElementById('modalAE_ano').value = ano;
+    document.getElementById('modalAE_bimestre').value = bimestre;
+    
+    // Mostra o modal
+    const modal = document.getElementById('modalSelecionarAE');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.style.alignItems = 'center';
+        modal.style.justifyContent = 'center';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        modal.style.background = 'rgba(0,0,0,0.5)';
+        modal.style.zIndex = '9999';
+    }
+    
+    await carregarAEsDoModal();
+}
+
+// Fecha o modal
+function fecharModalSelecionarAE() {
+    const modal = document.getElementById('modalSelecionarAE');
+    if (modal) modal.style.display = 'none';
+}
+
+// Carrega as AEs no modal
+async function carregarAEsDoModal() {
+    const ano = document.getElementById('modalAE_ano').value;
+    const bimestre = document.getElementById('modalAE_bimestre').value;
+    const listaDiv = document.getElementById('listaAEsModal');
+    
+    if (!listaDiv) return;
+    listaDiv.innerHTML = '<p style="text-align: center; color: #666;">⏳ Carregando AEs...</p>';
+    
+    try {
+        // Busca as AEs do currículo (ajuste a URL conforme seu backend)
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/aes?ano=${ano}&bimestre=${bimestre}`);
+        const data = await res.json();
+        
+        const aes = data.aes || data || [];
+        
+        if (aes.length === 0) {
+            listaDiv.innerHTML = '<p style="text-align: center; color: #666;">Nenhuma AE encontrada para este ano/bimestre.</p>';
+            return;
+        }
+        
+        renderizarAEsNoModal(aes);
+    } catch (e) {
+        console.error('❌ Erro ao carregar AEs:', e);
+        listaDiv.innerHTML = '<p style="color: red;">Erro ao carregar AEs. Tente novamente.</p>';
+    }
+}
+
+// Renderiza as AEs no modal com checkboxes
+function renderizarAEsNoModal(aes) {
+    const listaDiv = document.getElementById('listaAEsModal');
+    const busca = document.getElementById('modalAE_busca')?.value.toLowerCase() || '';
+    
+    const aesFiltradas = aes.filter(ae => {
+        const codigo = (ae.codigo || '').toLowerCase();
+        const titulo = (ae.titulo || ae.descricao || '').toLowerCase();
+        return codigo.includes(busca) || titulo.includes(busca);
+    });
+    
+    listaDiv.innerHTML = aesFiltradas.map(ae => {
+        const selecionada = aesTemporariasModal.some(a => a.id === ae.id);
+        return `
+            <label style="display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-bottom: 1px solid #e5e7eb; cursor: pointer; hover: background: #f3f4f6;">
+                <input type="checkbox" class="chk-ae-modal" value="${ae.id}" data-codigo="${ae.codigo}" data-titulo="${ae.titulo || ae.descricao || ''}" ${selecionada ? 'checked' : ''} style="margin-top: 3px;">
+                <div>
+                    <strong style="color: #4f46e5;">${ae.codigo}</strong>
+                    <div style="font-size: 13px; color: #374151;">${ae.titulo || ae.descricao || 'Sem descrição'}</div>
+                </div>
+            </label>
+        `;
+    }).join('');
+}
+
+// Filtra as AEs no modal
+function filtrarAEsDoModal() {
+    // Recarrega com o filtro aplicado (simplificado)
+    carregarAEsDoModal();
+}
+
+// Confirma a seleção e atualiza os chips
+function confirmarSelecaoAEs() {
+    const checkboxes = document.querySelectorAll('.chk-ae-modal:checked');
+    const novasAEs = Array.from(checkboxes).map(cb => ({
+        id: parseInt(cb.value),
+        codigo: cb.dataset.codigo,
+        titulo: cb.dataset.titulo
+    }));
+    
+    // Atualiza o campo JSON
+    const jsonField = document.getElementById('edit_bim_aes');
+    jsonField.value = JSON.stringify(novasAEs);
+    
+    // Atualiza os chips visuais
+    atualizarChipsAEs();
+    
+    // Fecha o modal
+    fecharModalSelecionarAE();
+    
+    console.log('✅ [PB] AEs atualizadas:', novasAEs.length);
+    toast(`✅ ${novasAEs.length} AE(s) selecionada(s)!`, 'success');
 }
 
 // ========================================================================
