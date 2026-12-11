@@ -851,45 +851,6 @@
 </div>
 
 <!-- ============================================================ -->
-<!-- ✅ VIEW: MEUS PLANEJAMENTOS DE AULA -->
-<!-- ============================================================ -->
-<div id="view-meus-planejamentos" class="view">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-        <h2 style="margin: 0;">📋 Meus Planejamentos de Aula</h2>
-        <button class="btn btn-primary" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
-            ➕ Novo Planejamento
-        </button>
-    </div>
-
-    <!-- Filtros -->
-    <div class="card" style="padding: 15px; margin-bottom: 20px;">
-        <div class="form-row">
-            <div class="form-group">
-                <label>🏫 Turma</label>
-                <select id="filtroMP_Turma" class="form-control" onchange="carregarMeusPlanejamentos()">
-                    <option value="">Todas as turmas</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>📅 Data Início</label>
-                <input type="date" id="filtroMP_DataInicio" class="form-control" onchange="carregarMeusPlanejamentos()">
-            </div>
-            <div class="form-group">
-                <label>📅 Data Fim</label>
-                <input type="date" id="filtroMP_DataFim" class="form-control" onchange="carregarMeusPlanejamentos()">
-            </div>
-        </div>
-    </div>
-
-    <!-- Tabela de Planejamentos -->
-    <div class="card">
-        <div id="tabelaMeusPlanejamentos" style="overflow-x: auto;">
-            <p style="text-align: center; color: #666; padding: 20px;">Carregando planejamentos...</p>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================ -->
 <!-- ✅ VIEW: EDITAR PLANEJAMENTO (TELA ÚNICA) - LAYOUT CORRIGIDO -->
 <!-- ============================================================ -->
 <div id="view-editar-planejamento" class="view">
