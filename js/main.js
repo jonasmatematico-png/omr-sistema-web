@@ -2896,8 +2896,90 @@ async function editarPlanejamentoAula(id) {
 // 👁️ VISUALIZAR PLANEJAMENTO (MODO LEITURA)
 // ========================================================================
 async function visualizarPlanejamentoAula(id) {
-    toast('👁️ Função de visualização em breve! Use o botão Editar para ver os detalhes.', 'info');
-    // Podemos implementar um modal de leitura depois
+    console.log('🔍 [VIEW] Visualizando planejamento ID:', id);
+    
+    // 1. Busca o planejamento
+    const { data: plano, error } = await supabase
+        .from('plano_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        toast('Erro ao buscar planejamento', 'error'); 
+        return; 
+    }
+
+    // 2. Guarda o ID para possível edição
+    document.getElementById('view_plano_id').value = id;
+
+    // 3. Abre a tela de visualização
+    navegarPara('view-visualizar-planejamento', document.querySelector('[data-view=view-visualizar-planejamento]'));
+    
+    // 4. Preenche após carregar
+    setTimeout(() => preencherTelaVisualizacao(plano), 300);
+}
+
+// ========================================================================
+// 📂 PREENCHER TELA DE VISUALIZAÇÃO
+// ========================================================================
+async function preencherTelaVisualizacao(plano) {
+    console.log('🔍 [VIEW] Preenchendo tela de visualização...', plano);
+    
+    // Carrega nome da turma
+    let nomeTurma = `Turma ${plano.turma_id}`;
+    try {
+        const email = localStorage.getItem('sb_email');
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        if (data.turmas) {
+            const turma = data.turmas.find(t => t.id === plano.turma_id);
+            if (turma) nomeTurma = turma.nome;
+        }
+    } catch (e) { console.error('Erro ao carregar nome da turma:', e); }
+
+    // Formata data
+    const dataFmt = plano.data ? new Date(plano.data + 'T12:00:00').toLocaleDateString('pt-BR', { 
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' 
+    }) : '-';
+
+    // Preenche cada campo
+    const setTexto = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = (valor && valor.toString().trim()) ? valor : '—';
+        }
+    };
+
+    setTexto('view_data', dataFmt);
+    setTexto('view_turma', nomeTurma);
+    setTexto('view_num_aula', plano.numero_aula ? `Aula ${plano.numero_aula}` : '-');
+    setTexto('view_bimestre', plano.bimestre ? `${plano.bimestre}º Bimestre` : '-');
+    setTexto('view_habilidades', plano.habilidades);
+    setTexto('view_objetivos', plano.objetivos_aprendizagem || plano.objetivos);
+    setTexto('view_conteudo', plano.conteudo);
+    setTexto('view_estrategias', plano.estrategias_recursos || plano.metodologia);
+    setTexto('view_material', plano.material_didatico);
+    setTexto('view_avaliacao', plano.atividade_avaliativa || plano.avaliacao);
+    setTexto('view_adaptacao', plano.adaptacao_nee || plano.adaptacoes);
+    setTexto('view_tarefas', plano.tarefas_casa || plano.tarefas);
+    setTexto('view_dificuldades', plano.dificuldades_observadas || plano.dificuldades);
+    setTexto('view_encaminhamentos', plano.encaminhamentos);
+    
+    console.log('✅ [VIEW] Tela de visualização preenchida');
+}
+
+// ========================================================================
+// ✏️ IR PARA EDIÇÃO DO PLANEJAMENTO ATUAL (a partir da visualização)
+// ========================================================================
+async function irParaEdicaoDoAtual() {
+    const id = parseInt(document.getElementById('view_plano_id').value);
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+    console.log('🔍 [VIEW] Indo para edição do ID:', id);
+    await editarPlanejamentoAula(id);
 }
 
 // ========================================================================
