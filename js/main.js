@@ -4012,7 +4012,7 @@ async function visualizarPlanejamentoBimestral(id) {
         v.style.display = 'none';
     });
     
-    // Mostra a view de visualização
+    // ✅ MOSTRA A VIEW DE VISUALIZAÇÃO (usando getElementById)
     const viewVisualizar = document.getElementById('view-visualizar-bimestral');
     if (viewVisualizar) {
         viewVisualizar.classList.add('active');
