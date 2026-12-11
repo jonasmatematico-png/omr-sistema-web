@@ -3416,57 +3416,44 @@ function trocarAba(aba) {
 }
 
 // ========================================================================
-// 🗓️ CARREGAR PLANEJAMENTOS ANUAIS
+// 🗓️ CARREGAR PLANEJAMENTOS ANUAIS (VERSÃO DETETIVE)
 // ========================================================================
 async function carregarPlanejamentosAnuais() {
-    console.log('🔍 [PA] Carregando planejamentos anuais...');
-    const divTabela = document.getElementById('tabelaPlanejamentosAnuais');
-    const selectTurma = document.getElementById('filtroPA_Turma');
+    console.log('🕵️‍♂️ [PA-DEBUG] === INÍCIO carregarPlanejamentosAnuais ===');
     
-    // Carrega turmas no filtro
-    if (selectTurma && selectTurma.options.length <= 1) {
-        const email = localStorage.getItem('sb_email');
-        try {
-            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
-            const data = await res.json();
-            if (data.turmas) {
-                data.turmas.forEach(t => {
-                    const opt = document.createElement('option');
-                    opt.value = t.id; 
-                    opt.text = t.nome;
-                    selectTurma.appendChild(opt);
-                });
-            }
-        } catch (e) { console.error('Erro ao carregar turmas:', e); }
+    const divTabela = document.getElementById('tabelaPlanejamentosAnuais');
+    if (!divTabela) {
+        console.error('❌ [PA-DEBUG] A div tabelaPlanejamentosAnuais NÃO EXISTE no HTML!');
+        return;
     }
-
-    const professorId = getUsuarioLogadoId();
-    const turmaFiltro = document.getElementById('filtroPA_Turma')?.value;
-    const anoFiltro = document.getElementById('filtroPA_Ano')?.value;
-    const statusFiltro = document.getElementById('filtroPA_Status')?.value;
-
-    if (!divTabela) return;
+    
     divTabela.innerHTML = '<p style="text-align: center; padding: 20px;">⏳ Buscando dados...</p>';
 
+    const professorId = getUsuarioLogadoId();
+    console.log('🕵️‍♂️ [PA-DEBUG] Professor ID:', professorId);
+
     try {
-        let query = supabase
+        const { data: planos, error } = await supabase
             .from('planejamento_anual')
             .select('*')
             .eq('professor_id', professorId)
             .order('ano_letivo', { ascending: false });
-        
-        if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
-        if (anoFiltro) query = query.eq('ano_letivo', parseInt(anoFiltro));
-        if (statusFiltro) query = query.eq('status', statusFiltro);
 
-        const { data: planos, error } = await query.limit(50);
-
-        if (error) throw error;
-
-        if (!planos || planos.length === 0) {
-            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento anual encontrado.</p>';
+        if (error) {
+            console.error('❌ [PA-DEBUG] Erro no Supabase:', error);
+            divTabela.innerHTML = `<p style="color: red;">Erro: ${error.message}</p>`;
             return;
         }
+
+        console.log('🕵️‍♂️ [PA-DEBUG] Dados retornados:', planos);
+
+        if (!planos || planos.length === 0) {
+            console.warn('⚠️ [PA-DEBUG] Nenhum planejamento anual encontrado para este professor!');
+            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento anual encontrado. <br><br> <em>Clique em "➕ Novo Planejamento Anual" para criar o primeiro!</em></p>';
+            return;
+        }
+
+        console.log(`✅ [PA-DEBUG] ${planos.length} registros encontrados. Montando HTML...`);
 
         // Monta a tabela
         let html = `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
@@ -3487,7 +3474,7 @@ async function carregarPlanejamentosAnuais() {
                 <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
                 <td style="padding: 10px;">
                     <span style="background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
-                        Turma ${p.turma_id}
+                        Turma ID: ${p.turma_id}
                     </span>
                 </td>
                 <td style="padding: 10px;">${p.disciplina || 'Matemática'}</td>
@@ -3499,12 +3486,13 @@ async function carregarPlanejamentosAnuais() {
             </tr>`;
         }
         html += '</table>';
+        
         divTabela.innerHTML = html;
-        console.log(`✅ [PA] ${planos.length} planejamentos anuais carregados.`);
+        console.log('🕵️‍♂️ [PA-DEBUG] HTML injetado com sucesso! Botões devem estar visíveis.');
 
     } catch (e) {
-        console.error('❌ [PA] Erro:', e);
-        divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro ao carregar: ${e.message}</p>`;
+        console.error('❌ [PA-DEBUG] Erro catastrófico:', e);
+        divTabela.innerHTML = `<p style="color: red;">Erro: ${e.message}</p>`;
     }
 }
 
