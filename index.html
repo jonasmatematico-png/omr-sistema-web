@@ -1012,6 +1012,116 @@
     </div>
 </div>
 
+<!-- ============================================================ -->
+<!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO (MODO LEITURA) -->
+<!-- ============================================================ -->
+<div id="view-visualizar-planejamento" class="view">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0;">👁️ Visualizar Planejamento de Aula</h2>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="irParaEdicaoDoAtual()">
+                ✏️ Editar este planejamento
+            </button>
+            <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
+                ← Voltar
+            </button>
+        </div>
+    </div>
+
+    <!-- Campo oculto para guardar o ID -->
+    <input type="hidden" id="view_plano_id" value="">
+
+    <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+        <!-- CARD 1: Dados Gerais -->
+        <div class="card" style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                    <small style="color: #6b7280; font-weight: 600;">📅 DATA</small>
+                    <div id="view_data" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                </div>
+                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                    <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                    <div id="view_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                </div>
+                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                    <small style="color: #6b7280; font-weight: 600;">📚 Nº DA AULA</small>
+                    <div id="view_num_aula" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                </div>
+                <div style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #ef4444;">
+                    <small style="color: #6b7280; font-weight: 600;">📆 BIMESTRE</small>
+                    <div id="view_bimestre" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2: Conteúdo Pedagógico -->
+        <div class="card" style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+            <div style="margin-bottom: 12px;">
+                <small style="color: #6b7280; font-weight: 600;">🎯 HABILIDADES</small>
+                <div id="view_habilidades" style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS DE APRENDIZAGEM</small>
+                <div id="view_objetivos" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+            <div>
+                <small style="color: #6b7280; font-weight: 600;">📚 CONTEÚDO</small>
+                <div id="view_conteudo" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+        </div>
+
+        <!-- CARD 3: Estratégias e Recursos -->
+        <div class="card" style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #4f46e5;">🛠️ Estratégias e Recursos</h3>
+            <div style="margin-bottom: 12px;">
+                <small style="color: #6b7280; font-weight: 600;">💡 ESTRATÉGIAS E RECURSOS</small>
+                <div id="view_estrategias" style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+            <div>
+                <small style="color: #6b7280; font-weight: 600;">📦 MATERIAL DIDÁTICO</small>
+                <div id="view_material" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+        </div>
+
+        <!-- CARD 4: Avaliação e Adaptações -->
+        <div class="card" style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Adaptações</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+                <div>
+                    <small style="color: #6b7280; font-weight: 600;">📝 ATIVIDADE AVALIATIVA</small>
+                    <div id="view_avaliacao" style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">-</div>
+                </div>
+                <div>
+                    <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÃO NEE</small>
+                    <div id="view_adaptacao" style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 5: Observações -->
+        <div class="card" style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+            <h3 style="margin-top: 0; color: #4f46e5;">📌 Observações</h3>
+            <div style="margin-bottom: 12px;">
+                <small style="color: #6b7280; font-weight: 600;">🏠 TAREFAS DE CASA</small>
+                <div id="view_tarefas" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+            <div style="margin-bottom: 12px;">
+                <small style="color: #6b7280; font-weight: 600;">⚠️ DIFICULDADES OBSERVADAS</small>
+                <div id="view_dificuldades" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+            <div>
+                <small style="color: #6b7280; font-weight: 600;">📤 ENCAMINHAMENTOS</small>
+                <div id="view_encaminhamentos" style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">-</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
             <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
             <div id="view-hoje" class="view">
                 <h2>⚡ Fluxo Diário: Registro de Aula</h2>
