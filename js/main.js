@@ -3762,12 +3762,29 @@ async function carregarPlanejamentosBimestrais() {
             const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
             const bimestreTexto = p.bimestre ? `${p.bimestre}º` : '-';
             
-            // Mostra resumo das AEs (primeiros 30 caracteres)
-            const aesResumo = p.aprendizagens_essenciais 
-                ? (p.aprendizagens_essenciais.length > 40 
-                    ? p.aprendizagens_essenciais.substring(0, 40) + '...' 
-                    : p.aprendizagens_essenciais)
-                : '—';
+            // Mostra resumo das AEs (extrai apenas os códigos do JSON)
+            let aesResumo = '—';
+            if (p.aprendizagens_essenciais) {
+                try {
+            // Tenta fazer parse do JSON
+                    const aes = typeof p.aprendizagens_essenciais === 'string' 
+                       ? JSON.parse(p.aprendizagens_essenciais) 
+                       : p.aprendizagens_essenciais;
+        
+                   if (Array.isArray(aes)) {
+                       // Extrai apenas os códigos (ex: "AE1", "AE2")
+                       const codigos = aes.map(ae => ae.codigo || `AE${ae.id}`).join(', ');
+                       aesResumo = codigos.length > 40 ? codigos.substring(0, 40) + '...' : codigos;
+                    } else {
+                       aesResumo = p.aprendizagens_essenciais;
+                    }
+                } catch (e) {
+                   // Se não for JSON válido, mostra o texto cru
+                    aesResumo = p.aprendizagens_essenciais.length > 40 
+                       ? p.aprendizagens_essenciais.substring(0, 40) + '...' 
+                        : p.aprendizagens_essenciais;
+            }
+        }
             
             // ✅ Aspas simples ao redor do UUID
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
@@ -3800,7 +3817,7 @@ async function carregarPlanejamentosBimestrais() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO BIMESTRAL
+// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (VERSÃO REAL)
 // ========================================================================
 async function editarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
@@ -3818,16 +3835,145 @@ async function editarPlanejamentoBimestral(id) {
     }
 
     console.log('🔍 [PB] Plano encontrado:', plano);
-    toast('🚧 Tela de edição do Bimestral em construção!', 'info');
-    // Na próxima etapa vamos criar a tela de edição
+
+    // Abre a tela de edição
+    navegarPara('view-editar-bimestral', document.querySelector('[data-view=view-editar-bimestral]'));
+    
+    // Preenche os campos após a tela carregar
+    setTimeout(() => preencherTelaBimestral(plano), 400);
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR PLANEJAMENTO BIMESTRAL
+// 📂 PREENCHER TELA DE EDIÇÃO BIMESTRAL
+// ========================================================================
+async function preencherTelaBimestral(plano) {
+    console.log('🔍 [PB] Preenchendo tela de edição...', plano);
+    
+    // Guarda o ID no campo oculto
+    document.getElementById('edit_bim_id').value = plano.id;
+    console.log('✅ [PB] ID salvo:', plano.id);
+
+    // Carrega turmas no select
+    const selectTurma = document.getElementById('edit_bim_turma');
+    if (selectTurma) {
+        try {
+            const email = localStorage.getItem('sb_email');
+            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            
+            if (data.turmas) {
+                selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
+                data.turmas.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.text = t.nome;
+                    if (parseInt(t.id) === parseInt(plano.turma_id)) {
+                        opt.selected = true;
+                    }
+                    selectTurma.appendChild(opt);
+                });
+                console.log(`✅ [PB] ${data.turmas.length} turmas carregadas no select`);
+            }
+        } catch (e) {
+            console.error('❌ [PB] Erro ao carregar turmas:', e);
+            selectTurma.innerHTML = `<option value="${plano.turma_id}" selected>Turma ${plano.turma_id}</option>`;
+        }
+    }
+
+    // Preenche os demais campos
+    const setCampo = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el && valor !== null && valor !== undefined) {
+            el.value = valor;
+            console.log(`✅ [PB] ${id} = ${valor}`);
+        } else if (el) {
+            console.warn(`⚠️ [PB] ${id} sem valor`);
+        }
+    };
+
+    setCampo('edit_bim_ano', plano.ano_letivo);
+    setCampo('edit_bim_bimestre', plano.bimestre);
+    setCampo('edit_bim_disciplina', plano.disciplina);
+    setCampo('edit_bim_status', plano.status || 'rascunho');
+    setCampo('edit_bim_objetivos', plano.objetivos_gerais);
+    setCampo('edit_bim_metodologia', plano.metodologia);
+    setCampo('edit_bim_recursos', plano.recursos);
+    setCampo('edit_bim_projetos', plano.projetos);
+    setCampo('edit_bim_aes', plano.aprendizagens_essenciais);
+    setCampo('edit_bim_observacoes', plano.observacoes);
+    setCampo('edit_bim_avaliacao', plano.avaliacao);
+    setCampo('edit_bim_meta_aprov', plano.meta_aprovacao);
+    setCampo('edit_bim_meta_part', plano.meta_participacao);
+    setCampo('edit_bim_recuperacao', plano.recuperacao);
+    setCampo('edit_bim_adaptacoes', plano.adaptacoes);
+    
+    toast('📂 Planejamento Bimestral carregado para edição!', 'success');
+}
+
+// ========================================================================
+// 💾 SALVAR EDIÇÃO DO PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function salvarEdicaoBimestral() {
+    console.log('💾 [PB] Salvando...');
+    
+    const id = document.getElementById('edit_bim_id').value;
+    if (!id) { 
+        toast('Erro: ID não encontrado', 'error'); 
+        return; 
+    }
+
+    const pegar = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+    };
+
+    const dados = {
+        turma_id: parseInt(pegar('edit_bim_turma')),
+        ano_letivo: parseInt(pegar('edit_bim_ano')),
+        bimestre: parseInt(pegar('edit_bim_bimestre')),
+        disciplina: pegar('edit_bim_disciplina'),
+        status: pegar('edit_bim_status'),
+        objetivos_gerais: pegar('edit_bim_objetivos'),
+        metodologia: pegar('edit_bim_metodologia'),
+        recursos: pegar('edit_bim_recursos'),
+        projetos: pegar('edit_bim_projetos'),
+        aprendizagens_essenciais: pegar('edit_bim_aes'),
+        observacoes: pegar('edit_bim_observacoes'),
+        avaliacao: pegar('edit_bim_avaliacao'),
+        meta_aprovacao: pegar('edit_bim_meta_aprov') ? parseFloat(pegar('edit_bim_meta_aprov')) : null,
+        meta_participacao: pegar('edit_bim_meta_part') ? parseFloat(pegar('edit_bim_meta_part')) : null,
+        recuperacao: pegar('edit_bim_recuperacao'),
+        adaptacoes: pegar('edit_bim_adaptacoes')
+    };
+
+    console.log('🔍 [PB] Dados a salvar:', dados);
+
+    const { error } = await supabase
+        .from('planejamentos')
+        .update(dados)
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [PB] Erro:', error);
+        toast('Erro ao salvar: ' + error.message, 'error');
+    } else {
+        toast('✅ Planejamento Bimestral salvo com sucesso!', 'success');
+        setTimeout(() => {
+            navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
+            if (typeof trocarAba === 'function') trocarAba('bimestral');
+            else if (typeof carregarPlanejamentosBimestrais === 'function') carregarPlanejamentosBimestrais();
+        }, 1000);
+    }
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR PLANEJAMENTO BIMESTRAL (MODO LEITURA)
 // ========================================================================
 async function visualizarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Visualizando ID:', id);
-    toast('🚧 Visualização do Bimestral em construção!', 'info');
+    toast('👁️ Abrindo modo de visualização...', 'info');
+    // Por enquanto, redireciona para edição
+    await editarPlanejamentoBimestral(id);
 }
 
 // ========================================================================

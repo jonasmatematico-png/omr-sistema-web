@@ -1229,6 +1229,126 @@
 </div>
 
 <!-- ============================================================ -->
+<!-- ✅ VIEW: EDITAR PLANEJAMENTO BIMESTRAL -->
+<!-- ============================================================ -->
+<div id="view-editar-bimestral" class="view">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0;">✏️ Editar Planejamento Bimestral</h2>
+        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">← Voltar</button>
+    </div>
+
+    <input type="hidden" id="edit_bim_id" value="">
+
+    <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+        <!-- CARD 1: Dados Gerais -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">📅 Dados Gerais</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div class="form-group">
+                    <label>🏫 Turma</label>
+                    <select id="edit_bim_turma" class="form-control" style="background: #f3f4f6;">
+                        <option value="">Carregando turmas...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📆 Ano Letivo</label>
+                    <input type="number" id="edit_bim_ano" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>📊 Bimestre</label>
+                    <select id="edit_bim_bimestre" class="form-control">
+                        <option value="1">1º Bimestre</option>
+                        <option value="2">2º Bimestre</option>
+                        <option value="3">3º Bimestre</option>
+                        <option value="4">4º Bimestre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📚 Disciplina</label>
+                    <input type="text" id="edit_bim_disciplina" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>📋 Status</label>
+                    <select id="edit_bim_status" class="form-control">
+                        <option value="rascunho">Rascunho</option>
+                        <option value="finalizado">Finalizado</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2: Pedagógico -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">📝 Conteúdo Pedagógico</h3>
+            <div class="form-group">
+                <label>🎯 Objetivos Gerais</label>
+                <textarea id="edit_bim_objetivos" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🛠️ Metodologia</label>
+                <textarea id="edit_bim_metodologia" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>📦 Recursos</label>
+                <textarea id="edit_bim_recursos" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🚀 Projetos</label>
+                <textarea id="edit_bim_projetos" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+
+        <!-- CARD 3: AEs e Observações -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">🎯 Aprendizagens Essenciais e Observações</h3>
+            <div class="form-group">
+                <label>🎯 Aprendizagens Essenciais (JSON)</label>
+                <textarea id="edit_bim_aes" class="form-control" rows="4" style="font-family: monospace; font-size: 12px;" placeholder='Ex: [{"id":1,"codigo":"AE1"}]'></textarea>
+                <small style="color: #666;">💡 Mantenha o formato JSON. Ex: [{"id":1,"codigo":"AE1"},{"id":2,"codigo":"AE2"}]</small>
+            </div>
+            <div class="form-group">
+                <label>📝 Observações</label>
+                <textarea id="edit_bim_observacoes" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- CARD 4: Avaliação e Metas -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">✅ Avaliação e Metas</h3>
+            <div class="form-group">
+                <label>📝 Avaliação</label>
+                <textarea id="edit_bim_avaliacao" class="form-control" rows="3"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>🎯 Meta de Aprovação (%)</label>
+                    <input type="number" id="edit_bim_meta_aprov" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>🎯 Meta de Participação (%)</label>
+                    <input type="number" id="edit_bim_meta_part" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>🔄 Recuperação</label>
+                <textarea id="edit_bim_recuperacao" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🧩 Adaptações</label>
+                <textarea id="edit_bim_adaptacoes" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- BOTÕES -->
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarEdicaoBimestral()">💾 Salvar Alterações</button>
+            <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">❌ Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
 <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO (MODO LEITURA) -->
 <!-- ============================================================ -->
 <div id="view-visualizar-planejamento" class="view">
