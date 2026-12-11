@@ -3427,9 +3427,6 @@ async function preencherTelaAnual(plano) {
     toast('📂 Planejamento Anual carregado para edição!', 'success');
 }
 
-// ========================================================================
-// 🔄 TROCAR ABA EM "MEUS PLANEJAMENTOS"
-// ========================================================================
 function trocarAba(aba) {
     console.log('🔄 [ABAS] Trocando para aba:', aba);
     
@@ -3458,6 +3455,9 @@ function trocarAba(aba) {
         carregarMeusPlanejamentos();
     } else if (aba === 'anual' && typeof carregarPlanejamentosAnuais === 'function') {
         carregarPlanejamentosAnuais();
+    } else if (aba === 'bimestral' && typeof carregarPlanejamentosBimestrais === 'function') {
+        // ✅ NOVA LINHA: carrega bimestral
+        carregarPlanejamentosBimestrais();
     }
 }
 
@@ -3662,6 +3662,182 @@ async function salvarEdicaoAnual() {
             if (typeof trocarAba === 'function') trocarAba('anual');
             else if (typeof carregarPlanejamentosAnuais === 'function') carregarPlanejamentosAnuais();
         }, 1000);
+    }
+}
+
+// ========================================================================
+// 📆 CARREGAR PLANEJAMENTOS BIMESTRAIS (tabela: planejamentos)
+// ========================================================================
+async function carregarPlanejamentosBimestrais() {
+    console.log('🔍 [PB] === INÍCIO carregarPlanejamentosBimestrais ===');
+    const divTabela = document.getElementById('tabelaPlanejamentosBimestrais');
+    const selectTurma = document.getElementById('filtroPB_Turma');
+    
+    if (!divTabela) {
+        console.error('❌ [PB] div tabelaPlanejamentosBimestrais NÃO ENCONTRADA!');
+        return;
+    }
+
+    // ====================================================================
+    // 1. CARREGAR TURMAS
+    // ====================================================================
+    let mapaTurmas = {};
+    
+    try {
+        const email = localStorage.getItem('sb_email');
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        
+        if (data.turmas) {
+            data.turmas.forEach(t => { mapaTurmas[t.id] = t.nome; });
+            
+            if (selectTurma) {
+                const valorAtual = selectTurma.value;
+                selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
+                data.turmas.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.text = t.nome;
+                    selectTurma.appendChild(opt);
+                });
+                if (valorAtual) selectTurma.value = valorAtual;
+            }
+        }
+    } catch (e) {
+        console.error('❌ [PB] Erro ao carregar turmas:', e);
+    }
+
+    // ====================================================================
+    // 2. BUSCAR PLANEJAMENTOS BIMESTRAIS (tabela: planejamentos)
+    // ====================================================================
+    const professorId = getUsuarioLogadoId();
+    const turmaFiltro = document.getElementById('filtroPB_Turma')?.value;
+    const anoFiltro = document.getElementById('filtroPB_Ano')?.value;
+    const bimestreFiltro = document.getElementById('filtroPB_Bimestre')?.value;
+    const statusFiltro = document.getElementById('filtroPB_Status')?.value;
+
+    divTabela.innerHTML = '<p style="text-align: center; padding: 20px;">⏳ Buscando dados...</p>';
+
+    try {
+        let query = supabase
+            .from('planejamentos')
+            .select('*')
+            .eq('professor_id', professorId)
+            .order('ano_letivo', { ascending: false })
+            .order('bimestre', { ascending: true });
+        
+        if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
+        if (anoFiltro) query = query.eq('ano_letivo', parseInt(anoFiltro));
+        if (bimestreFiltro) query = query.eq('bimestre', parseInt(bimestreFiltro));
+        if (statusFiltro) query = query.eq('status', statusFiltro);
+
+        const { data: planos, error } = await query.limit(100);
+
+        if (error) throw error;
+
+        if (!planos || planos.length === 0) {
+            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento bimestral encontrado.<br><br><em>Clique em "➕ Novo Planejamento Bimestral" para criar o primeiro!</em></p>';
+            return;
+        }
+
+        // ====================================================================
+        // 3. MONTAR TABELA
+        // ====================================================================
+        let html = `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <tr style="background: #f3f4f6; border-bottom: 2px solid #e5e7eb;">
+                <th style="padding: 10px; text-align: left;">📆 Ano</th>
+                <th style="padding: 10px; text-align: left;">🏫 Turma</th>
+                <th style="padding: 10px; text-align: left;">📊 Bim.</th>
+                <th style="padding: 10px; text-align: left;">📚 Disciplina</th>
+                <th style="padding: 10px; text-align: left;">🎯 AEs</th>
+                <th style="padding: 10px; text-align: left;">📋 Status</th>
+                <th style="padding: 10px; text-align: center;">⚙️ Ações</th>
+            </tr>`;
+
+        for (const p of planos) {
+            const statusBadge = p.status === 'finalizado' 
+                ? '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>'
+                : '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
+            
+            const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
+            const bimestreTexto = p.bimestre ? `${p.bimestre}º` : '-';
+            
+            // Mostra resumo das AEs (primeiros 30 caracteres)
+            const aesResumo = p.aprendizagens_essenciais 
+                ? (p.aprendizagens_essenciais.length > 40 
+                    ? p.aprendizagens_essenciais.substring(0, 40) + '...' 
+                    : p.aprendizagens_essenciais)
+                : '—';
+            
+            // ✅ Aspas simples ao redor do UUID
+            html += `<tr style="border-bottom: 1px solid #e5e7eb;">
+                <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
+                <td style="padding: 10px;">
+                    <span style="background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                        ${nomeTurma}
+                    </span>
+                </td>
+                <td style="padding: 10px; text-align: center; font-weight: bold;">${bimestreTexto}</td>
+                <td style="padding: 10px;">${p.disciplina || 'Matemática'}</td>
+                <td style="padding: 10px; font-size: 12px; color: #666;" title="${p.aprendizagens_essenciais || ''}">${aesResumo}</td>
+                <td style="padding: 10px;">${statusBadge}</td>
+                <td style="padding: 10px; text-align: center;">
+                    <button class="btn btn-sm btn-secondary" onclick="visualizarPlanejamentoBimestral('${p.id}')" title="Visualizar">👁️</button>
+                    <button class="btn btn-sm btn-primary" onclick="editarPlanejamentoBimestral('${p.id}')" title="Editar">✏️</button>
+                </td>
+            </tr>`;
+        }
+        html += '</table>';
+        divTabela.innerHTML = html;
+        console.log(`✅ [PB] ${planos.length} planejamentos bimestrais carregados.`);
+
+    } catch (e) {
+        console.error('❌ [PB] Erro:', e);
+        divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro ao carregar: ${e.message}</p>`;
+    }
+    
+    console.log('🔍 [PB] === FIM carregarPlanejamentosBimestrais ===');
+}
+
+// ========================================================================
+// ✏️ EDITAR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function editarPlanejamentoBimestral(id) {
+    console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
+    
+    const { data: plano, error } = await supabase
+        .from('planejamentos')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        console.error('❌ [PB] Erro ao buscar:', error);
+        toast('Erro ao buscar planejamento bimestral', 'error'); 
+        return; 
+    }
+
+    console.log('🔍 [PB] Plano encontrado:', plano);
+    toast('🚧 Tela de edição do Bimestral em construção!', 'info');
+    // Na próxima etapa vamos criar a tela de edição
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function visualizarPlanejamentoBimestral(id) {
+    console.log('🔍 [PB] Visualizando ID:', id);
+    toast('🚧 Visualização do Bimestral em construção!', 'info');
+}
+
+// ========================================================================
+// ➕ NOVO PLANEJAMENTO BIMESTRAL
+// ========================================================================
+function novoPlanejamentoBimestral() {
+    console.log('➕ [PB] Indo para criação de planejamento bimestral');
+    navegarPara('view-planejamento', document.querySelector('[data-view=view-planejamento]'));
+    if (typeof carregarTurmasPlanejamento === 'function') {
+        carregarTurmasPlanejamento();
     }
 }
 
