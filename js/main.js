@@ -4013,7 +4013,9 @@ function novoPlanejamentoBimestral() {
 // Variável global para guardar as AEs selecionadas temporariamente no modal
 let aesTemporariasModal = [];
 
-// Carrega os chips a partir do JSON
+// ========================================================================
+// 🎯 ATUALIZAR CHIPS VISUAIS DAS AEs (VERSÃO FINAL)
+// ========================================================================
 function atualizarChipsAEs() {
     const jsonField = document.getElementById('edit_bim_aes');
     const chipsContainer = document.getElementById('chipsAEsContainer');
@@ -4040,12 +4042,17 @@ function atualizarChipsAEs() {
         return;
     }
     
-    chipsContainer.innerHTML = aes.map((ae, index) => `
-        <span style="display: inline-flex; align-items: center; gap: 6px; background: #e0e7ff; color: #4338ca; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid #c7d2fe;">
-            ${ae.codigo || `AE${ae.id}`}
-            <button type="button" onclick="removerAE(${index})" style="background: none; border: none; color: #4338ca; cursor: pointer; font-weight: bold; padding: 0; margin-left: 4px; font-size: 14px;">✕</button>
-        </span>
-    `).join('');
+    chipsContainer.innerHTML = aes.map((ae, index) => {
+        const codigo = ae.codigo || `AE${ae.id}`;
+        const unidade = ae.unidade_tematica ? ` • ${ae.unidade_tematica}` : '';
+        return `
+            <span style="display: inline-flex; align-items: center; gap: 6px; background: #e0e7ff; color: #4338ca; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1px solid #c7d2fe; margin: 2px;">
+                <strong>${codigo}</strong>
+                <span style="font-weight: 400; font-size: 11px; color: #6366f1;">${unidade}</span>
+                <button type="button" onclick="removerAE(${index})" style="background: none; border: none; color: #4338ca; cursor: pointer; font-weight: bold; padding: 0; margin-left: 4px; font-size: 14px; line-height: 1;">✕</button>
+            </span>
+        `;
+    }).join('');
 }
 
 // Remove uma AE específica
@@ -4104,7 +4111,9 @@ function fecharModalSelecionarAE() {
     if (modal) modal.style.display = 'none';
 }
 
-// Carrega as AEs no modal
+// ========================================================================
+// 🎯 CARREGAR AEs DO MODAL (USANDO SUPABASE - TABELA CORRETA)
+// ========================================================================
 async function carregarAEsDoModal() {
     const ano = document.getElementById('modalAE_ano').value;
     const bimestre = document.getElementById('modalAE_bimestre').value;
@@ -4114,47 +4123,90 @@ async function carregarAEsDoModal() {
     listaDiv.innerHTML = '<p style="text-align: center; color: #666;">⏳ Carregando AEs...</p>';
     
     try {
-        // Busca as AEs do currículo (ajuste a URL conforme seu backend)
-        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/aes?ano=${ano}&bimestre=${bimestre}`);
-        const data = await res.json();
+        // ✅ USA A TABELA CORRETA: aprendizagens_essenciais
+        let query = supabase
+            .from('aprendizagens_essenciais')
+            .select('*')
+            .eq('ano', parseInt(ano))
+            .eq('bimestre', parseInt(bimestre))
+            .order('codigo', { ascending: true });
         
-        const aes = data.aes || data || [];
+        const { data: aes, error } = await query;
         
-        if (aes.length === 0) {
+        if (error) {
+            console.error('❌ Erro Supabase:', error);
+            throw error;
+        }
+        
+        if (!aes || aes.length === 0) {
             listaDiv.innerHTML = '<p style="text-align: center; color: #666;">Nenhuma AE encontrada para este ano/bimestre.</p>';
             return;
         }
         
+        console.log(`✅ [PB] ${aes.length} AEs carregadas da tabela aprendizagens_essenciais`);
+        console.log('📋 Primeira AE:', aes[0]); // Para debug
+        
         renderizarAEsNoModal(aes);
     } catch (e) {
         console.error('❌ Erro ao carregar AEs:', e);
-        listaDiv.innerHTML = '<p style="color: red;">Erro ao carregar AEs. Tente novamente.</p>';
+        listaDiv.innerHTML = `<p style="color: red;">Erro ao carregar AEs: ${e.message}</p>`;
     }
 }
 
-// Renderiza as AEs no modal com checkboxes
+// ========================================================================
+// 🎯 RENDERIZAR AEs NO MODAL (VERSÃO FINAL - COM TODAS AS INFORMAÇÕES)
+// ========================================================================
 function renderizarAEsNoModal(aes) {
     const listaDiv = document.getElementById('listaAEsModal');
     const busca = document.getElementById('modalAE_busca')?.value.toLowerCase() || '';
     
+    if (!listaDiv) return;
+    
+    // Filtra pela busca (código, título, unidade temática, habilidade BNCC)
     const aesFiltradas = aes.filter(ae => {
-        const codigo = (ae.codigo || '').toLowerCase();
-        const titulo = (ae.titulo || ae.descricao || '').toLowerCase();
-        return codigo.includes(busca) || titulo.includes(busca);
+        const codigo = (ae.codigo || '').toString().toLowerCase();
+        const titulo = (ae.titulo || '').toLowerCase();
+        const unidade = (ae.unidade_tematica || '').toLowerCase();
+        const bncc = (ae.habilidade_bncc || '').toLowerCase();
+        return codigo.includes(busca) || titulo.includes(busca) || 
+               unidade.includes(busca) || bncc.includes(busca);
     });
+    
+    if (aesFiltradas.length === 0) {
+        listaDiv.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhuma AE corresponde à busca.</p>';
+        return;
+    }
     
     listaDiv.innerHTML = aesFiltradas.map(ae => {
         const selecionada = aesTemporariasModal.some(a => a.id === ae.id);
+        const codigo = ae.codigo || `AE${ae.id}`;
+        const titulo = ae.titulo || 'Sem título';
+        const unidade = ae.unidade_tematica || '';
+        const bncc = ae.habilidade_bncc || '';
+        
         return `
-            <label style="display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-bottom: 1px solid #e5e7eb; cursor: pointer; hover: background: #f3f4f6;">
-                <input type="checkbox" class="chk-ae-modal" value="${ae.id}" data-codigo="${ae.codigo}" data-titulo="${ae.titulo || ae.descricao || ''}" ${selecionada ? 'checked' : ''} style="margin-top: 3px;">
-                <div>
-                    <strong style="color: #4f46e5;">${ae.codigo}</strong>
-                    <div style="font-size: 13px; color: #374151;">${ae.titulo || ae.descricao || 'Sem descrição'}</div>
+            <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-bottom: 1px solid #e5e7eb; cursor: pointer; background: ${selecionada ? '#f0f9ff' : 'white'}; transition: background 0.2s;">
+                <input type="checkbox" class="chk-ae-modal" value="${ae.id}" 
+                    data-codigo="${codigo}" 
+                    data-titulo="${titulo.replace(/"/g, '&quot;')}"
+                    data-unidade="${unidade.replace(/"/g, '&quot;')}"
+                    data-bncc="${bncc.replace(/"/g, '&quot;')}"
+                    ${selecionada ? 'checked' : ''} 
+                    style="margin-top: 4px; transform: scale(1.3); cursor: pointer;">
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                        <strong style="color: #4f46e5; font-size: 14px; font-weight: 700;">${codigo}</strong>
+                        ${unidade ? `<span style="background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">${unidade}</span>` : ''}
+                        ${selecionada ? '<span style="background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">✓ Selecionada</span>' : ''}
+                    </div>
+                    <div style="font-size: 13px; color: #1f2937; margin-bottom: 4px; line-height: 1.4;">${titulo}</div>
+                    ${bncc ? `<div style="font-size: 11px; color: #6b7280; font-style: italic;">📘 BNCC: ${bncc}</div>` : ''}
                 </div>
             </label>
         `;
     }).join('');
+    
+    console.log(`✅ [PB] ${aesFiltradas.length} AEs renderizadas no modal`);
 }
 
 // Filtra as AEs no modal
@@ -4163,13 +4215,17 @@ function filtrarAEsDoModal() {
     carregarAEsDoModal();
 }
 
-// Confirma a seleção e atualiza os chips
+// ========================================================================
+// ✅ CONFIRMAR SELEÇÃO DE AEs (VERSÃO FINAL)
+// ========================================================================
 function confirmarSelecaoAEs() {
     const checkboxes = document.querySelectorAll('.chk-ae-modal:checked');
     const novasAEs = Array.from(checkboxes).map(cb => ({
         id: parseInt(cb.value),
         codigo: cb.dataset.codigo,
-        titulo: cb.dataset.titulo
+        titulo: cb.dataset.titulo,
+        unidade_tematica: cb.dataset.unidade,
+        habilidade_bncc: cb.dataset.bncc
     }));
     
     // Atualiza o campo JSON
