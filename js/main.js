@@ -3764,6 +3764,143 @@ async function salvarEdicaoAnual() {
 }
 
 // ========================================================================
+// 🔄 SINCRONIZAR ANUAL → BIMESTRAL (GERA/ATUALIZA OS 4 BIMESTRES)
+// ========================================================================
+async function sincronizarAnualParaBimestral() {
+    const idAnual = document.getElementById('edit_anual_id').value;
+    if (!idAnual) {
+        toast('❌ Erro: Planejamento Anual não identificado', 'error');
+        return;
+    }
+
+    // Confirmação com o professor
+    const confirmar = confirm(
+        '🔄 SINCRONIZAR ANUAL → BIMESTRAL\n\n' +
+        'Esta ação vai gerar ou atualizar os 4 planejamentos bimestrais\n' +
+        'com base nos dados do Planejamento Anual.\n\n' +
+        '✅ Campos que serão copiados:\n' +
+        '   • Objetivos, Metodologia, Recursos\n' +
+        '   • Avaliação, Metas, Recuperação\n' +
+        '   • Adaptações, Projetos, Disciplina\n\n' +
+        '🔒 Campos que serão PRESERVADOS em cada bimestre:\n' +
+        '   • Aprendizagens Essenciais (AEs)\n' +
+        '   • Observações específicas\n' +
+        '   • Status atual\n\n' +
+        'Deseja continuar?'
+    );
+    if (!confirmar) return;
+
+    console.log('🔄 [SYNC] Iniciando sincronização Anual → Bimestral...');
+
+    try {
+        // 1. Busca os dados do Planejamento Anual
+        const { data: planoAnual, error: errorAnual } = await supabase
+            .from('planejamento_anual')
+            .select('*')
+            .eq('id', idAnual)
+            .single();
+
+        if (errorAnual || !planoAnual) {
+            throw new Error('Não foi possível carregar o Planejamento Anual');
+        }
+
+        console.log('🔄 [SYNC] Dados do Anual carregados:', planoAnual);
+
+        const professorId = getUsuarioLogadoId();
+        const turmaId = planoAnual.turma_id;
+        const anoLetivo = planoAnual.ano_letivo;
+
+        // 2. Verifica quais bimestres já existem
+        const { data: existentes, error: errorExistentes } = await supabase
+            .from('planejamentos')
+            .select('id, bimestre')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('ano_letivo', anoLetivo);
+
+        if (errorExistentes) throw errorExistentes;
+
+        console.log('🔄 [SYNC] Bimestres existentes:', existentes);
+
+        // Mapeia bimestres existentes por número
+        const mapaExistentes = {};
+        (existentes || []).forEach(b => { mapaExistentes[b.bimestre] = b.id; });
+
+        let criados = 0;
+        let atualizados = 0;
+        let erros = 0;
+
+        // 3. Para cada bimestre (1, 2, 3, 4)
+        for (let bimestre = 1; bimestre <= 4; bimestre++) {
+            const idExistente = mapaExistentes[bimestre];
+
+            // Campos pedagógicos a copiar do Anual
+            const dadosPedagogicos = {
+                professor_id: professorId,
+                turma_id: turmaId,
+                ano_letivo: anoLetivo,
+                bimestre: bimestre,
+                disciplina: planoAnual.disciplina || 'Matemática',
+                objetivos_gerais: planoAnual.objetivos_gerais,
+                metodologia: planoAnual.metodologia_geral || planoAnual.metodologia_anual,
+                recursos: planoAnual.recursos_permanentes,
+                projetos: planoAnual.projetos,
+                avaliacao: planoAnual.avaliacao_geral || planoAnual.avaliacao_anual,
+                meta_aprovacao: planoAnual.meta_aprovacao,
+                meta_participacao: planoAnual.meta_participacao,
+                recuperacao: planoAnual.estrategias_recuperacao,
+                adaptacoes: planoAnual.adaptacoes_gerais
+                // ⚠️ NÃO copiamos: aprendizagens_essenciais, observacoes, status
+            };
+
+            try {
+                if (idExistente) {
+                    // ✅ ATUALIZA bimestre existente (preservando AEs e observações)
+                    const { error } = await supabase
+                        .from('planejamentos')
+                        .update(dadosPedagogicos)
+                        .eq('id', idExistente);
+
+                    if (error) throw error;
+                    atualizados++;
+                    console.log(`✅ [SYNC] Bimestre ${bimestre}º atualizado (ID: ${idExistente})`);
+                } else {
+                    // ✅ CRIA novo bimestre
+                    const { error } = await supabase
+                        .from('planejamentos')
+                        .insert([{
+                            ...dadosPedagogicos,
+                            aprendizagens_essenciais: '[]',  // Começa vazio
+                            observacoes: '',
+                            status: 'rascunho'
+                        }]);
+
+                    if (error) throw error;
+                    criados++;
+                    console.log(`✅ [SYNC] Bimestre ${bimestre}º criado`);
+                }
+            } catch (e) {
+                console.error(`❌ [SYNC] Erro no bimestre ${bimestre}:`, e);
+                erros++;
+            }
+        }
+
+        // 4. Mostra resultado
+        let mensagem = `✅ Sincronização concluída!\n\n`;
+        if (criados > 0) mensagem += `🆕 ${criados} bimestre(s) criado(s)\n`;
+        if (atualizados > 0) mensagem += `🔄 ${atualizados} bimestre(s) atualizado(s)\n`;
+        if (erros > 0) mensagem += `❌ ${erros} erro(s)\n`;
+
+        toast(mensagem, erros > 0 ? 'warning' : 'success');
+        console.log(`🔄 [SYNC] Finalizado: ${criados} criados, ${atualizados} atualizados, ${erros} erros`);
+
+    } catch (e) {
+        console.error('❌ [SYNC] Erro geral:', e);
+        toast('Erro ao sincronizar: ' + e.message, 'error');
+    }
+}
+
+// ========================================================================
 // 📆 CARREGAR PLANEJAMENTOS BIMESTRAIS (tabela: planejamentos)
 // ========================================================================
 async function carregarPlanejamentosBimestrais() {
