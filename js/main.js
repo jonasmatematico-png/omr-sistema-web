@@ -4472,6 +4472,148 @@ function confirmarSelecaoAEs() {
 }
 
 // ========================================================================
+// ✅ FINALIZAR PLANEJAMENTO ANUAL
+// ========================================================================
+async function finalizarPlanejamentoAnual() {
+    const id = document.getElementById('edit_anual_id').value;
+    if (!id) {
+        toast('Erro: ID não encontrado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao finalizar, o planejamento ficará bloqueado para edição.\n\nDeseja realmente finalizar este planejamento?');
+    if (!confirmar) return;
+
+    console.log('✅ [ANUAL] Finalizando planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamento_anual')
+        .update({ status: 'finalizado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [ANUAL] Erro ao finalizar:', error);
+        toast('Erro ao finalizar: ' + error.message, 'error');
+    } else {
+        toast('✅ Planejamento Anual finalizado com sucesso!', 'success');
+        setTimeout(() => {
+            // Volta para a lista
+            document.querySelectorAll('.view').forEach(v => {
+                v.classList.remove('active');
+                v.style.display = 'none';
+            });
+            const viewMeus = document.getElementById('view-meus-planejamentos');
+            if (viewMeus) {
+                viewMeus.classList.add('active');
+                viewMeus.style.display = 'block';
+            }
+            if (typeof trocarAba === 'function') trocarAba('anual');
+            else if (typeof carregarPlanejamentosAnuais === 'function') carregarPlanejamentosAnuais();
+        }, 1000);
+    }
+}
+
+// ========================================================================
+// ✅ FINALIZAR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function finalizarPlanejamentoBimestral() {
+    const id = document.getElementById('edit_bim_id').value;
+    if (!id) {
+        toast('Erro: ID não encontrado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao finalizar, o planejamento ficará bloqueado para edição.\n\nDeseja realmente finalizar este planejamento?');
+    if (!confirmar) return;
+
+    console.log('✅ [PB] Finalizando planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamentos')
+        .update({ status: 'finalizado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [PB] Erro ao finalizar:', error);
+        toast('Erro ao finalizar: ' + error.message, 'error');
+    } else {
+        toast('✅ Planejamento Bimestral finalizado com sucesso!', 'success');
+        setTimeout(() => {
+            // Volta para a lista
+            document.querySelectorAll('.view').forEach(v => {
+                v.classList.remove('active');
+                v.style.display = 'none';
+            });
+            const viewMeus = document.getElementById('view-meus-planejamentos');
+            if (viewMeus) {
+                viewMeus.classList.add('active');
+                viewMeus.style.display = 'block';
+            }
+            if (typeof trocarAba === 'function') trocarAba('bimestral');
+            else if (typeof carregarPlanejamentosBimestrais === 'function') carregarPlanejamentosBimestrais();
+        }, 1000);
+    }
+}
+
+// ========================================================================
+// 🔄 REABRIR PLANEJAMENTO ANUAL
+// ========================================================================
+async function reabrirPlanejamentoAnual() {
+    const id = document.getElementById('view_anual_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
+    if (!confirmar) return;
+
+    console.log('🔄 [ANUAL] Reabrindo planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamento_anual')
+        .update({ status: 'rascunho' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [ANUAL] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Planejamento Anual reaberto para edição!', 'success');
+        setTimeout(() => editarPlanejamentoAnual(id), 500);
+    }
+}
+
+// ========================================================================
+// 🔄 REABRIR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function reabrirPlanejamentoBimestral() {
+    const id = document.getElementById('view_bim_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
+    if (!confirmar) return;
+
+    console.log('🔄 [PB] Reabrindo planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamentos')
+        .update({ status: 'rascunho' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [PB] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Planejamento Bimestral reaberto para edição!', 'success');
+        setTimeout(() => editarPlanejamentoBimestral(id), 500);
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
