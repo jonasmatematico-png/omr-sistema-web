@@ -3811,7 +3811,7 @@ async function carregarPlanejamentosBimestrais() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (CORRIGIDA - ESCONDE VIEW ANTERIOR)
+// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (CORRIGIDA)
 // ========================================================================
 async function editarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
@@ -3830,13 +3830,13 @@ async function editarPlanejamentoBimestral(id) {
 
     console.log('🔍 [PB] Plano encontrado:', plano);
 
-    // ✅ ESCONDE TODAS AS VIEWS MANUALMENTE
+    // ✅ ESCONDE TODAS AS VIEWS
     document.querySelectorAll('.view').forEach(v => {
         v.classList.remove('active');
         v.style.display = 'none';
     });
     
-    // ✅ MOSTRA APENAS A VIEW DE EDIÇÃO BIMESTRAL
+    // ✅ MOSTRA A VIEW DE EDIÇÃO (usando getElementById)
     const viewEdicao = document.getElementById('view-editar-bimestral');
     if (viewEdicao) {
         viewEdicao.classList.add('active');
@@ -3844,10 +3844,11 @@ async function editarPlanejamentoBimestral(id) {
         console.log('✅ [PB] View de edição ativada!');
     } else {
         console.error('❌ [PB] View view-editar-bimestral NÃO ENCONTRADA!');
+        toast('Erro: tela de edição não encontrada', 'error');
         return;
     }
     
-    // ✅ Remove destaque do menu lateral (opcional, para não quebrar)
+    // Remove destaque do menu
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
     });
