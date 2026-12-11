@@ -2712,6 +2712,8 @@ function abrirViewRotina() {
 // 📋 CARREGAR MEUS PLANEJAMENTOS DE AULA (COM NOMES REAIS DAS TURMAS)
 // ========================================================================
 async function carregarMeusPlanejamentos() {
+    const abaAula = document.getElementById('aba-aula');
+    if (abaAula && abaAula.style.display === 'none') return;
     console.log('🔍 [MP] Carregando lista de planejamentos...');
     const divTabela = document.getElementById('tabelaMeusPlanejamentos');
     const selectTurma = document.getElementById('filtroMP_Turma');
@@ -3377,6 +3379,160 @@ function preencherTelaAnual(plano) {
     setCampo('edit_anual_projetos', plano.projetos);
     
     toast('📂 Planejamento Anual carregado!', 'success');
+}
+
+// ========================================================================
+// 🔄 TROCAR ABA EM "MEUS PLANEJAMENTOS"
+// ========================================================================
+function trocarAba(aba) {
+    console.log('🔄 [ABAS] Trocando para aba:', aba);
+    
+    // Esconde todas as abas
+    document.querySelectorAll('.conteudo-aba').forEach(el => el.style.display = 'none');
+    
+    // Mostra a aba selecionada
+    const abaSelecionada = document.getElementById(`aba-${aba}`);
+    if (abaSelecionada) {
+        abaSelecionada.style.display = 'block';
+    }
+    
+    // Atualiza estilo dos botões
+    document.querySelectorAll('.btn-aba').forEach(btn => {
+        if (btn.dataset.aba === aba) {
+            btn.style.background = '#4f46e5';
+            btn.style.color = 'white';
+        } else {
+            btn.style.background = '#e5e7eb';
+            btn.style.color = '#374151';
+        }
+    });
+    
+    // Carrega dados da aba selecionada
+    if (aba === 'aula' && typeof carregarMeusPlanejamentos === 'function') {
+        carregarMeusPlanejamentos();
+    } else if (aba === 'anual' && typeof carregarPlanejamentosAnuais === 'function') {
+        carregarPlanejamentosAnuais();
+    }
+}
+
+// ========================================================================
+// 🗓️ CARREGAR PLANEJAMENTOS ANUAIS
+// ========================================================================
+async function carregarPlanejamentosAnuais() {
+    console.log('🔍 [PA] Carregando planejamentos anuais...');
+    const divTabela = document.getElementById('tabelaPlanejamentosAnuais');
+    const selectTurma = document.getElementById('filtroPA_Turma');
+    
+    // Carrega turmas no filtro
+    if (selectTurma && selectTurma.options.length <= 1) {
+        const email = localStorage.getItem('sb_email');
+        try {
+            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (data.turmas) {
+                data.turmas.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id; 
+                    opt.text = t.nome;
+                    selectTurma.appendChild(opt);
+                });
+            }
+        } catch (e) { console.error('Erro ao carregar turmas:', e); }
+    }
+
+    const professorId = getUsuarioLogadoId();
+    const turmaFiltro = document.getElementById('filtroPA_Turma')?.value;
+    const anoFiltro = document.getElementById('filtroPA_Ano')?.value;
+    const statusFiltro = document.getElementById('filtroPA_Status')?.value;
+
+    if (!divTabela) return;
+    divTabela.innerHTML = '<p style="text-align: center; padding: 20px;">⏳ Buscando dados...</p>';
+
+    try {
+        let query = supabase
+            .from('planejamento_anual')
+            .select('*')
+            .eq('professor_id', professorId)
+            .order('ano_letivo', { ascending: false });
+        
+        if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
+        if (anoFiltro) query = query.eq('ano_letivo', parseInt(anoFiltro));
+        if (statusFiltro) query = query.eq('status', statusFiltro);
+
+        const { data: planos, error } = await query.limit(50);
+
+        if (error) throw error;
+
+        if (!planos || planos.length === 0) {
+            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento anual encontrado.</p>';
+            return;
+        }
+
+        // Monta a tabela
+        let html = `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <tr style="background: #f3f4f6; border-bottom: 2px solid #e5e7eb;">
+                <th style="padding: 10px; text-align: left;">📆 Ano</th>
+                <th style="padding: 10px; text-align: left;">🏫 Turma</th>
+                <th style="padding: 10px; text-align: left;">📚 Disciplina</th>
+                <th style="padding: 10px; text-align: left;">📊 Status</th>
+                <th style="padding: 10px; text-align: center;">⚙️ Ações</th>
+            </tr>`;
+
+        for (const p of planos) {
+            const statusBadge = p.status === 'finalizado' 
+                ? '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>'
+                : '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
+            
+            html += `<tr style="border-bottom: 1px solid #e5e7eb;">
+                <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
+                <td style="padding: 10px;">
+                    <span style="background: #e0e7ff; color: #4338ca; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                        Turma ${p.turma_id}
+                    </span>
+                </td>
+                <td style="padding: 10px;">${p.disciplina || 'Matemática'}</td>
+                <td style="padding: 10px;">${statusBadge}</td>
+                <td style="padding: 10px; text-align: center;">
+                    <button class="btn btn-sm btn-secondary" onclick="visualizarPlanejamentoAnual(${p.id})" title="Visualizar">👁️</button>
+                    <button class="btn btn-sm btn-primary" onclick="editarPlanejamentoAnual(${p.id})" title="Editar">✏️</button>
+                </td>
+            </tr>`;
+        }
+        html += '</table>';
+        divTabela.innerHTML = html;
+        console.log(`✅ [PA] ${planos.length} planejamentos anuais carregados.`);
+
+    } catch (e) {
+        console.error('❌ [PA] Erro:', e);
+        divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro ao carregar: ${e.message}</p>`;
+    }
+}
+
+// ========================================================================
+// ✏️ EDITAR PLANEJAMENTO ANUAL
+// ========================================================================
+async function editarPlanejamentoAnual(id) {
+    console.log('🔍 [PA] Editando planejamento anual ID:', id);
+    toast('🚧 Função de edição do planejamento anual em construção!', 'info');
+    // Implementaremos na próxima etapa
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR PLANEJAMENTO ANUAL
+// ========================================================================
+async function visualizarPlanejamentoAnual(id) {
+    console.log('🔍 [PA] Visualizando planejamento anual ID:', id);
+    toast('🚧 Função de visualização do planejamento anual em construção!', 'info');
+    // Implementaremos na próxima etapa
+}
+
+// ========================================================================
+// ➕ NOVO PLANEJAMENTO ANUAL
+// ========================================================================
+function novoPlanejamentoAnual() {
+    console.log('➕ [PA] Criando novo planejamento anual');
+    toast('🚧 Função de novo planejamento anual em construção!', 'info');
+    // Implementaremos na próxima etapa
 }
 
 // ========================================================================

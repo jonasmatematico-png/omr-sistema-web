@@ -1013,6 +1013,115 @@
 </div>
 
 <!-- ============================================================ -->
+<!-- ✅ VIEW: MEUS PLANEJAMENTOS (COM ABAS) -->
+<!-- ============================================================ -->
+<div id="view-meus-planejamentos" class="view">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0;">📋 Meus Planejamentos</h2>
+    </div>
+
+    <!-- ABAS -->
+    <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; flex-wrap: wrap;">
+        <button class="btn-aba" data-aba="aula" onclick="trocarAba('aula')" style="padding: 10px 20px; border: none; background: #4f46e5; color: white; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600;">
+            📝 Aula
+        </button>
+        <button class="btn-aba" data-aba="anual" onclick="trocarAba('anual')" style="padding: 10px 20px; border: none; background: #e5e7eb; color: #374151; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600;">
+            🗓️ Anual
+        </button>
+        <button class="btn-aba" data-aba="bimestral" onclick="trocarAba('bimestral')" style="padding: 10px 20px; border: none; background: #e5e7eb; color: #374151; border-radius: 6px 6px 0 0; cursor: pointer; font-weight: 600;">
+            📆 Bimestral
+        </button>
+    </div>
+
+    <!-- CONTEÚDO DAS ABAS -->
+    
+    <!-- ABA: AULA (já existente) -->
+    <div id="aba-aula" class="conteudo-aba">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 15px;">
+            <button class="btn btn-primary" onclick="navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]')); carregarTelaPlanejamentoAula();">
+                ➕ Novo Planejamento de Aula
+            </button>
+        </div>
+
+        <div class="card" style="padding: 15px; margin-bottom: 20px;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>🏫 Turma</label>
+                    <select id="filtroMP_Turma" class="form-control" onchange="carregarMeusPlanejamentos()">
+                        <option value="">Todas as turmas</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📅 Data Início</label>
+                    <input type="date" id="filtroMP_DataInicio" class="form-control" onchange="carregarMeusPlanejamentos()">
+                </div>
+                <div class="form-group">
+                    <label>📅 Data Fim</label>
+                    <input type="date" id="filtroMP_DataFim" class="form-control" onchange="carregarMeusPlanejamentos()">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div id="tabelaMeusPlanejamentos" style="overflow-x: auto;">
+                <p style="text-align: center; color: #666; padding: 20px;">Carregando planejamentos...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA: ANUAL -->
+    <div id="aba-anual" class="conteudo-aba" style="display: none;">
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 15px;">
+            <button class="btn btn-primary" onclick="novoPlanejamentoAnual()">
+                ➕ Novo Planejamento Anual
+            </button>
+        </div>
+
+        <div class="card" style="padding: 15px; margin-bottom: 20px;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>🏫 Turma</label>
+                    <select id="filtroPA_Turma" class="form-control" onchange="carregarPlanejamentosAnuais()">
+                        <option value="">Todas as turmas</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📆 Ano Letivo</label>
+                    <select id="filtroPA_Ano" class="form-control" onchange="carregarPlanejamentosAnuais()">
+                        <option value="">Todos os anos</option>
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📊 Status</label>
+                    <select id="filtroPA_Status" class="form-control" onchange="carregarPlanejamentosAnuais()">
+                        <option value="">Todos</option>
+                        <option value="rascunho">Rascunho</option>
+                        <option value="finalizado">Finalizado</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div id="tabelaPlanejamentosAnuais" style="overflow-x: auto;">
+                <p style="text-align: center; color: #666; padding: 20px;">Carregando planejamentos anuais...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA: BIMESTRAL -->
+    <div id="aba-bimestral" class="conteudo-aba" style="display: none;">
+        <div class="card" style="padding: 40px; text-align: center;">
+            <h3 style="color: #6b7280;">🚧 Em construção</h3>
+            <p style="color: #9ca3af;">A aba de Planejamento Bimestral será implementada em breve.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
 <!-- ✅ VIEW: EDITAR PLANEJAMENTO ANUAL -->
 <!-- ============================================================ -->
 <div id="view-editar-anual" class="view">
