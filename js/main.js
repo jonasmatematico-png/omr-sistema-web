@@ -8,7 +8,7 @@ console.log('🟢 [MAIN.JS] Versão: 2026-12-08-ESCOPO');
 function navegarPara(viewId, btn) {
     // Remove active de todas as views
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    
+
     // Só adiciona active se a view existir
     const view = document.getElementById(viewId);
     if (view) {
@@ -16,35 +16,35 @@ function navegarPara(viewId, btn) {
     } else {
         console.warn('⚠️ View não encontrada:', viewId);
     }
-    
+
     // Atualiza menu
     document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
     if (btn) btn.classList.add('active');
-    
+
     // ====================================================================
     // CARREGAMENTOS ESPECÍFICOS POR VIEW
     // ====================================================================
-    
+
     // Gestão de Usuários
     if (viewId === 'view-gestao' && typeof carregarListaUsuarios === 'function') {
         carregarListaUsuarios();
     }
-    
+
     // ✅ Inclusão - Gerar Atividade Adaptada
     if (viewId === 'view-inclusao-gerar' && typeof carregarAlunosAdaptacao === 'function') {
         carregarAlunosAdaptacao();
     }
-    
+
     // ✅ Planejamento Semanal (Rotina)
     if (viewId === 'view-planejamento-semanal' && typeof inicializarViewSemanal === 'function') {
         setTimeout(() => inicializarViewSemanal(), 100);
     }
-    
+
     // ✅ Planejamento de Aula (Wizard)
     if (viewId === 'view-planejamento-aula' && typeof carregarTelaPlanejamentoAula === 'function') {
         carregarTelaPlanejamentoAula();
     }
-    
+
     // ✅ Tela Hoje (Diário)
     if (viewId === 'view-hoje' && typeof carregarTelaHoje === 'function') {
         carregarTelaHoje();
@@ -57,7 +57,7 @@ function navegarPara(viewId, btn) {
 async function carregarTurmasPlanejamento() {
     const select = document.getElementById('selTurmaPlanejamento');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
     const emailLogado = localStorage.getItem('sb_email');
     if (!emailLogado) return;
@@ -65,9 +65,9 @@ async function carregarTurmasPlanejamento() {
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(emailLogado)}`);
         const resultado = await response.json();
-        
+
         select.innerHTML = '<option value="">-- Selecione a turma --</option>';
-        
+
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
                 const option = document.createElement('option');
@@ -91,9 +91,9 @@ async function carregarDadosBimestral() {
     const anoLetivo = parseInt(document.getElementById('selAnoPlanejamento').value);
     const bimestre = parseInt(document.getElementById('selBimestrePlanejamento').value);
     const professorId = getUsuarioLogadoId();
-    
+
     if (!turmaId || !anoLetivo || !bimestre || !professorId) return;
-    
+
     await carregarDadosDoAnual(turmaId, anoLetivo, professorId);
     await carregarAEsComCascata(turmaId, anoLetivo, bimestre, professorId);
 }
@@ -110,38 +110,38 @@ async function carregarDadosDoAnual(turmaId, anoLetivo, professorId) {
             .eq('turma_id', turmaId)
             .eq('ano_letivo', anoLetivo)
             .maybeSingle();
-        
+
         if (planAnual) {
             console.log('✅ [BIMESTRAL] Herdando dados do Anual...');
-            
+
             // Função auxiliar para preencher com segurança
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el) el.value = val || '';
             };
-            
+
             // 1. Metodologia
             setVal('txtMetodologiaBimestral', planAnual.metodologia_geral || planAnual.metodologia_anual || '');
-            
+
             // 2. Recursos
             setVal('txtRecursosBimestral', planAnual.recursos_permanentes || '');
-            
+
             // 3. Avaliação
             setVal('txtAvaliacaoBimestral', planAnual.avaliacao_geral || planAnual.avaliacao_anual || '');
-            
+
             // 4. Recuperação (NOVO)
             setVal('txtRecuperacaoBimestral', planAnual.estrategias_recuperacao || '');
-            
+
             // 5. Adaptações (NOVO)
             setVal('txtAdaptacoesBimestral', planAnual.adaptacoes_gerais || '');
-            
+
             // Campos existentes (Disciplina, Metas, etc.)
             setVal('inpDisciplinaBimestral', planAnual.disciplina || 'Matemática');
             setVal('txtObjetivosBimestral', planAnual.objetivos_gerais || '');
             setVal('txtProjetosBimestral', planAnual.projetos || '');
             setVal('inpMetaAprovacaoBim', planAnual.meta_aprovacao || 70);
             setVal('inpMetaParticipacaoBim', planAnual.meta_participacao || 80);
-            
+
             toast('📂 Dados do Planejamento Anual carregados!', 'info');
         } else {
             console.log('ℹ️ [BIMESTRAL] Nenhum planejamento anual encontrado para herdar');
@@ -158,29 +158,29 @@ async function carregarAEsComCascata(turmaId, anoLetivo, bimestre, professorId) 
     const container = document.getElementById('listaAEsPlanejamento');
     const filtroDiv = document.getElementById('filtroBimestresAnteriores');
     const checkboxesDiv = document.getElementById('checkboxesBimestresAnteriores');
-    
+
     if (!container) return;
-    
+
     container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando...</p>';
-    
+
     try {
         const { data: turmaData } = await supabase
             .from('turmas')
             .select('nome, serie, ano')
             .eq('id', turmaId)
             .single();
-        
+
         let anoEscolar = parseInt(turmaData?.serie) || parseInt(turmaData?.ano);
         if (!anoEscolar || isNaN(anoEscolar)) {
             const match = turmaData?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
             if (match) anoEscolar = parseInt(match[1]);
         }
-        
+
         if (!anoEscolar || anoEscolar < 1 || anoEscolar > 9) {
             container.innerHTML = '<p style="color: #dc3545; text-align: center;">Ano escolar inválido.</p>';
             return;
         }
-        
+
         if (bimestre > 1 && filtroDiv && checkboxesDiv) {
             filtroDiv.style.display = 'block';
             checkboxesDiv.innerHTML = '';
@@ -195,9 +195,9 @@ async function carregarAEsComCascata(turmaId, anoLetivo, bimestre, professorId) 
         } else if (filtroDiv) {
             filtroDiv.style.display = 'none';
         }
-        
+
         await atualizarAEsBimestral();
-        
+
     } catch (e) {
         console.error('❌ Erro ao carregar AEs:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
@@ -213,43 +213,43 @@ async function atualizarAEsBimestral() {
     const bimestre = parseInt(document.getElementById('selBimestrePlanejamento').value);
     const professorId = getUsuarioLogadoId();
     const container = document.getElementById('listaAEsPlanejamento');
-    
+
     if (!turmaId || !anoLetivo || !bimestre) return;
-    
+
     try {
         const { data: turmaData } = await supabase
             .from('turmas')
             .select('nome, serie, ano')
             .eq('id', turmaId)
             .single();
-        
+
         let anoEscolar = parseInt(turmaData?.serie) || parseInt(turmaData?.ano);
         if (!anoEscolar || isNaN(anoEscolar)) {
             const match = turmaData?.nome?.match(/(\d+)[º°a]?\s*(ano|série|serie)/i);
             if (match) anoEscolar = parseInt(match[1]);
         }
-        
+
         const bimestresParaBuscar = [bimestre];
         document.querySelectorAll('.chk-bim-anterior:checked').forEach(chk => {
             bimestresParaBuscar.push(parseInt(chk.value));
         });
-        
+
         container.innerHTML = '<p style="text-align: center; color: #4f46e5;">⏳ Carregando AEs...</p>';
-        
+
         const { data: aes2, error: error2 } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, unidade_tematica, habilidade_bncc, escopo_resumido, prioridade_saeb, bimestre')
             .eq('ano', anoEscolar)
             .in('bimestre', bimestresParaBuscar)
             .order('bimestre', { ascending: true });
-        
+
         if (error2) throw error2;
-        
+
         if (!aes2 || aes2.length === 0) {
             container.innerHTML = '<p style="color: #888; text-align: center;">Nenhuma AE encontrada.</p>';
             return;
         }
-        
+
         const { data: planExistente } = await supabase
             .from('planejamentos')
             .select('aprendizagens_essenciais, observacoes')
@@ -258,41 +258,41 @@ async function atualizarAEsBimestral() {
             .eq('ano_letivo', anoLetivo)
             .eq('bimestre', bimestre)
             .maybeSingle();
-        
+
         let aesMarcadasIds = [];
         if (planExistente?.aprendizagens_essenciais) {
             try {
                 const aesObj = JSON.parse(planExistente.aprendizagens_essenciais);
                 aesMarcadasIds = aesObj.map(a => parseInt(a.id));
-            } catch (e) {}
+            } catch (e) { }
         }
-        
+
         if (planExistente?.observacoes) {
             const obs = document.getElementById('obsPlanejamento');
             if (obs) obs.value = planExistente.observacoes;
         }
-        
+
         const agrupadas = {};
         aes2.forEach(ae => {
             const key = `${ae.bimestre}º Bim - ${ae.unidade_tematica || 'Outros'}`;
             if (!agrupadas[key]) agrupadas[key] = [];
             agrupadas[key].push(ae);
         });
-        
+
         let html = '';
         let contador = 0;
-        
+
         Object.keys(agrupadas).sort().forEach(grupo => {
             html += `<div style="margin-bottom: 16px;">`;
             html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${grupo}</h4>`;
-            
+
             agrupadas[grupo].forEach(ae => {
                 contador++;
                 const marcada = aesMarcadasIds.includes(ae.id) ? 'checked' : '';
-                const prioridade = ae.prioridade_saeb 
-                    ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>` 
+                const prioridade = ae.prioridade_saeb
+                    ? ` <span style="background: ${ae.prioridade_saeb === 'alta' ? '#fee2e2' : ae.prioridade_saeb === 'media' ? '#fef3c7' : '#d1fae5'}; color: ${ae.prioridade_saeb === 'alta' ? '#991b1b' : ae.prioridade_saeb === 'media' ? '#92400e' : '#065f46'}; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold;">${ae.prioridade_saeb.toUpperCase()}</span>`
                     : '';
-                
+
                 html += `
                 <label style="display: block; background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb;">
                     <div style="display: flex; align-items: flex-start; gap: 10px;">
@@ -308,13 +308,13 @@ async function atualizarAEsBimestral() {
                     </div>
                 </label>`;
             });
-            
+
             html += `</div>`;
         });
-        
+
         container.innerHTML = html;
         console.log(`✅ [BIMESTRAL] ${contador} AEs carregadas`);
-        
+
     } catch (e) {
         console.error('❌ Erro ao carregar AEs:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro de conexão.</p>';
@@ -326,7 +326,7 @@ function atualizarContadorAEsBimestral() {
     const ids = Array.from(checks).map(c => parseInt(c.value));
     const hidden = document.getElementById('regAEsSelecionadasBimestral');
     if (hidden) hidden.value = JSON.stringify(ids);
-    
+
     const contador = document.getElementById('contadorAEsBimestral');
     if (contador) contador.textContent = ids.length + ' selecionada' + (ids.length !== 1 ? 's' : '');
 }
@@ -341,7 +341,7 @@ function desmarcarTodasAEsBimestral() {
     atualizarContadorAEsBimestral();
 }
 
-document.addEventListener('change', function(e) {
+document.addEventListener('change', function (e) {
     if (e.target.classList.contains('ae-checkbox')) {
         atualizarContadorAEsBimestral();
     }
@@ -354,35 +354,35 @@ async function salvarPlanejamento(status) {
     const selTurma = document.getElementById('selTurmaPlanejamento');
     const selAno = document.getElementById('selAnoPlanejamento');
     const selBimestre = document.getElementById('selBimestrePlanejamento');
-    
+
     const turmaId = parseInt(selTurma.value);
     const ano = parseInt(selAno.value);
     const bimestre = parseInt(selBimestre.value);
     const professorId = getUsuarioLogadoId();
-    
+
     if (!turmaId || !ano || !bimestre) {
         toast('Preencha turma, ano e bimestre!', 'error');
         return;
     }
-    
+
     if (!professorId) {
         toast('Erro: usuário não identificado!', 'error');
         return;
     }
-    
+
     const checkboxes = document.querySelectorAll('.ae-checkbox:checked');
     const aesMarcadas = Array.from(checkboxes).map(cb => ({
         id: parseInt(cb.value),
         codigo: cb.dataset.codigo
     }));
-    
+
     if (aesMarcadas.length === 0 && status === 'finalizado') {
         toast('Selecione pelo menos uma AE para finalizar!', 'error');
         return;
     }
-    
+
     const pegar = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
-    
+
     const dadosPlanejamento = {
         professor_id: professorId,
         turma_id: turmaId,
@@ -403,7 +403,7 @@ async function salvarPlanejamento(status) {
         status: status,
         updated_at: new Date().toISOString()
     };
-    
+
     try {
         const { data: existentes } = await supabase
             .from('planejamentos')
@@ -412,9 +412,9 @@ async function salvarPlanejamento(status) {
             .eq('turma_id', turmaId)
             .eq('ano_letivo', ano)
             .eq('bimestre', bimestre);
-        
+
         const existente = existentes && existentes.length > 0 ? existentes[0] : null;
-        
+
         let response;
         if (existente) {
             response = await supabase
@@ -428,11 +428,11 @@ async function salvarPlanejamento(status) {
                 .insert([dadosPlanejamento])
                 .select();
         }
-        
+
         if (response.error) throw response.error;
-        
+
         toast(`✅ Planejamento ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
-        
+
     } catch (e) {
         console.error('❌ Erro ao salvar:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
@@ -454,7 +454,7 @@ async function carregarTelaPlanejamentoAnual() {
     console.log('📅 [ANUAL] Tela aberta, carregando turmas...');
     const select = document.getElementById('selTurmaAnual');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
     const emailLogado = localStorage.getItem('sb_email');
     if (!emailLogado) return;
@@ -468,7 +468,7 @@ async function carregarTelaPlanejamentoAnual() {
                 let anoEscolar = 0;
                 const match = turma.nome.match(/(\d+)[º°ª]?\s*(ano|série|serie)/i);
                 if (match) anoEscolar = parseInt(match[1]);
-                
+
                 const option = document.createElement('option');
                 option.value = turma.id;
                 option.textContent = turma.nome;
@@ -485,56 +485,56 @@ async function carregarTelaPlanejamentoAnual() {
 // ========================================================================
 async function carregarAEsAnual() {
     console.log('🔍 [ANUAL] Carregando AEs automaticamente...');
-    
+
     const selectTurma = document.getElementById('selTurmaAnual');
     const container = document.getElementById('containerAEsAnual');
     const professorId = getUsuarioLogadoId();
-    
+
     if (!container) return;
-    
+
     const turmaId = parseInt(selectTurma.value);
     const optionSelecionado = selectTurma.options[selectTurma.selectedIndex];
     const anoEscolar = parseInt(optionSelecionado?.dataset?.ano || 0);
-    
+
     if (!turmaId || !anoEscolar) {
         container.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione uma turma com ano no nome.</p>';
         return;
     }
-    
+
     container.innerHTML = '<p style="color: #4f46e5; text-align: center; font-size: 13px;">⏳ Carregando...</p>';
-    
+
     try {
         const { data: aes2, error: error2 } = await supabase
             .from('aprendizagens_essenciais')
             .select('id, codigo, titulo, bimestre, habilidade_bncc')
             .eq('ano', anoEscolar)
             .order('bimestre', { ascending: true });
-        
+
         if (error2) throw error2;
-        
+
         if (!aes2 || aes2.length === 0) {
             container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para o ${anoEscolar}º ano.</p>`;
             return;
         }
-        
+
         const agrupadas = { 1: [], 2: [], 3: [], 4: [], 0: [] };
         aes2.forEach(ae => {
             const bim = ae.bimestre || 0;
             if (!agrupadas[bim]) agrupadas[bim] = [];
             agrupadas[bim].push(ae);
         });
-        
+
         let html = '';
         let total = 0;
         const nomesBimestre = { 1: '1º Bimestre', 2: '2º Bimestre', 3: '3º Bimestre', 4: '4º Bimestre', 0: 'Sem Bimestre Definido' };
-        
+
         Object.keys(agrupadas).sort().forEach(bim => {
             const lista = agrupadas[bim];
             if (lista.length === 0) return;
-            
+
             html += `<div style="margin-bottom: 16px;">`;
             html += `<h4 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 14px; border-bottom: 2px solid #e5e7eb; padding-bottom: 4px;">📚 ${nomesBimestre[bim]} (${lista.length} AEs)</h4>`;
-            
+
             lista.forEach(ae => {
                 total++;
                 html += `
@@ -549,17 +549,17 @@ async function carregarAEsAnual() {
                     </span>
                 </div>`;
             });
-            
+
             html += `</div>`;
         });
-        
+
         container.innerHTML = html;
         console.log(`✅ [ANUAL] ${total} AEs carregadas!`);
-        
+
         if (professorId && turmaId) {
             await marcarAEsSalvasAnual(professorId, turmaId);
         }
-        
+
     } catch (e) {
         console.error('❌ [ANUAL] Erro crítico:', e);
         container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro: ' + e.message + '</p>';
@@ -569,7 +569,7 @@ async function carregarAEsAnual() {
 async function marcarAEsSalvasAnual(professorId, turmaId) {
     const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
     if (!anoLetivo) return;
-    
+
     try {
         const { data } = await supabase
             .from('planejamento_anual')
@@ -578,7 +578,7 @@ async function marcarAEsSalvasAnual(professorId, turmaId) {
             .eq('turma_id', turmaId)
             .eq('ano_letivo', anoLetivo)
             .maybeSingle();
-        
+
         if (data && data.ae_ids && Array.isArray(data.ae_ids)) {
             data.ae_ids.forEach(id => {
                 const chk = document.querySelector(`.ae-anual-check[value="${id}"]`);
@@ -595,7 +595,7 @@ function atualizarAEsAnual() {
     const ids = Array.from(checks).map(c => parseInt(c.value));
     const hidden = document.getElementById('regAEsSelecionadasAnual');
     if (hidden) hidden.value = JSON.stringify(ids);
-    
+
     const contador = document.getElementById('contadorAEsAnual');
     if (contador) contador.textContent = ids.length + ' selecionada' + (ids.length !== 1 ? 's' : '');
 }
@@ -612,7 +612,7 @@ function desmarcarTodasAEsAnual() {
 
 async function buscarPlanejamentoAnual() {
     console.log('🔍 [ANUAL] Buscando planejamento existente...');
-    
+
     const selectTurma = document.getElementById('selTurmaAnual');
     const turmaId = parseInt(selectTurma.value);
     const anoLetivo = parseInt(document.getElementById('selAnoAnual').value);
@@ -651,7 +651,7 @@ async function buscarPlanejamentoAnual() {
 
 async function salvarPlanejamentoAnual(status) {
     console.log('💾 [ANUAL] Salvando planejamento...', status);
-    
+
     const turmaId = parseInt(document.getElementById('selTurmaAnual').value);
     const ano = parseInt(document.getElementById('selAnoAnual').value);
 
@@ -665,13 +665,13 @@ async function salvarPlanejamentoAnual(status) {
         toast('Sessão expirada! Faça login novamente.', 'error');
         return;
     }
-    
+
     const professorId = user.id;
     const pegar = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
-    
+
     const aeIdsJson = pegar('regAEsSelecionadasAnual');
     let aeIdsArray = [];
-    try { aeIdsArray = JSON.parse(aeIdsJson); } catch (e) {}
+    try { aeIdsArray = JSON.parse(aeIdsJson); } catch (e) { }
 
     const dados = {
         professor_id: professorId,
@@ -720,7 +720,7 @@ async function salvarPlanejamentoAnual(status) {
         if (response.error) throw response.error;
 
         toast(`✅ Planejamento Anual ${status === 'finalizado' ? 'finalizado' : 'salvo como rascunho'}!`, 'success');
-        
+
     } catch (e) {
         console.error('❌ [ANUAL] Erro ao salvar:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
@@ -732,13 +732,13 @@ async function salvarPlanejamentoAnual(status) {
 // ========================================================================
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
-    
+
     const professorId = getUsuarioLogadoId();
     console.log('🔍 [DIÁRIO] Professor ID:', professorId);
-    
+
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
-    
+
     // Define a data de hoje
     if (regData) {
         regData.value = new Date().toISOString().split('T')[0];
@@ -748,7 +748,7 @@ async function carregarTelaHoje() {
     // Carrega turmas de forma BLINDADA
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
-        
+
         try {
             // TENTATIVA 1: carregarTurmasPermitidas (se existir)
             if (typeof carregarTurmasPermitidas === 'function') {
@@ -760,11 +760,11 @@ async function carregarTelaHoje() {
                     console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas falhou:', e.message);
                 }
             }
-            
+
             // Verifica se as turmas foram carregadas
             const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
             console.log('🔍 [DIÁRIO] Opções no select após tentativa 1:', totalOptions);
-            
+
             // TENTATIVA 2: Se não carregou, faz fetch direto
             if (totalOptions === 0) {
                 console.log('🔍 [DIÁRIO] Tentando fetch direto...');
@@ -772,9 +772,9 @@ async function carregarTelaHoje() {
                 if (email) {
                     const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
                     const resultado = await response.json();
-                    
+
                     regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
-                    
+
                     if (resultado.sucesso && resultado.turmas) {
                         resultado.turmas.forEach(turma => {
                             const option = document.createElement('option');
@@ -792,7 +792,7 @@ async function carregarTelaHoje() {
                     regTurma.innerHTML = '<option value="">Erro: usuário não identificado</option>';
                 }
             }
-            
+
             // Atualiza estatística
             const total = Array.from(regTurma.options).filter(o => o.value).length;
             const stat = document.getElementById('statTurmasAtivas');
@@ -805,14 +805,14 @@ async function carregarTelaHoje() {
                 if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
                 if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
             };
-            
+
             if (regData) {
                 regData.onchange = () => {
                     console.log('🔄 [DIÁRIO] Data alterada:', regData.value);
                     if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
                 };
             }
-            
+
         } catch (e) {
             console.error('❌ [DIÁRIO] Erro crítico ao carregar turmas:', e);
             regTurma.innerHTML = '<option value="">Erro de conexão</option>';
@@ -838,7 +838,7 @@ async function carregarTelaHoje() {
             }
         }
     }
-    
+
     console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
 }
 
@@ -848,15 +848,15 @@ async function carregarTelaHoje() {
 async function buscarPlanoAulaSalvo() {
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
-    
+
     const data = regData?.value;
     const turmaId = parseInt(regTurma?.value);
     const professorId = getUsuarioLogadoId();
-    
+
     if (!data || !turmaId || !professorId) return;
-    
+
     console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId });
-    
+
     try {
         const { data: plano, error } = await supabase
             .from('plano_aula')
@@ -866,18 +866,18 @@ async function buscarPlanoAulaSalvo() {
             .eq('data', data)
             .order('numero_aula', { ascending: true })
             .limit(1);
-        
+
         if (error) throw error;
-        
+
         if (plano && plano.length > 0) {
             const p = plano[0];
             console.log('✅ [DIÁRIO] Plano encontrado:', p);
-            
+
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && val) el.value = val;
             };
-            
+
             // AEs e habilidades
             if (p.ae_id) {
                 const { data: ae } = await supabase
@@ -885,32 +885,32 @@ async function buscarPlanoAulaSalvo() {
                     .select('codigo, titulo, habilidade_bncc, escopo_resumido')
                     .eq('id', p.ae_id)
                     .single();
-                
+
                 if (ae) {
                     setVal('regHabilidades', `${ae.codigo}: ${ae.titulo}`);
                 }
             }
             if (p.habilidades) setVal('regHabilidades', p.habilidades);
-            
+
             // Conteúdo e objetivos
             setVal('regConteudo', p.conteudo || '');
             setVal('regObjetivos', p.objetivos_aprendizagem || p.objetivos || '');
-            
+
             // Metodologia e recursos
             setVal('regMetodologia', p.estrategias_recursos || '');
             setVal('regRecursos', p.material_didatico || '');
-            
+
             // Avaliação
             setVal('regAvaliacao', p.atividade_avaliativa || '');
-            
+
             // Tarefas (no campo de tarefas para casa, se existir)
             const tarefasEl = document.getElementById('regTarefas');
             if (tarefasEl && p.tarefas_casa) tarefasEl.value = p.tarefas_casa;
-            
+
             // Dificuldades e encaminhamentos
             setVal('regDificuldades', p.dificuldades_observadas || '');
             setVal('regEncaminhamentos', p.encaminhamentos || '');
-            
+
             // Adaptação NEE (adiciona nas observações)
             if (p.adaptacao_nee) {
                 const obsEl = document.getElementById('regDificuldades');
@@ -920,13 +920,13 @@ async function buscarPlanoAulaSalvo() {
                     obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}`;
                 }
             }
-            
+
             toast('📂 Plano de aula carregado! Só falta marcar a presença dos alunos.', 'success');
-            
+
         } else {
             console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
         }
-        
+
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro ao buscar plano:', e);
     }
@@ -939,14 +939,14 @@ let mapaTurmasCache = null;
 
 async function carregarMapaTurmas() {
     if (mapaTurmasCache) return mapaTurmasCache;
-    
+
     mapaTurmasCache = {};
-    
+
     try {
         const email = localStorage.getItem('sb_email');
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const resultado = await response.json();
-        
+
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
                 mapaTurmasCache[turma.id] = turma.nome;
@@ -955,14 +955,14 @@ async function carregarMapaTurmas() {
     } catch (e) {
         console.error('❌ Erro ao criar mapa de turmas:', e);
     }
-    
+
     return mapaTurmasCache;
 }
 
 async function carregarUltimosRegistros(professorId) {
     const container = document.getElementById('listaUltimosRegistros');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="text-align:center; color:#888;">⏳ Carregando histórico...</p>';
 
     try {
@@ -1011,10 +1011,10 @@ function renderizarRegistros(data, container) {
     container.innerHTML = data.map(reg => {
         const dataFormatada = new Date(reg.data_aula).toLocaleDateString('pt-BR');
         const statusIcon = reg.status === 'registrado' ? '✅' : '⚠️';
-        
+
         let aesHtml = '';
         if (reg.aesDetalhes && reg.aesDetalhes.length > 0) {
-            aesHtml = reg.aesDetalhes.map(ae => 
+            aesHtml = reg.aesDetalhes.map(ae =>
                 `<div style="font-size: 11px; color: #4f46e5; margin-top: 3px;">
                     🎯 <strong>${ae.codigo}</strong> - ${(ae.titulo || '').substring(0, 60)}...
                 </div>`
@@ -1022,7 +1022,7 @@ function renderizarRegistros(data, container) {
         } else {
             aesHtml = '<div style="font-size: 11px; color: #999; margin-top: 3px;">📌 Sem AEs registradas</div>';
         }
-        
+
         return `
         <div style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid ${reg.status === 'registrado' ? '#10b981' : '#f59e0b'};">
             <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
@@ -1038,23 +1038,23 @@ function renderizarRegistros(data, container) {
 async function carregarResumoSemana(professorId) {
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
-    
+
     try {
         const { count } = await supabase
             .from('registro_aula')
             .select('*', { count: 'exact', head: true })
             .eq('professor_id', professorId)
             .gte('data_aula', seteDiasAtras.toISOString().split('T')[0]);
-            
+
         const stat = document.getElementById('statAulasSemana');
         if (stat) stat.textContent = count || 0;
-        
+
         const { count: countPend } = await supabase
             .from('registro_aula')
             .select('*', { count: 'exact', head: true })
             .eq('professor_id', professorId)
             .eq('status', 'remarcado');
-            
+
         const statPend = document.getElementById('statPendencias');
         if (statPend) statPend.textContent = countPend || 0;
     } catch (e) {
@@ -1073,20 +1073,20 @@ let perfisNEETurma = [];
 // Carrega turmas e inicia o wizard
 async function carregarTelaPlanejamentoAula() {
     console.log('📝 [AULA-WIZARD] Tela aberta, carregando turmas...');
-    
+
     passoAtual = 1;
     document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
     const step1 = document.getElementById('step1');
     if (step1) step1.style.display = 'block';
-    
+
     atualizarInterfaceWizard();
-    
+
     const selectTurma = document.getElementById('w_turma');
     if (!selectTurma) return;
-    
+
     selectTurma.innerHTML = '<option value="">⏳ Carregando...</option>';
     const email = localStorage.getItem('sb_email');
-    
+
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const res = await response.json();
@@ -1099,48 +1099,48 @@ async function carregarTelaPlanejamentoAula() {
     } catch (e) { console.error('Erro turmas:', e); }
 
     // ========================================================================
-// 🔄 CARREGAR CHECKBOXES DE MULTI-TURMA NO WIZARD
-// ========================================================================
-function carregarCheckboxesMultiTurma() {
-    const turmaPrincipal = document.getElementById('w_turma')?.value;
-    const boxMulti = document.getElementById('box-multi-turma');
-    const listaExtras = document.getElementById('lista-turmas-extras');
-    
-    if (!boxMulti || !listaExtras) return;
+    // 🔄 CARREGAR CHECKBOXES DE MULTI-TURMA NO WIZARD
+    // ========================================================================
+    function carregarCheckboxesMultiTurma() {
+        const turmaPrincipal = document.getElementById('w_turma')?.value;
+        const boxMulti = document.getElementById('box-multi-turma');
+        const listaExtras = document.getElementById('lista-turmas-extras');
 
-    // Pega todas as turmas que já carregaram no sistema (geralmente salvas em uma variável global como 'turmasCarregadas' ou 'listaTurmas')
-    // ⚠️ ATENÇÃO: Ajuste 'window.listaTurmas' para a variável real onde seu sistema guarda as turmas.
-    const todasTurmas = window.listaTurmas || []; 
+        if (!boxMulti || !listaExtras) return;
 
-    if (todasTurmas.length <= 1) {
-        boxMulti.style.display = 'none';
-        return;
-    }
+        // Pega todas as turmas que já carregaram no sistema (geralmente salvas em uma variável global como 'turmasCarregadas' ou 'listaTurmas')
+        // ⚠️ ATENÇÃO: Ajuste 'window.listaTurmas' para a variável real onde seu sistema guarda as turmas.
+        const todasTurmas = window.listaTurmas || [];
 
-    listaExtras.innerHTML = '';
-    let temOutrasTurmas = false;
+        if (todasTurmas.length <= 1) {
+            boxMulti.style.display = 'none';
+            return;
+        }
 
-    todasTurmas.forEach(turma => {
-        if (String(turma.id) !== String(turmaPrincipal)) {
-            temOutrasTurmas = true;
-            const label = document.createElement('label');
-            label.style.display = 'flex';
-            label.style.alignItems = 'center';
-            label.style.gap = '6px';
-            label.style.cursor = 'pointer';
-            label.style.fontSize = '14px';
-            
-            label.innerHTML = `
+        listaExtras.innerHTML = '';
+        let temOutrasTurmas = false;
+
+        todasTurmas.forEach(turma => {
+            if (String(turma.id) !== String(turmaPrincipal)) {
+                temOutrasTurmas = true;
+                const label = document.createElement('label');
+                label.style.display = 'flex';
+                label.style.alignItems = 'center';
+                label.style.gap = '6px';
+                label.style.cursor = 'pointer';
+                label.style.fontSize = '14px';
+
+                label.innerHTML = `
                 <input type="checkbox" class="chk-turma-extra" value="${turma.id}">
                 ${turma.nome}
             `;
-            listaExtras.appendChild(label);
-        }
-    });
+                listaExtras.appendChild(label);
+            }
+        });
 
-    // Mostra a caixa apenas se houver outras turmas
-    boxMulti.style.display = temOutrasTurmas ? 'block' : 'none';
-}
+        // Mostra a caixa apenas se houver outras turmas
+        boxMulti.style.display = temOutrasTurmas ? 'block' : 'none';
+    }
 }
 
 // Navegação entre passos
@@ -1149,19 +1149,19 @@ function mudarPasso(direcao) {
 
     const stepAtual = document.getElementById(`step${passoAtual}`);
     if (stepAtual) stepAtual.style.display = 'none';
-    
+
     passoAtual += direcao;
-    
+
     const stepNovo = document.getElementById(`step${passoAtual}`);
     if (stepNovo) stepNovo.style.display = 'block';
-    
+
     atualizarInterfaceWizard();
-    
+
     // 🔑 NOVO: Quando chegar no Passo 3, herda dados do Bimestral
     if (passoAtual === 3) {
         herdarDadosDoBimestral();
     }
-    
+
     if (passoAtual === 5) gerarResumoFinal();
 }
 
@@ -1170,12 +1170,12 @@ function atualizarInterfaceWizard() {
     const barra = document.getElementById('barraProgresso');
     const progTexto = document.getElementById('progressoTexto');
     const passoTexto = document.getElementById('passoAtualTexto');
-    
+
     if (barra) barra.style.width = `${porcentagem}%`;
     if (progTexto) progTexto.innerText = `${Math.round(porcentagem)}%`;
-    
+
     const titulos = ['Contexto', 'Habilidades (AEs)', 'Estratégias e Material', 'Avaliação e NEE', 'Revisar e Exportar'];
-    if (passoTexto) passoTexto.innerText = `Passo ${passoAtual} de 5: ${titulos[passoAtual-1]}`;
+    if (passoTexto) passoTexto.innerText = `Passo ${passoAtual} de 5: ${titulos[passoAtual - 1]}`;
 
     const nav = document.getElementById('wizardNavBotoes');
     const btnVoltar = document.getElementById('btnVoltar');
@@ -1220,28 +1220,28 @@ function validarPassoAtual() {
 
 function novoPlanejamento() {
     if (!confirm('Iniciar um novo planejamento? Os dados não salvos serão perdidos.')) return;
-    
+
     document.querySelectorAll('#view-planejamento-aula input, #view-planejamento-aula textarea').forEach(el => {
         if (el.type === 'checkbox') el.checked = false; else el.value = '';
     });
     document.querySelectorAll('#view-planejamento-aula select').forEach(el => { el.selectedIndex = 0; });
-    
+
     const listaAEs = document.getElementById('listaAEsWizard');
     if (listaAEs) listaAEs.innerHTML = '<p style="color: #888; text-align: center;">Selecione a turma e o bimestre...</p>';
-    
+
     const contador = document.getElementById('contadorAEsWizard');
     if (contador) contador.textContent = '0 selecionadas';
-    
+
     const avisoNEE = document.getElementById('avisoNEE');
     const detalhesNEE = document.getElementById('detalhesNEE');
     if (avisoNEE) avisoNEE.style.display = 'none';
     if (detalhesNEE) detalhesNEE.style.display = 'none';
-    
+
     const resIA1 = document.getElementById('resultadoIAEstrategias');
     const resIA2 = document.getElementById('resultadoIAAdaptacao');
     if (resIA1) resIA1.innerHTML = '';
     if (resIA2) resIA2.innerHTML = '';
-    
+
     passoAtual = 1;
     document.querySelectorAll('.wizard-step').forEach(s => s.style.display = 'none');
     const step1 = document.getElementById('step1');
@@ -1260,14 +1260,14 @@ async function carregarAEsDoBimestre() {
     const turmaId = document.getElementById('w_turma').value;
     const bimestre = parseInt(document.getElementById('w_bimestre').value);
     const container = document.getElementById('listaAEsWizard');
-    
+
     if (!turmaId) {
         if (container) container.innerHTML = '<p style="color: #888; text-align: center;">Selecione a turma...</p>';
         return;
     }
-    
+
     if (container) container.innerHTML = '<p style="color: #4f46e5; text-align: center;">⏳ Carregando AEs...</p>';
-    
+
     try {
         const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
         let anoEscolar = 6;
@@ -1283,23 +1283,23 @@ async function carregarAEsDoBimestre() {
             .eq('ano', anoEscolar)
             .eq('bimestre', bimestre)
             .order('codigo');
-            
+
         if (error) throw error;
-        
+
         aesDisponiveis = aes || [];
-        
+
         if (aesDisponiveis.length === 0) {
             if (container) container.innerHTML = `<p style="color: #888; text-align: center;">Nenhuma AE encontrada para ${anoEscolar}º ano, ${bimestre}º bimestre.</p>`;
             return;
         }
-        
+
         const agrupadas = {};
         aesDisponiveis.forEach(ae => {
             const tema = ae.unidade_tematica || 'Outros';
             if (!agrupadas[tema]) agrupadas[tema] = [];
             agrupadas[tema].push(ae);
         });
-        
+
         let html = '';
         Object.keys(agrupadas).sort().forEach(tema => {
             html += `<div style="margin-bottom: 12px;">`;
@@ -1320,10 +1320,10 @@ async function carregarAEsDoBimestre() {
             });
             html += `</div>`;
         });
-        
+
         if (container) container.innerHTML = html;
         console.log(`✅ ${aesDisponiveis.length} AEs carregadas para o ${anoEscolar}º ano`);
-        
+
     } catch (e) {
         console.error('Erro AEs:', e);
         if (container) container.innerHTML = '<p style="color: #dc3545; text-align: center;">Erro ao carregar.</p>';
@@ -1337,11 +1337,11 @@ async function herdarDadosDoBimestral() {
     const turmaId = parseInt(document.getElementById('w_turma')?.value);
     const bimestre = parseInt(document.getElementById('w_bimestre')?.value);
     const professorId = getUsuarioLogadoId();
-    
+
     if (!turmaId || !bimestre || !professorId) return;
-    
+
     console.log('🔍 [AULA-WIZARD] Buscando dados do Bimestral...');
-    
+
     try {
         const { data: planBim, error } = await supabase
             .from('planejamentos')
@@ -1352,9 +1352,9 @@ async function herdarDadosDoBimestral() {
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
-        
+
         if (error) throw error;
-        
+
         if (planBim) {
             console.log('✅ [AULA-WIZARD] Dados do Bimestral encontrados!');
             console.log('🔍 [AULA-WIZARD] Dados:', {
@@ -1364,20 +1364,20 @@ async function herdarDadosDoBimestral() {
                 recuperacao: planBim.recuperacao,
                 adaptacoes: planBim.adaptacoes
             });
-            
+
             // ✅ CORREÇÃO: Sempre preenche com os dados mais recentes (remove a condição !el.value)
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el) el.value = val || ''; // ✅ Sempre preenche, mesmo se já tiver valor
             };
-            
+
             // Herda os 5 campos pedagógicos
             setVal('w_estrategias', planBim.metodologia || '');
             setVal('w_recursos', planBim.recursos || '');
             setVal('w_avaliacao', planBim.avaliacao || '');
             setVal('w_recuperacao', planBim.recuperacao || '');
             setVal('w_adaptacao', planBim.adaptacoes || '');
-            
+
             toast('📂 Dados do Bimestral carregados!', 'info');
         } else {
             console.log('ℹ️ [AULA-WIZARD] Nenhum planejamento bimestral encontrado');
@@ -1392,13 +1392,13 @@ function atualizarAEsWizard() {
     const ids = Array.from(checks).map(c => parseInt(c.value));
     const hidden = document.getElementById('w_ae_ids');
     if (hidden) hidden.value = JSON.stringify(ids);
-    
+
     const contEl = document.getElementById('contadorAEsWizard');
     if (contEl) contEl.textContent = `${ids.length} selecionada${ids.length !== 1 ? 's' : ''}`;
-    
+
     // Busca dados do Currículo Paulista
     buscarDadosCurriculares(ids);
-    
+
     // 🆕 ESTA LINHA PRECISA EXISTIR!
     buscarEscopoSequencia(ids);
 }
@@ -1423,50 +1423,50 @@ async function verificarNEETurma(turmaId) {
             .from('perfis_nee')
             .select('id, aluno_id, tipo_nee, nivel_suporte, estrategias_preferenciais, observacoes_geral')
             .eq('turma_id', turmaId);
-        
+
         if (error) throw error;
-        
+
         perfisNEETurma = perfis || [];
-        
+
         const avisoNEE = document.getElementById('avisoNEE');
         const textoNEE = document.getElementById('textoNEE');
         const detalhesNEE = document.getElementById('detalhesNEE');
-        
+
         if (perfisNEETurma.length > 0) {
             if (avisoNEE) avisoNEE.style.display = 'block';
             if (textoNEE) {
                 textoNEE.innerHTML = `⚠️ Esta turma possui <strong>${perfisNEETurma.length} aluno(s) com NEE</strong> cadastrado(s). Ajuste sua aula no campo abaixo.`;
             }
-            
+
             // 2. ✅ BUSCA OS NOMES ATUALIZADOS DA TABELA ALUNOS
             const alunoIds = perfisNEETurma.map(p => p.aluno_id).filter(id => id);
-            
+
             let nomesAlunos = {};
             if (alunoIds.length > 0) {
                 const { data: alunosData, error: alunosError } = await supabase
                     .from('alunos')
                     .select('id, nome_completo')
                     .in('id', alunoIds);
-                
+
                 if (!alunosError && alunosData) {
                     alunosData.forEach(a => {
                         nomesAlunos[a.id] = a.nome_completo;
                     });
                 }
             }
-            
+
             // 3. Monta o HTML com os nomes corretos
             if (detalhesNEE) {
                 let htmlDetalhes = '<div style="margin-top: 8px;">';
-                
+
                 perfisNEETurma.forEach(p => {
                     // ✅ Usa o nome da tabela alunos (atualizado), com fallback
                     const nomeExibicao = nomesAlunos[p.aluno_id] || p.nome_aluno || 'Aluno não identificado';
-                    
-                    const estrategias = Array.isArray(p.estrategias_preferenciais) 
-                        ? p.estrategias_preferenciais.join(', ') 
+
+                    const estrategias = Array.isArray(p.estrategias_preferenciais)
+                        ? p.estrategias_preferenciais.join(', ')
                         : (p.estrategias_preferenciais || 'Não informadas');
-                    
+
                     let corNivel, corFundo, iconeNivel;
                     if (p.nivel_suporte <= 2) {
                         corNivel = '#065f46'; corFundo = '#d1fae5'; iconeNivel = '🟢';
@@ -1475,7 +1475,7 @@ async function verificarNEETurma(turmaId) {
                     } else {
                         corNivel = '#991b1b'; corFundo = '#fee2e2'; iconeNivel = '🔴';
                     }
-                    
+
                     let emojiNEE = '🧩';
                     const tipoUpper = (p.tipo_nee || '').toUpperCase();
                     if (tipoUpper.includes('TEA')) emojiNEE = '🧠';
@@ -1484,7 +1484,7 @@ async function verificarNEETurma(turmaId) {
                     else if (tipoUpper.includes('DISCAL')) emojiNEE = '🔢';
                     else if (tipoUpper.includes('SURDEZ') || tipoUpper.includes('AUDIT')) emojiNEE = '🦻';
                     else if (tipoUpper.includes('CEGUEIRA') || tipoUpper.includes('VISUAL')) emojiNEE = '👁️';
-                    
+
                     htmlDetalhes += `
                     <div style="background: #f9fafb; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; border-left: 4px solid ${corFundo};">
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
@@ -1504,7 +1504,7 @@ async function verificarNEETurma(turmaId) {
                         ${p.observacoes_geral ? `<div style="font-size: 11px; color: #6b7280; margin-top: 4px; padding-left: 20px; font-style: italic;">📝 ${p.observacoes_geral}</div>` : ''}
                     </div>`;
                 });
-                
+
                 htmlDetalhes += '</div>';
                 detalhesNEE.innerHTML = htmlDetalhes;
                 detalhesNEE.style.display = 'block';
@@ -1521,22 +1521,22 @@ async function verificarNEETurma(turmaId) {
 async function sugerirIAEstrategias() {
     const aeIds = JSON.parse(document.getElementById('w_ae_ids')?.value || '[]');
     const resultadoDiv = document.getElementById('resultadoIAEstrategias');
-    
+
     if (aeIds.length === 0) {
         toast('Selecione pelo menos uma AE no Passo 2.', 'error');
         return;
     }
-    
+
     const aesTexto = aesDisponiveis
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo} - ${ae.titulo}`)
         .join('; ');
-    
+
     const material = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     const estrategias = document.getElementById('w_estrategias')?.value || '';
-    
+
     if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA gerando plano detalhado da aula...</p>';
-    
+
     const prompt = `Você é um especialista em didática de Matemática para Ensino Fundamental.
 
 Crie um PLANO DETALHADO DE AULA (50 minutos) baseado nas informações abaixo:
@@ -1569,7 +1569,7 @@ Responda em português, de forma prática e aplicável.`;
 
     try {
         const resposta = await chamarIA(prompt, 'estrategias');
-        
+
         if (resultadoDiv) {
             resultadoDiv.innerHTML = `
                 <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border-left: 4px solid #10b981; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 400px; overflow-y: auto;">${resposta}</div>
@@ -1590,60 +1590,60 @@ Responda em português, de forma prática e aplicável.`;
 async function sugerirAdaptacaoIA() {
     const aeIds = JSON.parse(document.getElementById('w_ae_ids')?.value || '[]');
     const resultadoDiv = document.getElementById('resultadoIAAdaptacao');
-    
+
     if (perfisNEETurma.length === 0) {
         toast('Nenhum aluno com NEE detectado nesta turma.', 'info');
         return;
     }
-    
+
     if (aeIds.length === 0) {
         toast('Selecione pelo menos uma AE no Passo 2.', 'error');
         return;
     }
-    
+
     const aesTexto = aesDisponiveis
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo} - ${ae.titulo}`)
         .join('; ');
-    
+
     if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA analisando perfis NEE...</p>';
-    
+
     try {
         // ✅ BUSCA OS NOMES REAIS DOS ALUNOS DA TABELA ALUNOS
         const alunoIds = perfisNEETurma.map(p => p.aluno_id).filter(id => id);
         let nomesAlunos = {};
-        
+
         if (alunoIds.length > 0) {
             const { data: alunosData, error: alunosError } = await supabase
                 .from('alunos')
                 .select('id, nome_completo')
                 .in('id', alunoIds);
-            
+
             if (!alunosError && alunosData) {
                 alunosData.forEach(a => {
                     nomesAlunos[a.id] = a.nome_completo;
                 });
             }
         }
-        
+
         // ✅ MONTA O TEXTO DOS PERFIS COM OS NOMES REAIS
         const perfisTexto = perfisNEETurma.map(p => {
             const nomeReal = nomesAlunos[p.aluno_id] || p.nome_aluno || 'Aluno não identificado';
-            const estrategias = Array.isArray(p.estrategias_preferenciais) 
-                ? p.estrategias_preferenciais.join(', ') 
+            const estrategias = Array.isArray(p.estrategias_preferenciais)
+                ? p.estrategias_preferenciais.join(', ')
                 : (p.estrategias_preferenciais || 'não informadas');
-            const estrategiasEvitar = Array.isArray(p.estrategias_evitar) 
-                ? p.estrategias_evitar.join(', ') 
+            const estrategiasEvitar = Array.isArray(p.estrategias_evitar)
+                ? p.estrategias_evitar.join(', ')
                 : (p.estrategias_evitar || 'não informadas');
-            
+
             return `👤 ${nomeReal} (${p.tipo_nee} - Nível ${p.nivel_suporte})
    • Estratégias preferenciais: ${estrategias}
    • Estratégias a evitar: ${estrategiasEvitar}
    • Observações: ${p.observacoes_geral || 'nenhuma'}`;
         }).join('\n\n');
-        
+
         console.log('🔍 [IA-NEE] Perfis enviados para IA:', perfisTexto);
-        
+
         const prompt = `Habilidades trabalhadas: ${aesTexto}
 
 Alunos com NEE na turma:
@@ -1656,10 +1656,10 @@ Para cada aluno, sugira:
 4. Tempo adicional sugerido
 
 Responda em português, formato de lista, mencionando o nome de cada aluno.`;
-        
+
         // ✅ USA A FUNÇÃO CENTRALIZADA COM SYSTEM PROMPT ESPECIALIZADO
         const resposta = await chamarIA(prompt, 'adaptacao_nee');
-        
+
         if (resultadoDiv) {
             resultadoDiv.innerHTML = `<div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6;">${resposta}</div>
             <button class="btn btn-sm btn-primary" style="margin-top: 8px;" onclick="usarSugestaoIA('adaptacao')">✅ Usar esta sugestão</button>
@@ -1699,15 +1699,15 @@ function descartarSugestaoIA(campo) {
 // Resumo final + botões flutuantes
 function gerarResumoFinal() {
     console.log('=== INÍCIO gerarResumoFinal ===');
-    
+
     const resumoDiv = document.getElementById('resumoFinal');
     if (!resumoDiv) { console.error('❌ resumoFinal não encontrado!'); return; }
-    
+
     function pegarValor(id) {
         const el = document.getElementById(id);
         return el ? (el.value || '-') : '-';
     }
-    
+
     // Dados básicos
     const data = pegarValor('w_data');
     const numAula = pegarValor('w_num_aula');
@@ -1723,30 +1723,30 @@ function gerarResumoFinal() {
     const tarefas = pegarValor('w_tarefas');
     const dificuldades = pegarValor('w_dificuldades');
     const encaminhamentos = pegarValor('w_encaminhamentos');
-    
+
     // 🆕 NOVOS CAMPOS CURRICULARES
     const habilidadesCP = pegarValor('w_habilidades_cp');
     const objetosCP = pegarValor('w_objetos_cp');
     const descritoresSAEB = pegarValor('w_descritores_saeb');
-    
+
     const matLista = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value);
-    const materialFinal = matLista.length > 0 
+    const materialFinal = matLista.length > 0
         ? `${matLista.join(', ')} ${materialDetalhe !== '-' ? '(' + materialDetalhe + ')' : ''}`
         : 'Não especificado';
-    
+
     let aesHTML = '<em>Nenhuma AE selecionada</em>';
     try {
         const aeIds = JSON.parse(aeIdsRaw);
         if (aeIds.length > 0 && aesDisponiveis.length > 0) {
             const aesSel = aesDisponiveis.filter(ae => aeIds.includes(ae.id));
-            aesHTML = '<ul style="margin: 5px 0; padding-left: 20px;">' + 
-                aesSel.map(ae => `<li><strong>${ae.codigo || ''}</strong>: ${ae.titulo || ''}</li>`).join('') + 
+            aesHTML = '<ul style="margin: 5px 0; padding-left: 20px;">' +
+                aesSel.map(ae => `<li><strong>${ae.codigo || ''}</strong>: ${ae.titulo || ''}</li>`).join('') +
                 '</ul>';
         }
     } catch (e) { console.warn('Erro ao parsear AEs:', e); }
-    
+
     const statusIcon = status === 'confirmado' ? '✅' : '📋';
-    
+
     // 🆕 HTML ATUALIZADO COM OS NOVOS CAMPOS
     resumoDiv.innerHTML = `
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>📅 Data:</strong> ${data} | <strong>Aula:</strong> ${numAula} | <strong>Status:</strong> ${statusIcon} ${status}</div>
@@ -1778,7 +1778,7 @@ function gerarResumoFinal() {
         <div style="margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;"><strong>🔄 Encaminhamentos:</strong><br><span style="white-space:pre-wrap;">${encaminhamentos}</span></div>
         <div style="margin-bottom:12px;"><strong>🧩 Adaptação NEE:</strong><br><span style="white-space:pre-wrap;">${adaptacao}</span></div>
     `;
-    
+
     // Cria botões flutuantes
     removerBotoesFlutuantes();
     const viewAula = document.getElementById('view-planejamento-aula');
@@ -1796,8 +1796,8 @@ function gerarResumoFinal() {
         };
 
         // 🆕 BOTÃO VOLTAR ADICIONADO
-        criar('⬅️ Voltar para Ajustar', '#6b7280', function() { mudarPasso(-1); });
-        
+        criar('⬅️ Voltar para Ajustar', '#6b7280', function () { mudarPasso(-1); });
+
         criar('💾 Salvar Aula', '#10b981', salvarAulaFinal);
         criar('📋 Copiar p/ Planilha', '#3b82f6', copiarParaPlanilha);
         criar('🔄 Novo Planejamento', '#ef4444', novoPlanejamento);
@@ -1812,12 +1812,12 @@ function gerarResumoFinal() {
 // Salvar aula final (COM SUPORTE MULTI-TURMA + LOGS DE DEBUG)
 async function salvarAulaFinal() {
     console.log('💾 [AULA] === INÍCIO salvarAulaFinal ===');
-    
+
     const pegar = (id) => {
         const el = document.getElementById(id);
         return el ? el.value : null;
     };
-    
+
     const turmaId = parseInt(pegar('w_turma'));
     const data = pegar('w_data');
     const bimestre = parseInt(pegar('w_bimestre'));
@@ -1836,9 +1836,9 @@ async function salvarAulaFinal() {
     const tarefas = pegar('w_tarefas') || '';
     const dificuldades = pegar('w_dificuldades') || '';
     const encaminhamentos = pegar('w_encaminhamentos') || '';
-    
+
     const professorId = getUsuarioLogadoId();
-    
+
     if (!turmaId || !data || !bimestre) {
         toast('Preencha turma, data e bimestre!', 'error');
         return;
@@ -1847,7 +1847,7 @@ async function salvarAulaFinal() {
         toast('Erro: usuário não identificado!', 'error');
         return;
     }
-    
+
     // ====================================================================
     // 🔍 LOGS DE DEBUG: Verificar se os campos estão preenchidos
     // ====================================================================
@@ -1863,44 +1863,44 @@ async function salvarAulaFinal() {
     console.log('  - objetivos:', objetivos);
     console.log('  - conteudo:', conteudo);
     console.log('🔍 [DEBUG] === FIM VERIFICAÇÃO ===');
-    
+
     let aeIds = [];
-    try { aeIds = JSON.parse(aeIdsRaw || '[]'); } catch (e) {}
-    
+    try { aeIds = JSON.parse(aeIdsRaw || '[]'); } catch (e) { }
+
     const aesTexto = aesDisponiveis
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo} - ${ae.titulo}`)
         .join('; ');
-    
+
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
-    
+
     // ====================================================================
     // ✅ IDENTIFICAR TURMAS PARA SALVAR
     // ====================================================================
     let turmasParaSalvar = [turmaId];
-    
+
     if (window.planoEdicaoMultiTurma && window.planoEdicaoMultiTurma.length > 0) {
         turmasParaSalvar = [turmaId, ...window.planoEdicaoMultiTurma];
         console.log('🔄 [MULTI-TURMA] Modo edição sincronizada:', turmasParaSalvar);
         toast(`🔄 Salvando em ${turmasParaSalvar.length} turmas sincronizadas...`, 'info');
     } else {
         const turmasExtras = Array.from(document.querySelectorAll('.chk-turma-extra:checked'))
-                                  .map(cb => parseInt(cb.value));
+            .map(cb => parseInt(cb.value));
         if (turmasExtras.length > 0) {
             turmasParaSalvar = [...turmasParaSalvar, ...turmasExtras];
             console.log('🔄 [MULTI-TURMA] Duplicando para:', turmasExtras);
             toast(`🔄 Duplicando para ${turmasExtras.length} turma(s)...`, 'info');
         }
     }
-    
+
     console.log('💾 [AULA] Turmas para salvar:', turmasParaSalvar);
-    
+
     // ====================================================================
     // ✅ LOOP DE SALVAMENTO
     // ====================================================================
     let sucessoTotal = 0;
     let erros = [];
-    
+
     for (const turmaAtual of turmasParaSalvar) {
         const dados = {
             professor_id: professorId,
@@ -1928,24 +1928,24 @@ async function salvarAulaFinal() {
             adaptacoes: adaptacao,
             status: status
         };
-        
+
         try {
             // 🔍 LOG: Verificar se deve fazer UPDATE ou INSERT
             console.log(`\n🔍 [DEBUG] Processando turma ${turmaAtual}:`);
             console.log('  - planoEmEdicaoId:', window.planoEmEdicaoId);
             console.log('  - turmaAtual === turmaId:', turmaAtual === turmaId);
             console.log('  - Deve fazer UPDATE?', window.planoEmEdicaoId && turmaAtual === turmaId);
-            
+
             if (window.planoEmEdicaoId && turmaAtual === turmaId) {
                 console.log(`✏️ Atualizando aula ${window.planoEmEdicaoId} na turma ${turmaAtual}`);
                 console.log('🔍 [DEBUG] Dados do UPDATE:', dados);
-                
+
                 const { data: result, error } = await supabase
                     .from('plano_aula')
                     .update(dados)
                     .eq('id', window.planoEmEdicaoId)
                     .select();
-                
+
                 if (error) {
                     console.error('❌ Erro no UPDATE:', error);
                     throw error;
@@ -1955,12 +1955,12 @@ async function salvarAulaFinal() {
             } else {
                 console.log(`➕ Criando nova aula na turma ${turmaAtual}`);
                 console.log('🔍 [DEBUG] Dados do INSERT:', dados);
-                
+
                 const { data: result, error } = await supabase
                     .from('plano_aula')
                     .insert([dados])
                     .select();
-                
+
                 if (error) {
                     console.error('❌ Erro no INSERT:', error);
                     throw error;
@@ -1973,20 +1973,20 @@ async function salvarAulaFinal() {
             erros.push(`Turma ${turmaAtual}: ${e.message}`);
         }
     }
-    
+
     // ====================================================================
     // ✅ LIMPAR VARIÁVEIS GLOBAIS
     // ====================================================================
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
     document.querySelectorAll('.chk-turma-extra').forEach(cb => cb.checked = false);
-    
+
     // ====================================================================
     // ✅ FEEDBACK FINAL
     // ====================================================================
     if (sucessoTotal === turmasParaSalvar.length) {
         toast(`✅ Aula salva com sucesso em ${sucessoTotal} turma(s)!`, 'success');
-        
+
         setTimeout(() => {
             navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
             if (typeof carregarMeusPlanejamentos === 'function') {
@@ -1999,7 +1999,7 @@ async function salvarAulaFinal() {
             console.error('Erros:', erros);
         }
     }
-    
+
     console.log('💾 [AULA] === FIM salvarAulaFinal ===\n');
 }
 
@@ -2010,13 +2010,13 @@ function copiarParaPlanilha() {
         .filter(ae => aeIds.includes(ae.id))
         .map(ae => `${ae.codigo}: ${ae.titulo}`)
         .join('\n');
-    
+
     const matCheck = Array.from(document.querySelectorAll('.chk-material:checked')).map(c => c.value).join(', ');
     const matDetalhe = document.getElementById('w_material_detalhe')?.value || '';
     const materialFinal = `${matCheck} ${matDetalhe ? '(' + matDetalhe + ')' : ''}`.trim();
-    
+
     const pegar = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
-    
+
     const linhas = [
         ['Habilidade (Código)', aesTexto],
         ['Descritivo da Habilidade', pegar('w_descritivo')],
@@ -2026,9 +2026,9 @@ function copiarParaPlanilha() {
         ['Tipo e conteúdo da atividade', pegar('w_tipo_avaliacao')],
         ['Atividade Adaptada (NEE)', pegar('w_adaptacao')]
     ];
-    
+
     const textoTabulado = linhas.map(l => l.join('\t')).join('\n');
-    
+
     navigator.clipboard.writeText(textoTabulado).then(() => {
         toast('📋 Copiado! Cole no Google Sheets com Ctrl+V', 'success');
     }).catch(() => {
@@ -2060,7 +2060,7 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
     // Pega o ano da primeira AE selecionada (assumindo que é o mesmo ano)
     // (O ideal é pegar do select da turma, mas vamos simplificar pegando do contexto)
     const turmaId = parseInt(document.getElementById('w_turma').value);
-    let anoEscolar = 6; 
+    let anoEscolar = 6;
     try {
         const { data: turma } = await supabase.from('turmas').select('nome').eq('id', turmaId).single();
         if (turma?.nome) {
@@ -2078,7 +2078,7 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
             codigosBNCC = [...codigosBNCC, ...codigos];
         }
     });
-    
+
     // Remove duplicatas
     codigosBNCC = [...new Set(codigosBNCC)];
 
@@ -2095,7 +2095,7 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
             if (dadosCP && dadosCP.length > 0) {
                 const habilidadesTexto = dadosCP.map(d => `[${d.codigo}] ${d.habilidade}`).join('\n\n');
                 const objetosTexto = [...new Set(dadosCP.map(d => d.objetos_de_conhecimento).filter(Boolean))].join('\n• ');
-                
+
                 document.getElementById('w_habilidades_cp').value = habilidadesTexto;
                 document.getElementById('w_objetos_cp').value = '• ' + objetosTexto;
             }
@@ -2124,18 +2124,18 @@ async function buscarCurriculoOficial(aeIdsSelecionados) {
 async function buscarDadosCurriculares(aeIdsSelecionados) {
     console.log('🔍 [CURRICULO] === INÍCIO buscarDadosCurriculares ===');
     console.log('🔍 [CURRICULO] AEs selecionadas:', aeIdsSelecionados);
-    
+
     // ✅ CORREÇÃO: Usar os IDs corretos do HTML
     const habilidadesEl = document.getElementById('w_habilidades_cp');
     const objetosEl = document.getElementById('w_objetos_cp');
     const saebEl = document.getElementById('w_descritores_saeb');
-    
+
     console.log('🔍 [CURRICULO] Elementos encontrados:', {
         habilidades: !!habilidadesEl,
         objetos: !!objetosEl,
         saeb: !!saebEl
     });
-    
+
     // Limpa os campos (Habilidades e Objetos sempre, SAEB só se estiver vazio)
     if (habilidadesEl) habilidadesEl.value = '';
     if (objetosEl) objetosEl.value = '';
@@ -2166,7 +2166,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             if (match) anoEscolar = parseInt(match[1]);
         }
     } catch (e) { console.error('Erro ao pegar ano da turma:', e); }
-    
+
     console.log('🔍 [CURRICULO] Ano escolar da turma:', anoEscolar);
 
     // Extrai códigos BNCC das AEs selecionadas
@@ -2178,7 +2178,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
         }
     });
     codigosBNCC = [...new Set(codigosBNCC)];
-    
+
     console.log('🔍 [CURRICULO] Códigos BNCC extraídos:', codigosBNCC);
 
     // ========================================================================
@@ -2187,7 +2187,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
     if (codigosBNCC.length > 0 && habilidadesEl && objetosEl) {
         try {
             console.log('🔍 [CURRICULO] Buscando CP com códigos:', codigosBNCC, 'ano:', anoEscolar);
-            
+
             const { data: dadosCP, error } = await supabase
                 .from('matriz_curricular')
                 .select('codigo, habilidade, objetos_de_conhecimento')
@@ -2202,10 +2202,10 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             if (dadosCP && dadosCP.length > 0) {
                 const habilidadesTexto = dadosCP.map(d => `[${d.codigo}] ${d.habilidade}`).join('\n\n');
                 const objetosUnicos = [...new Set(dadosCP.map(d => d.objetos_de_conhecimento).filter(Boolean))];
-                
+
                 habilidadesEl.value = habilidadesTexto;
                 objetosEl.value = '• ' + objetosUnicos.join('\n• ');
-                
+
                 console.log('✅ [CURRICULO] CP carregado com sucesso!');
             } else {
                 habilidadesEl.value = `(Nenhuma habilidade do CP encontrada para o ${anoEscolar}º ano com códigos: ${codigosBNCC.join(', ')})`;
@@ -2225,14 +2225,14 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
         try {
             const aesSelecionadas = aesDisponiveis.filter(ae => aeIdsSelecionados.includes(ae.id));
             const codigosAE = aesSelecionadas.map(ae => ae.codigo).filter(c => c);
-            
+
             console.log('🔍 [SAEB] AEs selecionadas:', codigosAE);
-            
+
             if (codigosAE.length === 0) {
                 saebEl.value = '(Selecione pelo menos uma AE para ver os descritores relacionados)';
                 return;
             }
-            
+
             const { data: dadosSAEB, error } = await supabase
                 .from('descritores_saeb')
                 .select('codigo, descricao, tema, bimestre_sugerido, ae_relacionada, prioridade_6, prioridade_7, prioridade_8, prioridade_9')
@@ -2252,7 +2252,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                 else if (anoEscolar === 8) colunaPrioridade = 'prioridade_8';
                 else if (anoEscolar === 9) colunaPrioridade = 'prioridade_9';
                 else colunaPrioridade = 'prioridade_6';
-                
+
                 // Agrupa por prioridade
                 const agrupados = { 1: [], 2: [], 3: [], semPrioridade: [] };
                 dadosSAEB.forEach(d => {
@@ -2262,34 +2262,34 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
                     else if (prioridade === 3) agrupados[3].push(d);
                     else agrupados.semPrioridade.push(d);
                 });
-                
+
                 // Monta texto simples e limpo
                 let textoSAEB = '';
-                
+
                 if (agrupados[1].length > 0) {
                     textoSAEB += `🔴 PRIORIDADE 1:\n`;
                     textoSAEB += agrupados[1].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
-                
+
                 if (agrupados[2].length > 0) {
                     textoSAEB += `🟡 PRIORIDADE 2:\n`;
                     textoSAEB += agrupados[2].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
-                
+
                 if (agrupados[3].length > 0) {
                     textoSAEB += `🟢 PRIORIDADE 3:\n`;
                     textoSAEB += agrupados[3].map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
-                
+
                 if (agrupados.semPrioridade.length > 0) {
                     textoSAEB += `⚪ OUTROS:\n`;
                     textoSAEB += agrupados.semPrioridade.map(d => `  • ${d.codigo} - ${d.descricao}`).join('\n');
                     textoSAEB += '\n\n';
                 }
-                
+
                 saebEl.value = textoSAEB.trim();
                 console.log('✅ [SAEB] Descritores carregados:', dadosSAEB.length);
             } else {
@@ -2300,7 +2300,7 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
             saebEl.value = 'Erro ao carregar: ' + e.message;
         }
     }
-    
+
     console.log('🔍 [CURRICULO] === FIM buscarDadosCurriculares ===');
 }
 
@@ -2309,23 +2309,23 @@ async function buscarDadosCurriculares(aeIdsSelecionados) {
 // ========================================================================
 async function buscarEscopoSequencia(aeIdsSelecionados) {
     console.log('📚 [ESCOPO] === INÍCIO buscarEscopoSequencia ===');
-    
+
     const objetivosEl = document.getElementById('w_objetivos');
     const conteudoEl = document.getElementById('w_conteudo');
-    
+
     if (!objetivosEl || !conteudoEl) {
         console.log('⚠️ [ESCOPO] Campos não encontrados');
         return;
     }
-    
+
     // ⚠️ Só preenche se os campos estiverem VAZIOS (não sobrescreve o que o professor digitou)
     if (objetivosEl.value.trim() !== '' || conteudoEl.value.trim() !== '') {
         console.log('ℹ️ [ESCOPO] Campos já preenchidos pelo professor, não sobrescrevendo');
         return;
     }
-    
+
     if (aeIdsSelecionados.length === 0) return;
-    
+
     // Pega o ano escolar da turma
     const turmaId = parseInt(document.getElementById('w_turma').value);
     let anoEscolar = 6;
@@ -2336,9 +2336,9 @@ async function buscarEscopoSequencia(aeIdsSelecionados) {
             if (match) anoEscolar = parseInt(match[1]);
         }
     } catch (e) { console.error('Erro ao pegar ano da turma:', e); }
-    
+
     console.log('📚 [ESCOPO] Buscando para AEs:', aeIdsSelecionados, 'ano:', anoEscolar);
-    
+
     try {
         const { data: aulas, error } = await supabase
             .from('escopo_sequencia')
@@ -2346,29 +2346,29 @@ async function buscarEscopoSequencia(aeIdsSelecionados) {
             .in('ae_id', aeIdsSelecionados)
             .eq('ano', anoEscolar)
             .order('numero_aula', { ascending: true });
-        
+
         if (error) throw error;
-        
+
         console.log('📚 [ESCOPO] Aulas encontradas:', aulas?.length || 0);
-        
+
         if (aulas && aulas.length > 0) {
             // Agrupa objetivos e conteúdos únicos
             const objetivosUnicos = [...new Set(aulas.map(a => a.objetivos).filter(o => o && o.trim() !== ''))];
             const conteudosUnicos = [...new Set(aulas.map(a => a.conteudo).filter(c => c && c.trim() !== ''))];
-            
+
             // Monta o texto final
-            const textoObjetivos = objetivosUnicos.length > 0 
+            const textoObjetivos = objetivosUnicos.length > 0
                 ? objetivosUnicos.map((o, i) => `${i + 1}. ${o}`).join('\n')
                 : '';
-            
+
             const textoConteudo = conteudosUnicos.length > 0
                 ? conteudosUnicos.join('\n')
                 : '';
-            
+
             // Preenche os campos
             if (textoObjetivos) objetivosEl.value = textoObjetivos;
             if (textoConteudo) conteudoEl.value = textoConteudo;
-            
+
             console.log('✅ [ESCOPO] Campos preenchidos:', {
                 objetivos: objetivosUnicos.length,
                 conteudos: conteudosUnicos.length
@@ -2379,7 +2379,7 @@ async function buscarEscopoSequencia(aeIdsSelecionados) {
     } catch (e) {
         console.error('❌ [ESCOPO] Erro ao buscar:', e);
     }
-    
+
     console.log('📚 [ESCOPO] === FIM buscarEscopoSequencia ===');
 }
 
@@ -2389,22 +2389,22 @@ async function buscarEscopoSequencia(aeIdsSelecionados) {
 async function carregarTurmasRotina() {
     const select = document.getElementById('rotinaTurma');
     if (!select) return;
-    
+
     // Só carrega se estiver vazio ou com a mensagem de carregando
     if (select.options.length > 1 && select.value !== '') return;
-    
+
     select.innerHTML = '<option value="">⏳ Carregando...</option>';
     const email = localStorage.getItem('sb_email');
-    
+
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const res = await response.json();
-        
+
         select.innerHTML = '<option value="">-- Selecione a turma --</option>';
         if (res.turmas) {
             res.turmas.forEach(t => {
                 const opt = document.createElement('option');
-                opt.value = t.id; 
+                opt.value = t.id;
                 opt.text = t.nome;
                 select.appendChild(opt);
             });
@@ -2420,10 +2420,10 @@ async function carregarTurmasRotina() {
 // ========================================================================
 async function copiarEstrategiasSemanais() {
     console.log('🔍 [ROTINA] === INÍCIO copiarEstrategiasSemanais ===');
-    
+
     const turmaId = document.getElementById('rotinaTurma')?.value;
     const dataInicioStr = document.getElementById('rotinaDataInicio')?.value;
-    
+
     if (!turmaId || !dataInicioStr) {
         toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
         return;
@@ -2447,7 +2447,7 @@ async function copiarEstrategiasSemanais() {
             .in('data', datasSemana);
 
         if (error) throw error;
-        
+
         const aulasLista = aulas || [];
         console.log('🔍 [ROTINA] Aulas encontradas:', aulasLista.length);
 
@@ -2455,11 +2455,11 @@ async function copiarEstrategiasSemanais() {
         const estrategias = datasSemana.map(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
             let estrategia = "Sem aula planejada";
-            
+
             if (aula) {
                 estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
             }
-            
+
             // ✅ REMOVE TODAS AS QUEBRAS DE LINHA E TABS INTERNOS
             // Substitui \n, \r, \t por espaços
             estrategia = String(estrategia)
@@ -2468,24 +2468,24 @@ async function copiarEstrategiasSemanais() {
                 .replace(/\t/g, ' ')      // tab interno → espaço
                 .replace(/\s+/g, ' ')     // múltiplos espaços → um só
                 .trim();
-            
+
             return estrategia;
         });
 
         // ✅ JUNTA AS 5 ESTRATÉGIAS COM TABS (uma única linha)
         const textoParaCopiar = estrategias.join('\t');
-        
+
         console.log('🔍 [ROTINA] Texto final:', textoParaCopiar);
         console.log('🔍 [ROTINA] Número de TABs:', (textoParaCopiar.match(/\t/g) || []).length);
 
         // ✅ COPIA PARA A ÁREA DE TRANSFERÊNCIA
         await navigator.clipboard.writeText(textoParaCopiar);
-        
+
         toast('✅ Copiado! Cole no Excel com Ctrl+V na primeira célula', 'success');
-        
+
         // Mostra na tela para conferência
         visualizarRotina();
-        
+
     } catch (e) {
         console.error('❌ [ROTINA] Erro:', e);
         toast('❌ Erro: ' + e.message, 'error');
@@ -2497,11 +2497,11 @@ async function copiarEstrategiasSemanais() {
 // ========================================================================
 function inicializarViewSemanal() {
     carregarTurmasRotina();
-    
+
     // Define a segunda-feira da semana atual automaticamente
     const hoje = new Date();
     const diaSemana = hoje.getDay(); // 0 = Dom, 1 = Seg...
-    const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); 
+    const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
     const segunda = new Date(hoje.setDate(diff));
     document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
 }
@@ -2512,7 +2512,7 @@ function inicializarViewSemanal() {
 async function copiarEstrategiasSemanais() {
     const turmaId = document.getElementById('rotinaTurma').value;
     const dataInicioStr = document.getElementById('rotinaDataInicio').value;
-    
+
     if (!turmaId || !dataInicioStr) {
         toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
         return;
@@ -2521,7 +2521,7 @@ async function copiarEstrategiasSemanais() {
     // 1. Calcular as 5 datas da semana (Segunda a Sexta)
     const datasSemana = [];
     let dataAtual = new Date(dataInicioStr + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
-    
+
     for (let i = 0; i < 5; i++) {
         datasSemana.push(dataAtual.toISOString().split('T')[0]);
         dataAtual.setDate(dataAtual.getDate() + 1);
@@ -2543,11 +2543,11 @@ async function copiarEstrategiasSemanais() {
 
     // 3. Montar a string com TABS (\t) para o Excel
     let textoParaCopiar = "";
-    
+
     datasSemana.forEach(dataDia => {
         // Tenta achar a aula deste dia
         const aula = aulas.find(a => a.data === dataDia);
-        
+
         // Pega a estratégia (prioriza estrategias_recursos, fallback para metodologia)
         let estrategia = "";
         if (aula) {
@@ -2555,7 +2555,7 @@ async function copiarEstrategiasSemanais() {
         } else {
             estrategia = "Sem aula planejada";
         }
-        
+
         // Adiciona o texto e o TAB (exceto no último dia para não criar coluna vazia)
         textoParaCopiar += estrategia + "\t";
     });
@@ -2567,7 +2567,7 @@ async function copiarEstrategiasSemanais() {
     try {
         await navigator.clipboard.writeText(textoParaCopiar);
         toast('✅ Linha de Estratégias copiada! Cole no Excel com Ctrl+V', 'success');
-        
+
         // Opcional: Mostrar na tela para conferência
         visualizarRotina(aulas, datasSemana);
     } catch (err) {
@@ -2581,14 +2581,14 @@ async function copiarEstrategiasSemanais() {
 async function visualizarRotina() {
     console.log('🔍 [ROTINA] === INÍCIO visualizarRotina ===');
     const divTabela = document.getElementById('tabelaRotina');
-    if (!divTabela) { 
-        console.error('❌ [ROTINA] div tabelaRotina não encontrado!'); 
-        return; 
+    if (!divTabela) {
+        console.error('❌ [ROTINA] div tabelaRotina não encontrado!');
+        return;
     }
 
     const turmaId = document.getElementById('rotinaTurma')?.value;
     const dataInicioStr = document.getElementById('rotinaDataInicio')?.value;
-    
+
     if (!turmaId || !dataInicioStr) {
         divTabela.innerHTML = '<p style="color: #f59e0b; text-align: center; padding: 20px;">⚠️ Selecione a turma e a data da segunda-feira.</p>';
         return;
@@ -2609,20 +2609,20 @@ async function visualizarRotina() {
             .select('data, estrategias_recursos, metodologia, habilidades, ae_id')
             .eq('turma_id', parseInt(turmaId))
             .in('data', datasSemana);
-        
+
         if (error) throw error;
         const aulasLista = aulas || [];
 
         // 2. ✅ Busca os códigos BNCC/CP das AEs vinculadas às aulas
         const aeIds = [...new Set(aulasLista.map(a => a.ae_id).filter(id => id))];
         let mapaHabilidadesCP = {};
-        
+
         if (aeIds.length > 0) {
             const { data: aes, error: aesError } = await supabase
                 .from('aprendizagens_essenciais')
                 .select('id, habilidade_bncc')
                 .in('id', aeIds);
-            
+
             if (!aesError && aes) {
                 aes.forEach(ae => {
                     mapaHabilidadesCP[ae.id] = ae.habilidade_bncc || '';
@@ -2632,52 +2632,52 @@ async function visualizarRotina() {
         }
 
         const diasNomes = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
-        
+
         let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
-        
+
         // 🔷 LINHA 1: Cabeçalho (dias da semana)
         html += '<tr style="background: #4f46e5; color: white;">';
-        diasNomes.forEach(dia => { 
-            html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`; 
+        diasNomes.forEach(dia => {
+            html += `<th style="padding: 8px; border: 1px solid #ddd;">${dia}</th>`;
         });
         html += '</tr>';
-        
+
         // 🔶 LINHA 2: HABILIDADES DO CURRÍCULO PAULISTA (EF06MA11, etc.)
         html += '<tr style="background: #fef3c7;">';
         datasSemana.forEach(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
             let codigosCP = '—';
-            
+
             if (aula && aula.ae_id && mapaHabilidadesCP[aula.ae_id]) {
                 // Extrai apenas os códigos (EF06MA11, EF06MA32...)
                 const codigos = mapaHabilidadesCP[aula.ae_id].match(/EF\d+MA\d+/g);
                 codigosCP = codigos ? codigos.join(', ') : mapaHabilidadesCP[aula.ae_id];
             }
-            
+
             html += `<td style="padding: 6px 8px; border: 1px solid #ddd; font-size: 11px; color: #92400e; font-weight: 700; text-align: center;">
                         ${codigosCP}
                      </td>`;
         });
         html += '</tr>';
-        
+
         // 🟢 LINHA 3: Estratégias e Recursos
         html += '<tr>';
         datasSemana.forEach(dataDia => {
             const aula = aulasLista.find(a => a.data === dataDia);
-            const estrategia = aula 
-                ? (aula.estrategias_recursos || aula.metodologia || 'Sem estratégia') 
+            const estrategia = aula
+                ? (aula.estrategias_recursos || aula.metodologia || 'Sem estratégia')
                 : 'Sem aula planejada';
-            
+
             html += `<td style="padding: 8px; border: 1px solid #ddd; vertical-align: top; background: #f9fafb; font-size: 12px;">
                         ${String(estrategia).replace(/\n/g, '<br>')}
                      </td>`;
         });
         html += '</tr>';
-        
+
         html += '</table>';
         divTabela.innerHTML = html;
         console.log('✅ [ROTINA] Tabela renderizada com habilidades CP');
-        
+
     } catch (e) {
         console.error('❌ [ROTINA] Erro:', e);
         divTabela.innerHTML = `<p style="color: #dc3545; text-align: center; padding: 20px;">Erro: ${e.message}</p>`;
@@ -2690,17 +2690,17 @@ async function visualizarRotina() {
 function abrirViewRotina() {
     // 1. Esconde todas as outras telas (Views)
     document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-    
+
     // 2. Mostra a tela de Rotina Semanal
     const viewRotina = document.getElementById('view-rotina-semanal');
     if (viewRotina) {
         viewRotina.style.display = 'block';
         carregarTurmasRotina(); // Carrega as turmas no select
-        
+
         // Define a segunda-feira da semana atual automaticamente
         const hoje = new Date();
-        const diaSemana = hoje.getDay(); 
-        const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1); 
+        const diaSemana = hoje.getDay();
+        const diff = hoje.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
         const segunda = new Date(hoje.setDate(diff));
         document.getElementById('rotinaDataInicio').value = segunda.toISOString().split('T')[0];
     } else {
@@ -2717,24 +2717,24 @@ async function carregarMeusPlanejamentos() {
     console.log('🔍 [MP] Carregando lista de planejamentos...');
     const divTabela = document.getElementById('tabelaMeusPlanejamentos');
     const selectTurma = document.getElementById('filtroMP_Turma');
-    
+
     // ====================================================================
     // 1. CARREGAR TURMAS (para o filtro E para exibir nomes na tabela)
     // ====================================================================
     let mapaTurmas = {}; // { id: nome }
     const email = localStorage.getItem('sb_email');
-    
+
     try {
         const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const data = await res.json();
-        
+
         if (data.turmas) {
             data.turmas.forEach(t => {
                 mapaTurmas[t.id] = t.nome; // Cria o mapa id -> nome
             });
         }
-    } catch (e) { 
-        console.error('Erro ao carregar turmas:', e); 
+    } catch (e) {
+        console.error('Erro ao carregar turmas:', e);
     }
 
     // Preenche o select de filtro (se estiver vazio)
@@ -2742,7 +2742,7 @@ async function carregarMeusPlanejamentos() {
         selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
         Object.entries(mapaTurmas).forEach(([id, nome]) => {
             const opt = document.createElement('option');
-            opt.value = id; 
+            opt.value = id;
             opt.text = nome;
             selectTurma.appendChild(opt);
         });
@@ -2765,7 +2765,7 @@ async function carregarMeusPlanejamentos() {
             .select('*')
             .eq('professor_id', professorId)
             .order('data', { ascending: false });
-        
+
         if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
         if (dataInicio) query = query.gte('data', dataInicio);
         if (dataFim) query = query.lte('data', dataFim);
@@ -2793,13 +2793,13 @@ async function carregarMeusPlanejamentos() {
 
         for (const p of planos) {
             const dataFmt = p.data ? p.data.split('-').reverse().join('/') : '-';
-            const diaSemana = p.data 
-                ? new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }) 
+            const diaSemana = p.data
+                ? new Date(p.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' })
                 : '';
-            
+
             // ✅ USA O NOME REAL DA TURMA (com fallback)
             const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
-            
+
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 10px;">
                     <strong>${dataFmt}</strong><br>
@@ -2835,17 +2835,17 @@ async function carregarMeusPlanejamentos() {
 // ========================================================================
 async function editarPlanejamentoAula(id) {
     console.log('🔍 [MP] Editando planejamento ID:', id);
-    
+
     // 1. Busca o planejamento atual
     const { data: plano, error } = await supabase
         .from('plano_aula')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
-        toast('Erro ao buscar planejamento', 'error'); 
-        return; 
+
+    if (error || !plano) {
+        toast('Erro ao buscar planejamento', 'error');
+        return;
     }
 
     // 2. Verifica turmas "irmãs" (Opção B)
@@ -2865,14 +2865,14 @@ async function editarPlanejamentoAula(id) {
     // 3. Aplica a OPÇÃO B (aviso de sincronização)
     if (turmasIrmas.length > 0) {
         const nomesIrmas = turmasIrmas.map(tid => `Turma ID ${tid}`).join(', ');
-        
+
         const confirmar = confirm(
             `⚠️ ATENÇÃO: Este planejamento também está vinculado a outras ${turmasIrmas.length} turma(s): ${nomesIrmas}.\n\n` +
             `Deseja aplicar as alterações para TODAS as turmas vinculadas?\n\n` +
             `SIM = Editar todas sincronizadas\n` +
             `NÃO = Editar apenas esta turma`
         );
-        
+
         window.planoEdicaoMultiTurma = confirmar ? turmasIrmas : [];
         toast(confirmar ? '✅ Modo Multi-Turma ativado!' : 'ℹ️ Editando apenas esta turma.', 'info');
     } else {
@@ -2887,18 +2887,18 @@ async function editarPlanejamentoAula(id) {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     const viewWizard = document.getElementById('view-planejamento-aula');
     if (viewWizard) {
         viewWizard.classList.add('active');
         viewWizard.style.display = 'block';
     }
-    
+
     // Remove destaque do menu
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
     });
-    
+
     // 6. Preenche com os dados do plano
     setTimeout(() => {
         preencherWizardComPlano(plano);
@@ -2910,17 +2910,17 @@ async function editarPlanejamentoAula(id) {
 // ========================================================================
 async function visualizarPlanejamentoAula(id) {
     console.log('🔍 [VIEW] Visualizando planejamento ID:', id);
-    
+
     // 1. Busca o planejamento
     const { data: plano, error } = await supabase
         .from('plano_aula')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
-        toast('Erro ao buscar planejamento', 'error'); 
-        return; 
+
+    if (error || !plano) {
+        toast('Erro ao buscar planejamento', 'error');
+        return;
     }
 
     // 2. Guarda o ID para possível edição
@@ -2928,7 +2928,7 @@ async function visualizarPlanejamentoAula(id) {
 
     // 3. Abre a tela de visualização
     navegarPara('view-visualizar-planejamento', document.querySelector('[data-view=view-visualizar-planejamento]'));
-    
+
     // 4. Preenche após carregar
     setTimeout(() => preencherTelaVisualizacao(plano), 300);
 }
@@ -2938,7 +2938,7 @@ async function visualizarPlanejamentoAula(id) {
 // ========================================================================
 async function preencherTelaVisualizacao(plano) {
     console.log('🔍 [VIEW] Preenchendo tela de visualização...', plano);
-    
+
     // Carrega nome da turma
     let nomeTurma = `Turma ${plano.turma_id}`;
     try {
@@ -2952,8 +2952,8 @@ async function preencherTelaVisualizacao(plano) {
     } catch (e) { console.error('Erro ao carregar nome da turma:', e); }
 
     // Formata data
-    const dataFmt = plano.data ? new Date(plano.data + 'T12:00:00').toLocaleDateString('pt-BR', { 
-        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' 
+    const dataFmt = plano.data ? new Date(plano.data + 'T12:00:00').toLocaleDateString('pt-BR', {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
     }) : '-';
 
     // Preenche cada campo
@@ -2978,7 +2978,7 @@ async function preencherTelaVisualizacao(plano) {
     setTexto('view_tarefas', plano.tarefas_casa || plano.tarefas);
     setTexto('view_dificuldades', plano.dificuldades_observadas || plano.dificuldades);
     setTexto('view_encaminhamentos', plano.encaminhamentos);
-    
+
     console.log('✅ [VIEW] Tela de visualização preenchida');
 }
 
@@ -3001,10 +3001,10 @@ async function irParaEdicaoDoAtual() {
 async function preencherWizardComPlano(plano) {
     console.log('🔍 [MP] === INÍCIO preencherWizardComPlano ===');
     console.log('🔍 [MP] Plano recebido:', plano);
-    
+
     // Aguarda o DOM estar pronto
     await new Promise(r => setTimeout(r, 800)); // Aumentei para 800ms
-    
+
     const setValor = (id, valor, label) => {
         const el = document.getElementById(id);
         if (el) {
@@ -3016,7 +3016,7 @@ async function preencherWizardComPlano(plano) {
             console.warn(`⚠️ [MP] Campo ${label} (${id}) NÃO ENCONTRADO!`);
         }
     };
-    
+
     // ====================================================================
     // PASSO 1: Contexto
     // ====================================================================
@@ -3026,10 +3026,10 @@ async function preencherWizardComPlano(plano) {
     setValor('w_bimestre', plano.bimestre, 'Bimestre');
     setValor('w_num_aula', plano.numero_aula, 'Nº Aula');
     setValor('w_status', plano.status || 'planejado', 'Status');
-    
+
     // Aguarda as AEs carregarem após selecionar a turma
     await new Promise(r => setTimeout(r, 1500));
-    
+
     // ====================================================================
     // PASSO 2: Habilidades (AEs)
     // ====================================================================
@@ -3044,7 +3044,7 @@ async function preencherWizardComPlano(plano) {
             console.warn(`⚠️ [MP] Checkbox da AE ${plano.ae_id} NÃO ENCONTRADO!`);
         }
     }
-    
+
     // ====================================================================
     // PASSO 3: Estratégias e recursos
     // ====================================================================
@@ -3055,7 +3055,7 @@ async function preencherWizardComPlano(plano) {
     setValor('w_tipo_avaliacao', plano.tipo || '', 'Tipo Avaliação');
     setValor('w_recuperacao', plano.recuperacao || '', 'Recuperação');
     setValor('w_adaptacao', plano.adaptacao_nee || plano.adaptacoes || '', 'Adaptação NEE');
-    
+
     // ====================================================================
     // PASSO 4: Objetivos e conteúdo
     // ====================================================================
@@ -3064,7 +3064,7 @@ async function preencherWizardComPlano(plano) {
     setValor('w_conteudo', plano.conteudo || '', 'Conteúdo');
     setValor('w_descritivo', plano.descritivo || '', 'Descritivo');
     setValor('w_objeto', plano.objeto || '', 'Objeto');
-    
+
     // ====================================================================
     // PASSO 5: Tarefas e observações
     // ====================================================================
@@ -3073,7 +3073,7 @@ async function preencherWizardComPlano(plano) {
     setValor('w_dificuldades', plano.dificuldades_observadas || plano.dificuldades || '', 'Dificuldades');
     setValor('w_encaminhamentos', plano.encaminhamentos || '', 'Encaminhamentos');
     setValor('w_material_detalhe', '', 'Material Detalhe');
-    
+
     console.log('✅ [MP] === FIM preencherWizardComPlano ===');
     toast('📂 Planejamento carregado para edição!', 'info');
 }
@@ -3083,34 +3083,34 @@ async function preencherWizardComPlano(plano) {
 // ========================================================================
 function voltarMeusPlanejamentos() {
     console.log('🔙 [NAV] Voltando para Meus Planejamentos');
-    
+
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
-    
+
     // Limpa campos ocultos
     const campos = ['edit_plano_id', 'edit_anual_id', 'edit_bim_id'];
     campos.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
-    
+
     // ✅ ESCONDE TODAS AS VIEWS
     document.querySelectorAll('.view').forEach(v => {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     // ✅ MOSTRA A VIEW MEUS PLANEJAMENTOS
     const viewMeus = document.getElementById('view-meus-planejamentos');
     if (viewMeus) {
         viewMeus.classList.add('active');
         viewMeus.style.display = 'block';
     }
-    
+
     // ✅ Marca o botão do menu como ativo
     const btnMenu = document.querySelector('[data-view=view-meus-planejamentos]');
     if (btnMenu) btnMenu.classList.add('active', 'omr-ativo');
-    
+
     // Recarrega a aba atual
     if (typeof carregarMeusPlanejamentos === 'function') {
         carregarMeusPlanejamentos();
@@ -3123,7 +3123,7 @@ function voltarMeusPlanejamentos() {
 // ========================================================================
 async function preencherTelaEdicao(plano) {
     console.log('🔍 [EDIT] Preenchendo tela de edição...', plano);
-    
+
     // ✅ NOVA LINHA: Guarda o ID no campo oculto
     const campoIdOculto = document.getElementById('edit_plano_id');
     if (campoIdOculto) {
@@ -3132,7 +3132,7 @@ async function preencherTelaEdicao(plano) {
     } else {
         console.error('❌ [EDIT] Campo edit_plano_id NÃO ENCONTRADO no HTML!');
     }
-    
+
     const selectTurma = document.getElementById('edit_turma');
     if (selectTurma && selectTurma.options.length <= 1) {
         const email = localStorage.getItem('sb_email');
@@ -3143,7 +3143,7 @@ async function preencherTelaEdicao(plano) {
                 selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
                 data.turmas.forEach(t => {
                     const opt = document.createElement('option');
-                    opt.value = t.id; 
+                    opt.value = t.id;
                     opt.text = t.nome;
                     selectTurma.appendChild(opt);
                 });
@@ -3173,7 +3173,7 @@ async function preencherTelaEdicao(plano) {
     setCampo('edit_tarefas', plano.tarefas_casa || plano.tarefas);
     setCampo('edit_dificuldades', plano.dificuldades_observadas || plano.dificuldades);
     setCampo('edit_encaminhamentos', plano.encaminhamentos);
-    
+
     toast('📂 Planejamento carregado para edição!', 'success');
 }
 
@@ -3182,9 +3182,9 @@ async function preencherTelaEdicao(plano) {
 // ========================================================================
 async function salvarEdicaoPlanejamento() {
     console.log('💾 [EDIT] === INÍCIO salvarEdicaoPlanejamento ===');
-    
+
     const idEdicao = parseInt(document.getElementById('edit_plano_id')?.value);
-    
+
     if (!idEdicao) {
         toast('Erro: ID do planejamento não encontrado!', 'error');
         console.error('❌ [EDIT] Campo edit_plano_id está vazio!');
@@ -3215,7 +3215,7 @@ async function salvarEdicaoPlanejamento() {
         encaminhamentos: pegar('edit_encaminhamentos'),
         metodologia: pegar('edit_estrategias')
         // ✅ REMOVIDO: atualizado_em (não existe na tabela)
-};
+    };
 
     console.log('🔍 [EDIT] Dados a salvar:', dados);
 
@@ -3226,14 +3226,14 @@ async function salvarEdicaoPlanejamento() {
 
     let sucessoTotal = 0;
     let mensagemErro = '';
-    
+
     for (const turmaAtual of turmasParaSalvar) {
         const dadosParaTurma = { ...dados, turma_id: turmaAtual };
-        
+
         try {
             const professorId = getUsuarioLogadoId();
             console.log('🔍 [EDIT] Buscando existente para turma', turmaAtual, 'professor', professorId, 'data', dados.data, 'aula', dados.numero_aula);
-            
+
             const { data: existente, error: errorBusca } = await supabase
                 .from('plano_aula')
                 .select('id')
@@ -3252,13 +3252,13 @@ async function salvarEdicaoPlanejamento() {
 
             if (existente) {
                 console.log(`✏️ [EDIT] Atualizando ID ${existente.id} na turma ${turmaAtual}`);
-                
+
                 const { data: result, error } = await supabase
                     .from('plano_aula')
                     .update(dadosParaTurma)
                     .eq('id', existente.id)
                     .select();
-                
+
                 if (error) {
                     console.error('❌ [EDIT] ERRO DO SUPABASE NO UPDATE:', error);
                     console.error('❌ [EDIT] Código:', error.code);
@@ -3272,12 +3272,12 @@ async function salvarEdicaoPlanejamento() {
                 sucessoTotal++;
             } else {
                 console.log(`➕ [EDIT] Criando novo na turma ${turmaAtual}`);
-                
+
                 const { data: result, error } = await supabase
                     .from('plano_aula')
                     .insert([dadosParaTurma])
                     .select();
-                
+
                 if (error) {
                     console.error('❌ [EDIT] ERRO DO SUPABASE NO INSERT:', error);
                     console.error('❌ [EDIT] Código:', error.code);
@@ -3307,7 +3307,7 @@ async function salvarEdicaoPlanejamento() {
         toast(`⚠️ Erro ao salvar: ${mensagemErro}`, 'error');
         console.error('❌ [EDIT] Falha no salvamento. Erro:', mensagemErro);
     }
-    
+
     console.log('💾 [EDIT] === FIM salvarEdicaoPlanejamento ===');
 }
 
@@ -3316,17 +3316,17 @@ async function salvarEdicaoPlanejamento() {
 // ========================================================================
 async function editarPlanejamentoAnual(id) {
     console.log('🔍 [ANUAL] Editando planejamento ID:', id);
-    
+
     const { data: plano, error } = await supabase
         .from('planejamento_anual')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
+
+    if (error || !plano) {
         console.error('❌ [ANUAL] Erro ao buscar:', error);
-        toast('Erro ao buscar planejamento anual', 'error'); 
-        return; 
+        toast('Erro ao buscar planejamento anual', 'error');
+        return;
     }
 
     console.log('🔍 [ANUAL] Plano encontrado:', plano);
@@ -3336,14 +3336,14 @@ async function editarPlanejamentoAnual(id) {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     // ✅ MOSTRA A VIEW DE EDIÇÃO ANUAL
     const viewEdicao = document.getElementById('view-editar-anual');
     if (viewEdicao) {
         viewEdicao.classList.add('active');
         viewEdicao.style.display = 'block';
     }
-    
+
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
     });
@@ -3356,7 +3356,7 @@ async function editarPlanejamentoAnual(id) {
 // ========================================================================
 async function preencherTelaAnual(plano) {
     console.log('🔍 [ANUAL] Preenchendo tela de edição...', plano);
-    
+
     // Guarda o ID no campo oculto
     document.getElementById('edit_anual_id').value = plano.id;
     console.log('✅ [ANUAL] ID salvo:', plano.id);
@@ -3370,7 +3370,7 @@ async function preencherTelaAnual(plano) {
             const email = localStorage.getItem('sb_email');
             const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
             const data = await res.json();
-            
+
             if (data.turmas) {
                 selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
                 data.turmas.forEach(t => {
@@ -3417,22 +3417,22 @@ async function preencherTelaAnual(plano) {
     setCampo('edit_anual_recuperacao', plano.estrategias_recuperacao);
     setCampo('edit_anual_adaptacoes', plano.adaptacoes_gerais);
     setCampo('edit_anual_projetos', plano.projetos);
-    
+
     toast('📂 Planejamento Anual carregado para edição!', 'success');
 }
 
 function trocarAba(aba) {
     console.log('🔄 [ABAS] Trocando para aba:', aba);
-    
+
     // Esconde todas as abas
     document.querySelectorAll('.conteudo-aba').forEach(el => el.style.display = 'none');
-    
+
     // Mostra a aba selecionada
     const abaSelecionada = document.getElementById(`aba-${aba}`);
     if (abaSelecionada) {
         abaSelecionada.style.display = 'block';
     }
-    
+
     // Atualiza estilo dos botões
     document.querySelectorAll('.btn-aba').forEach(btn => {
         if (btn.dataset.aba === aba) {
@@ -3443,7 +3443,7 @@ function trocarAba(aba) {
             btn.style.color = '#374151';
         }
     });
-    
+
     // Carrega dados da aba selecionada
     if (aba === 'aula' && typeof carregarMeusPlanejamentos === 'function') {
         carregarMeusPlanejamentos();
@@ -3462,7 +3462,7 @@ async function carregarPlanejamentosAnuais() {
     console.log('🔍 [PA] === INÍCIO carregarPlanejamentosAnuais ===');
     const divTabela = document.getElementById('tabelaPlanejamentosAnuais');
     const selectTurma = document.getElementById('filtroPA_Turma');
-    
+
     if (!divTabela) {
         console.error('❌ [PA] div tabelaPlanejamentosAnuais NÃO ENCONTRADA!');
         return;
@@ -3472,16 +3472,16 @@ async function carregarPlanejamentosAnuais() {
     // 1. CARREGAR TURMAS
     // ====================================================================
     let mapaTurmas = {};
-    
+
     try {
         const email = localStorage.getItem('sb_email');
         const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const data = await res.json();
-        
+
         if (data.turmas) {
             data.turmas.forEach(t => { mapaTurmas[t.id] = t.nome; });
             console.log('🔍 [PA] Mapa de turmas criado:', Object.keys(mapaTurmas).length, 'turmas');
-            
+
             if (selectTurma) {
                 const valorAtual = selectTurma.value;
                 selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
@@ -3514,7 +3514,7 @@ async function carregarPlanejamentosAnuais() {
             .select('*')
             .eq('professor_id', professorId)
             .order('ano_letivo', { ascending: false });
-        
+
         if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
         if (anoFiltro) query = query.eq('ano_letivo', parseInt(anoFiltro));
         if (statusFiltro) query = query.eq('status', statusFiltro);
@@ -3541,12 +3541,12 @@ async function carregarPlanejamentosAnuais() {
             </tr>`;
 
         for (const p of planos) {
-            const statusBadge = p.status === 'finalizado' 
+            const statusBadge = p.status === 'finalizado'
                 ? '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>'
                 : '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
-            
+
             const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
-            
+
             // ✅ CORREÇÃO: Aspas simples ao redor de ${p.id}
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
@@ -3578,31 +3578,118 @@ async function carregarPlanejamentosAnuais() {
 // 👁️ VISUALIZAR PLANEJAMENTO ANUAL (MODO LEITURA)
 // ========================================================================
 async function visualizarPlanejamentoAnual(id) {
-    console.log('🔍 [ANUAL] Visualizando ID:', id);
-    
+    console.log('🔍 [ANUAL] Visualizando planejamento ID:', id);
+
     const { data: plano, error } = await supabase
         .from('planejamento_anual')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
-        toast('Erro ao buscar planejamento', 'error'); 
-        return; 
+
+    if (error || !plano) {
+        console.error('❌ [ANUAL] Erro ao buscar:', error);
+        toast('Erro ao buscar planejamento anual', 'error');
+        return;
     }
 
-    // Por enquanto, redireciona para edição (podemos criar modo leitura depois)
-    toast('👁️ Abrindo modo de visualização...', 'info');
-    await editarPlanejamentoAnual(id);
+    console.log('🔍 [ANUAL] Plano encontrado:', plano);
+
+    // Esconde todas as views
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+
+    // Mostra a view de visualização
+    const viewVisualizar = document.getElementById('view-visualizar-anual');
+    if (viewVisualizar) {
+        viewVisualizar.classList.add('active');
+        viewVisualizar.style.display = 'block';
+        console.log('✅ [ANUAL] View de visualização ativada!');
+    } else {
+        console.error('❌ [ANUAL] View view-visualizar-anual NÃO ENCONTRADA!');
+        toast('Erro: tela de visualização não encontrada', 'error');
+        return;
+    }
+
+    // Remove destaque do menu
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+
+    // Preenche os campos após a tela carregar
+    setTimeout(() => preencherTelaVisualizacaoAnual(plano), 300);
 }
 
 // ========================================================================
-// ➕ NOVO PLANEJAMENTO ANUAL
+// 📂 PREENCHER TELA DE VISUALIZAÇÃO ANUAL
 // ========================================================================
-function novoPlanejamentoAnual() {
-    console.log('➕ [PA] Criando novo planejamento anual');
-    toast('🚧 Função de novo planejamento anual em construção!', 'info');
-    // Implementaremos na próxima etapa
+async function preencherTelaVisualizacaoAnual(plano) {
+    console.log('🔍 [ANUAL] Preenchendo tela de visualização...', plano);
+
+    // Guarda o ID no campo oculto
+    document.getElementById('view_anual_id').value = plano.id;
+
+    // Carrega nome da turma
+    let nomeTurma = `Turma ${plano.turma_id}`;
+    try {
+        const email = localStorage.getItem('sb_email');
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        if (data.turmas) {
+            const turma = data.turmas.find(t => t.id === plano.turma_id);
+            if (turma) nomeTurma = turma.nome;
+        }
+    } catch (e) { console.error('Erro ao carregar nome da turma:', e); }
+
+    // Preenche cada campo
+    const setTexto = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = (valor && valor.toString().trim()) ? valor : '—';
+        }
+    };
+
+    setTexto('view_anual_turma', nomeTurma);
+    setTexto('view_anual_ano', plano.ano_letivo);
+    setTexto('view_anual_disciplina', plano.disciplina || 'Matemática');
+
+    // Status com badge
+    const statusEl = document.getElementById('view_anual_status');
+    if (statusEl) {
+        if (plano.status === 'finalizado') {
+            statusEl.innerHTML = '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>';
+        } else {
+            statusEl.innerHTML = '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
+        }
+    }
+
+    setTexto('view_anual_objetivos', plano.objetivos_gerais);
+    setTexto('view_anual_metodologia', plano.metodologia_geral || plano.metodologia_anual);
+    setTexto('view_anual_recursos', plano.recursos_permanentes);
+    setTexto('view_anual_avaliacao', plano.avaliacao_geral || plano.avaliacao_anual);
+    setTexto('view_anual_recuperacao', plano.estrategias_recuperacao);
+    setTexto('view_anual_adaptacoes', plano.adaptacoes_gerais);
+    setTexto('view_anual_projetos', plano.projetos);
+
+    // Metas com formatação
+    setTexto('view_anual_meta_aprov', plano.meta_aprovacao ? `${plano.meta_aprovacao}%` : '-');
+    setTexto('view_anual_meta_part', plano.meta_participacao ? `${plano.meta_participacao}%` : '-');
+
+    console.log('✅ [ANUAL] Tela de visualização preenchida');
+}
+
+// ========================================================================
+// ✏️ IR PARA EDIÇÃO DO ANUAL (a partir da visualização)
+// ========================================================================
+async function irParaEdicaoAnual() {
+    const id = document.getElementById('view_anual_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+    console.log('🔍 [ANUAL] Indo para edição do ID:', id);
+    await editarPlanejamentoAnual(id);
 }
 
 // ========================================================================
@@ -3610,11 +3697,11 @@ function novoPlanejamentoAnual() {
 // ========================================================================
 async function salvarEdicaoAnual() {
     console.log('💾 [ANUAL] Salvando...');
-    
+
     const id = document.getElementById('edit_anual_id').value;
-    if (!id) { 
-        toast('Erro: ID não encontrado', 'error'); 
-        return; 
+    if (!id) {
+        toast('Erro: ID não encontrado', 'error');
+        return;
     }
 
     const pegar = (id) => {
@@ -3666,7 +3753,7 @@ async function carregarPlanejamentosBimestrais() {
     console.log('🔍 [PB] === INÍCIO carregarPlanejamentosBimestrais ===');
     const divTabela = document.getElementById('tabelaPlanejamentosBimestrais');
     const selectTurma = document.getElementById('filtroPB_Turma');
-    
+
     if (!divTabela) {
         console.error('❌ [PB] div tabelaPlanejamentosBimestrais NÃO ENCONTRADA!');
         return;
@@ -3676,15 +3763,15 @@ async function carregarPlanejamentosBimestrais() {
     // 1. CARREGAR TURMAS
     // ====================================================================
     let mapaTurmas = {};
-    
+
     try {
         const email = localStorage.getItem('sb_email');
         const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const data = await res.json();
-        
+
         if (data.turmas) {
             data.turmas.forEach(t => { mapaTurmas[t.id] = t.nome; });
-            
+
             if (selectTurma) {
                 const valorAtual = selectTurma.value;
                 selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
@@ -3719,7 +3806,7 @@ async function carregarPlanejamentosBimestrais() {
             .eq('professor_id', professorId)
             .order('ano_letivo', { ascending: false })
             .order('bimestre', { ascending: true });
-        
+
         if (turmaFiltro) query = query.eq('turma_id', parseInt(turmaFiltro));
         if (anoFiltro) query = query.eq('ano_letivo', parseInt(anoFiltro));
         if (bimestreFiltro) query = query.eq('bimestre', parseInt(bimestreFiltro));
@@ -3749,37 +3836,37 @@ async function carregarPlanejamentosBimestrais() {
             </tr>`;
 
         for (const p of planos) {
-            const statusBadge = p.status === 'finalizado' 
+            const statusBadge = p.status === 'finalizado'
                 ? '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>'
                 : '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
-            
+
             const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
             const bimestreTexto = p.bimestre ? `${p.bimestre}º` : '-';
-            
+
             // Mostra resumo das AEs (extrai apenas os códigos do JSON)
             let aesResumo = '—';
             if (p.aprendizagens_essenciais) {
                 try {
-            // Tenta fazer parse do JSON
-                    const aes = typeof p.aprendizagens_essenciais === 'string' 
-                       ? JSON.parse(p.aprendizagens_essenciais) 
-                       : p.aprendizagens_essenciais;
-        
-                   if (Array.isArray(aes)) {
-                       // Extrai apenas os códigos (ex: "AE1", "AE2")
-                       const codigos = aes.map(ae => ae.codigo || `AE${ae.id}`).join(', ');
-                       aesResumo = codigos.length > 40 ? codigos.substring(0, 40) + '...' : codigos;
+                    // Tenta fazer parse do JSON
+                    const aes = typeof p.aprendizagens_essenciais === 'string'
+                        ? JSON.parse(p.aprendizagens_essenciais)
+                        : p.aprendizagens_essenciais;
+
+                    if (Array.isArray(aes)) {
+                        // Extrai apenas os códigos (ex: "AE1", "AE2")
+                        const codigos = aes.map(ae => ae.codigo || `AE${ae.id}`).join(', ');
+                        aesResumo = codigos.length > 40 ? codigos.substring(0, 40) + '...' : codigos;
                     } else {
-                       aesResumo = p.aprendizagens_essenciais;
+                        aesResumo = p.aprendizagens_essenciais;
                     }
                 } catch (e) {
-                   // Se não for JSON válido, mostra o texto cru
-                    aesResumo = p.aprendizagens_essenciais.length > 40 
-                       ? p.aprendizagens_essenciais.substring(0, 40) + '...' 
+                    // Se não for JSON válido, mostra o texto cru
+                    aesResumo = p.aprendizagens_essenciais.length > 40
+                        ? p.aprendizagens_essenciais.substring(0, 40) + '...'
                         : p.aprendizagens_essenciais;
+                }
             }
-        }
-            
+
             // ✅ Aspas simples ao redor do UUID
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
@@ -3806,7 +3893,7 @@ async function carregarPlanejamentosBimestrais() {
         console.error('❌ [PB] Erro:', e);
         divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro ao carregar: ${e.message}</p>`;
     }
-    
+
     console.log('🔍 [PB] === FIM carregarPlanejamentosBimestrais ===');
 }
 
@@ -3815,17 +3902,17 @@ async function carregarPlanejamentosBimestrais() {
 // ========================================================================
 async function editarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
-    
+
     const { data: plano, error } = await supabase
         .from('planejamentos')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
+
+    if (error || !plano) {
         console.error('❌ [PB] Erro ao buscar:', error);
-        toast('Erro ao buscar planejamento bimestral', 'error'); 
-        return; 
+        toast('Erro ao buscar planejamento bimestral', 'error');
+        return;
     }
 
     console.log('🔍 [PB] Plano encontrado:', plano);
@@ -3835,7 +3922,7 @@ async function editarPlanejamentoBimestral(id) {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     // ✅ MOSTRA A VIEW DE EDIÇÃO (usando getElementById)
     const viewEdicao = document.getElementById('view-editar-bimestral');
     if (viewEdicao) {
@@ -3847,7 +3934,7 @@ async function editarPlanejamentoBimestral(id) {
         toast('Erro: tela de edição não encontrada', 'error');
         return;
     }
-    
+
     // Remove destaque do menu
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
@@ -3862,7 +3949,7 @@ async function editarPlanejamentoBimestral(id) {
 // ========================================================================
 async function preencherTelaBimestral(plano) {
     console.log('🔍 [PB] Preenchendo tela de edição...', plano);
-    
+
     // Guarda o ID no campo oculto
     document.getElementById('edit_bim_id').value = plano.id;
     console.log('✅ [PB] ID salvo:', plano.id);
@@ -3874,7 +3961,7 @@ async function preencherTelaBimestral(plano) {
             const email = localStorage.getItem('sb_email');
             const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
             const data = await res.json();
-            
+
             if (data.turmas) {
                 selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
                 data.turmas.forEach(t => {
@@ -3921,7 +4008,7 @@ async function preencherTelaBimestral(plano) {
     setCampo('edit_bim_recuperacao', plano.recuperacao);
     setCampo('edit_bim_adaptacoes', plano.adaptacoes);
     setTimeout(() => atualizarChipsAEs(), 100);
-    
+
     toast('📂 Planejamento Bimestral carregado para edição!', 'success');
 }
 
@@ -3930,11 +4017,11 @@ async function preencherTelaBimestral(plano) {
 // ========================================================================
 async function salvarEdicaoBimestral() {
     console.log('💾 [PB] Salvando...');
-    
+
     const id = document.getElementById('edit_bim_id').value;
-    if (!id) { 
-        toast('Erro: ID não encontrado', 'error'); 
-        return; 
+    if (!id) {
+        toast('Erro: ID não encontrado', 'error');
+        return;
     }
 
     const pegar = (id) => {
@@ -3991,17 +4078,17 @@ async function salvarEdicaoBimestral() {
 // ========================================================================
 async function visualizarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Visualizando planejamento bimestral ID:', id);
-    
+
     const { data: plano, error } = await supabase
         .from('planejamentos')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
+
+    if (error || !plano) {
         console.error('❌ [PB] Erro ao buscar:', error);
-        toast('Erro ao buscar planejamento bimestral', 'error'); 
-        return; 
+        toast('Erro ao buscar planejamento bimestral', 'error');
+        return;
     }
 
     console.log('🔍 [PB] Plano encontrado:', plano);
@@ -4011,14 +4098,14 @@ async function visualizarPlanejamentoBimestral(id) {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     // ✅ MOSTRA A VIEW DE VISUALIZAÇÃO (usando getElementById)
     const viewVisualizar = document.getElementById('view-visualizar-bimestral');
     if (viewVisualizar) {
         viewVisualizar.classList.add('active');
         viewVisualizar.style.display = 'block';
     }
-    
+
     // Remove destaque do menu
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
@@ -4033,7 +4120,7 @@ async function visualizarPlanejamentoBimestral(id) {
 // ========================================================================
 async function preencherTelaVisualizacaoBimestral(plano) {
     console.log('🔍 [PB] Preenchendo tela de visualização...', plano);
-    
+
     // Guarda o ID no campo oculto
     document.getElementById('view_bim_id').value = plano.id;
 
@@ -4061,7 +4148,7 @@ async function preencherTelaVisualizacaoBimestral(plano) {
     setTexto('view_bim_ano', plano.ano_letivo);
     setTexto('view_bim_bimestre', plano.bimestre ? `${plano.bimestre}º Bimestre` : '-');
     setTexto('view_bim_disciplina', plano.disciplina || 'Matemática');
-    
+
     // Status com badge
     const statusEl = document.getElementById('view_bim_status');
     if (statusEl) {
@@ -4080,14 +4167,14 @@ async function preencherTelaVisualizacaoBimestral(plano) {
     setTexto('view_bim_avaliacao', plano.avaliacao);
     setTexto('view_bim_recuperacao', plano.recuperacao);
     setTexto('view_bim_adaptacoes', plano.adaptacoes);
-    
+
     // Metas com formatação
     setTexto('view_bim_meta_aprov', plano.meta_aprovacao ? `${plano.meta_aprovacao}%` : '-');
     setTexto('view_bim_meta_part', plano.meta_participacao ? `${plano.meta_participacao}%` : '-');
 
     // Renderiza os chips de AEs
     renderizarChipsVisualizacaoBimestral(plano.aprendizagens_essenciais);
-    
+
     console.log('✅ [PB] Tela de visualização preenchida');
 }
 
@@ -4097,7 +4184,7 @@ async function preencherTelaVisualizacaoBimestral(plano) {
 function renderizarChipsVisualizacaoBimestral(aesJson) {
     const chipsContainer = document.getElementById('view_bim_aes_chips');
     if (!chipsContainer) return;
-    
+
     let aes = [];
     try {
         if (aesJson) {
@@ -4106,12 +4193,12 @@ function renderizarChipsVisualizacaoBimestral(aesJson) {
     } catch (e) {
         console.warn('⚠️ [PB] JSON de AEs inválido:', e);
     }
-    
+
     if (aes.length === 0) {
         chipsContainer.innerHTML = '<span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>';
         return;
     }
-    
+
     chipsContainer.innerHTML = aes.map(ae => {
         const codigo = ae.codigo || `AE${ae.id}`;
         const unidade = ae.unidade_tematica ? ` • ${ae.unidade_tematica}` : '';
@@ -4162,9 +4249,9 @@ function atualizarChipsAEs() {
     const jsonField = document.getElementById('edit_bim_aes');
     const chipsContainer = document.getElementById('chipsAEsContainer');
     const hiddenField = document.getElementById('edit_bim_aes_json');
-    
+
     if (!chipsContainer) return;
-    
+
     let aes = [];
     try {
         const valor = jsonField?.value;
@@ -4174,16 +4261,16 @@ function atualizarChipsAEs() {
     } catch (e) {
         console.warn('⚠️ [PB] JSON de AEs inválido:', e);
     }
-    
+
     // Guarda no campo oculto
     if (hiddenField) hiddenField.value = JSON.stringify(aes);
-    
+
     // Renderiza os chips
     if (aes.length === 0) {
         chipsContainer.innerHTML = '<span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>';
         return;
     }
-    
+
     chipsContainer.innerHTML = aes.map((ae, index) => {
         const codigo = ae.codigo || `AE${ae.id}`;
         const unidade = ae.unidade_tematica ? ` • ${ae.unidade_tematica}` : '';
@@ -4203,8 +4290,8 @@ function removerAE(index) {
     let aes = [];
     try {
         aes = JSON.parse(jsonField.value || '[]');
-    } catch (e) {}
-    
+    } catch (e) { }
+
     aes.splice(index, 1);
     jsonField.value = JSON.stringify(aes);
     atualizarChipsAEs();
@@ -4214,7 +4301,7 @@ function removerAE(index) {
 // Abre o modal de seleção
 async function abrirModalSelecionarAE() {
     console.log('🎯 [PB] Abrindo modal de seleção de AEs');
-    
+
     // Carrega as AEs já selecionadas
     const jsonField = document.getElementById('edit_bim_aes');
     try {
@@ -4222,13 +4309,13 @@ async function abrirModalSelecionarAE() {
     } catch (e) {
         aesTemporariasModal = [];
     }
-    
+
     // Define o ano e bimestre baseado nos campos da tela
     const ano = document.getElementById('edit_bim_ano')?.value || '6';
     const bimestre = document.getElementById('edit_bim_bimestre')?.value || '1';
     document.getElementById('modalAE_ano').value = ano;
     document.getElementById('modalAE_bimestre').value = bimestre;
-    
+
     // Mostra o modal
     const modal = document.getElementById('modalSelecionarAE');
     if (modal) {
@@ -4243,7 +4330,7 @@ async function abrirModalSelecionarAE() {
         modal.style.background = 'rgba(0,0,0,0.5)';
         modal.style.zIndex = '9999';
     }
-    
+
     await carregarAEsDoModal();
 }
 
@@ -4260,10 +4347,10 @@ async function carregarAEsDoModal() {
     const ano = document.getElementById('modalAE_ano').value;
     const bimestre = document.getElementById('modalAE_bimestre').value;
     const listaDiv = document.getElementById('listaAEsModal');
-    
+
     if (!listaDiv) return;
     listaDiv.innerHTML = '<p style="text-align: center; color: #666;">⏳ Carregando AEs...</p>';
-    
+
     try {
         // ✅ USA A TABELA CORRETA: aprendizagens_essenciais
         let query = supabase
@@ -4272,22 +4359,22 @@ async function carregarAEsDoModal() {
             .eq('ano', parseInt(ano))
             .eq('bimestre', parseInt(bimestre))
             .order('codigo', { ascending: true });
-        
+
         const { data: aes, error } = await query;
-        
+
         if (error) {
             console.error('❌ Erro Supabase:', error);
             throw error;
         }
-        
+
         if (!aes || aes.length === 0) {
             listaDiv.innerHTML = '<p style="text-align: center; color: #666;">Nenhuma AE encontrada para este ano/bimestre.</p>';
             return;
         }
-        
+
         console.log(`✅ [PB] ${aes.length} AEs carregadas da tabela aprendizagens_essenciais`);
         console.log('📋 Primeira AE:', aes[0]); // Para debug
-        
+
         renderizarAEsNoModal(aes);
     } catch (e) {
         console.error('❌ Erro ao carregar AEs:', e);
@@ -4301,31 +4388,31 @@ async function carregarAEsDoModal() {
 function renderizarAEsNoModal(aes) {
     const listaDiv = document.getElementById('listaAEsModal');
     const busca = document.getElementById('modalAE_busca')?.value.toLowerCase() || '';
-    
+
     if (!listaDiv) return;
-    
+
     // Filtra pela busca (código, título, unidade temática, habilidade BNCC)
     const aesFiltradas = aes.filter(ae => {
         const codigo = (ae.codigo || '').toString().toLowerCase();
         const titulo = (ae.titulo || '').toLowerCase();
         const unidade = (ae.unidade_tematica || '').toLowerCase();
         const bncc = (ae.habilidade_bncc || '').toLowerCase();
-        return codigo.includes(busca) || titulo.includes(busca) || 
-               unidade.includes(busca) || bncc.includes(busca);
+        return codigo.includes(busca) || titulo.includes(busca) ||
+            unidade.includes(busca) || bncc.includes(busca);
     });
-    
+
     if (aesFiltradas.length === 0) {
         listaDiv.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhuma AE corresponde à busca.</p>';
         return;
     }
-    
+
     listaDiv.innerHTML = aesFiltradas.map(ae => {
         const selecionada = aesTemporariasModal.some(a => a.id === ae.id);
         const codigo = ae.codigo || `AE${ae.id}`;
         const titulo = ae.titulo || 'Sem título';
         const unidade = ae.unidade_tematica || '';
         const bncc = ae.habilidade_bncc || '';
-        
+
         return `
             <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-bottom: 1px solid #e5e7eb; cursor: pointer; background: ${selecionada ? '#f0f9ff' : 'white'}; transition: background 0.2s;">
                 <input type="checkbox" class="chk-ae-modal" value="${ae.id}" 
@@ -4347,7 +4434,7 @@ function renderizarAEsNoModal(aes) {
             </label>
         `;
     }).join('');
-    
+
     console.log(`✅ [PB] ${aesFiltradas.length} AEs renderizadas no modal`);
 }
 
@@ -4369,17 +4456,17 @@ function confirmarSelecaoAEs() {
         unidade_tematica: cb.dataset.unidade,
         habilidade_bncc: cb.dataset.bncc
     }));
-    
+
     // Atualiza o campo JSON
     const jsonField = document.getElementById('edit_bim_aes');
     jsonField.value = JSON.stringify(novasAEs);
-    
+
     // Atualiza os chips visuais
     atualizarChipsAEs();
-    
+
     // Fecha o modal
     fecharModalSelecionarAE();
-    
+
     console.log('✅ [PB] AEs atualizadas:', novasAEs.length);
     toast(`✅ ${novasAEs.length} AE(s) selecionada(s)!`, 'success');
 }
@@ -4387,6 +4474,6 @@ function confirmarSelecaoAEs() {
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     console.log("🟢 Página carregada. Iniciando sistema...");
 });

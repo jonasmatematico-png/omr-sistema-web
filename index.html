@@ -1417,6 +1417,139 @@
             </div>
 
             <!-- ============================================================ -->
+            <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO ANUAL (MODO LEITURA) -->
+            <!-- ============================================================ -->
+            <div id="view-visualizar-anual" class="view">
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin: 0;">👁️ Visualizar Planejamento Anual</h2>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-primary" onclick="irParaEdicaoAnual()">
+                            ✏️ Editar este planejamento
+                        </button>
+                        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
+                            ← Voltar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Campo oculto para guardar o ID -->
+                <input type="hidden" id="view_anual_id" value="">
+
+                <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                                <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                                <div id="view_anual_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">
+                                    -</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">📆 ANO LETIVO</small>
+                                <div id="view_anual_ano" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <small style="color: #6b7280; font-weight: 600;">📚 DISCIPLINA</small>
+                                <div id="view_anual_disciplina"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
+                                <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
+                                <div id="view_anual_status"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Pedagógico -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS GERAIS</small>
+                            <div id="view_anual_objetivos"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🛠️ METODOLOGIA GERAL</small>
+                            <div id="view_anual_metodologia"
+                                style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">📦 RECURSOS PERMANENTES</small>
+                            <div id="view_anual_recursos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Avaliação e Metas -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Metas</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO GERAL</small>
+                            <div id="view_anual_avaliacao"
+                                style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                                -</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">🏆 META DE APROVAÇÃO</small>
+                                <div id="view_anual_meta_aprov"
+                                    style="font-size: 18px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                                <small style="color: #6b7280; font-weight: 600;">🤝 META DE PARTICIPAÇÃO</small>
+                                <div id="view_anual_meta_part"
+                                    style="font-size: 18px; font-weight: bold; color: #3b82f6; margin-top: 4px;">-</div>
+                            </div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🔄 ESTRATÉGIAS DE RECUPERAÇÃO</small>
+                            <div id="view_anual_recuperacao"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: Inclusão e Projetos -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">🧩 Inclusão e Projetos</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÕES GERAIS (NEE)</small>
+                            <div id="view_anual_adaptacoes"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🚀 PROJETOS</small>
+                            <div id="view_anual_projetos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
             <!-- ✅ VIEW: EDITAR PLANEJAMENTO BIMESTRAL -->
             <!-- ============================================================ -->
             <div id="view-editar-bimestral" class="view">
