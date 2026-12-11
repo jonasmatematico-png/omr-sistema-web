@@ -3358,12 +3358,18 @@ async function editarPlanejamentoAnual(id) {
 }
 
 // ========================================================================
-// 📂 PREENCHER TELA DE EDIÇÃO ANUAL
+// 📂 PREENCHER TELA DE EDIÇÃO ANUAL (COM TURMA CORRETA)
 // ========================================================================
 async function preencherTelaAnual(plano) {
     console.log('🔍 [ANUAL] Preenchendo tela de edição...', plano);
     
-    // Carrega turmas no select (para mostrar o nome, mesmo que readonly)
+    // Guarda o ID no campo oculto
+    document.getElementById('edit_anual_id').value = plano.id;
+    console.log('✅ [ANUAL] ID salvo:', plano.id);
+
+    // ====================================================================
+    // 1. CARREGAR TURMAS NO SELECT
+    // ====================================================================
     const selectTurma = document.getElementById('edit_anual_turma');
     if (selectTurma) {
         try {
@@ -3372,33 +3378,38 @@ async function preencherTelaAnual(plano) {
             const data = await res.json();
             
             if (data.turmas) {
-                selectTurma.innerHTML = '';
+                selectTurma.innerHTML = '<option value="">Selecione a turma</option>';
                 data.turmas.forEach(t => {
                     const opt = document.createElement('option');
                     opt.value = t.id;
                     opt.text = t.nome;
-                    if (t.id === plano.turma_id) opt.selected = true;
+                    // Marca a turma do planejamento como selecionada
+                    if (parseInt(t.id) === parseInt(plano.turma_id)) {
+                        opt.selected = true;
+                    }
                     selectTurma.appendChild(opt);
                 });
+                console.log(`✅ [ANUAL] ${data.turmas.length} turmas carregadas no select`);
             }
         } catch (e) {
-            console.error('Erro ao carregar turmas na edição:', e);
-            selectTurma.value = plano.turma_id;
+            console.error('❌ [ANUAL] Erro ao carregar turmas:', e);
+            // Fallback: mostra o ID
+            selectTurma.innerHTML = `<option value="${plano.turma_id}" selected>Turma ${plano.turma_id}</option>`;
         }
     }
 
-    // Preenche todos os campos
+    // ====================================================================
+    // 2. PREENCHER OS DEMAIS CAMPOS
+    // ====================================================================
     const setCampo = (id, valor) => {
         const el = document.getElementById(id);
         if (el && valor !== null && valor !== undefined) {
             el.value = valor;
             console.log(`✅ [ANUAL] ${id} = ${valor}`);
+        } else if (el) {
+            console.warn(`⚠️ [ANUAL] ${id} sem valor ou não encontrado`);
         }
     };
-
-    // Guarda o ID no campo oculto
-    document.getElementById('edit_anual_id').value = plano.id;
-    console.log('✅ [ANUAL] ID salvo:', plano.id);
 
     setCampo('edit_anual_ano', plano.ano_letivo);
     setCampo('edit_anual_disciplina', plano.disciplina);

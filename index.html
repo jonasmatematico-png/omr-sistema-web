@@ -1100,8 +1100,10 @@
             <h3 style="margin-top: 0;">📅 Dados Gerais</h3>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
                 <div class="form-group">
-                    <label>🏫 Turma (ID)</label>
-                    <input type="number" id="edit_anual_turma" class="form-control" readonly style="background: #f3f4f6;">
+                    <label>🏫 Turma</label>
+                    <select id="edit_anual_turma" class="form-control" style="background: #f3f4f6; cursor: not-allowed;">
+                        <option value="">Carregando turmas...</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label>📆 Ano Letivo</label>
