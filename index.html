@@ -1013,6 +1013,106 @@
 </div>
 
 <!-- ============================================================ -->
+<!-- ✅ VIEW: EDITAR PLANEJAMENTO ANUAL -->
+<!-- ============================================================ -->
+<div id="view-editar-anual" class="view">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0;">✏️ Editar Planejamento Anual</h2>
+        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">← Voltar</button>
+    </div>
+
+    <input type="hidden" id="edit_anual_id" value="">
+
+    <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+        <!-- CARD 1: Dados Gerais -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">📅 Dados Gerais</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                <div class="form-group">
+                    <label>🏫 Turma (ID)</label>
+                    <input type="number" id="edit_anual_turma" class="form-control" readonly style="background: #f3f4f6;">
+                </div>
+                <div class="form-group">
+                    <label>📆 Ano Letivo</label>
+                    <input type="number" id="edit_anual_ano" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>📚 Disciplina</label>
+                    <input type="text" id="edit_anual_disciplina" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>📊 Status</label>
+                    <select id="edit_anual_status" class="form-control">
+                        <option value="rascunho">Rascunho</option>
+                        <option value="finalizado">Finalizado</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2: Pedagógico -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">📝 Conteúdo Pedagógico</h3>
+            <div class="form-group">
+                <label>🎯 Objetivos Gerais</label>
+                <textarea id="edit_anual_objetivos" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🛠️ Metodologia Geral</label>
+                <textarea id="edit_anual_metodologia" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>📦 Recursos Permanentes</label>
+                <textarea id="edit_anual_recursos" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+
+        <!-- CARD 3: Avaliação e Metas -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">✅ Avaliação e Metas</h3>
+            <div class="form-group">
+                <label>📝 Avaliação Geral</label>
+                <textarea id="edit_anual_avaliacao" class="form-control" rows="3"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                    <label>🎯 Meta de Aprovação (%)</label>
+                    <input type="number" id="edit_anual_meta_aprov" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>🎯 Meta de Participação (%)</label>
+                    <input type="number" id="edit_anual_meta_part" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>🔄 Estratégias de Recuperação</label>
+                <textarea id="edit_anual_recuperacao" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- CARD 4: Inclusão e Projetos -->
+        <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+            <h3 style="margin-top: 0;">🧩 Inclusão e Projetos</h3>
+            <div class="form-group">
+                <label>🔄 Adaptações Gerais (NEE)</label>
+                <textarea id="edit_anual_adaptacoes" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label>🚀 Projetos</label>
+                <textarea id="edit_anual_projetos" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- BOTÕES -->
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-primary" style="flex: 1; padding: 14px;" onclick="salvarEdicaoAnual()">💾 Salvar Alterações</button>
+            <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">❌ Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
 <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO (MODO LEITURA) -->
 <!-- ============================================================ -->
 <div id="view-visualizar-planejamento" class="view">

@@ -3328,6 +3328,102 @@ async function salvarEdicaoPlanejamento() {
 }
 
 // ========================================================================
+// ✏️ EDITAR PLANEJAMENTO ANUAL
+// ========================================================================
+async function editarPlanejamentoAnual(id) {
+    console.log('🔍 [ANUAL] Editando ID:', id);
+    
+    const { data: plano, error } = await supabase
+        .from('planejamento_anual')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        toast('Erro ao buscar planejamento anual', 'error'); 
+        return; 
+    }
+
+    // Abre a tela
+    navegarPara('view-editar-anual', document.querySelector('[data-view=view-editar-anual]'));
+    setTimeout(() => preencherTelaAnual(plano), 300);
+}
+
+// ========================================================================
+// 📂 PREENCHER TELA ANUAL
+// ========================================================================
+function preencherTelaAnual(plano) {
+    console.log('🔍 [ANUAL] Preenchendo tela...', plano);
+    
+    document.getElementById('edit_anual_id').value = plano.id;
+    
+    const setCampo = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el && valor !== null && valor !== undefined) el.value = valor;
+    };
+
+    setCampo('edit_anual_turma', plano.turma_id);
+    setCampo('edit_anual_ano', plano.ano_letivo);
+    setCampo('edit_anual_disciplina', plano.disciplina);
+    setCampo('edit_anual_status', plano.status || 'rascunho');
+    setCampo('edit_anual_objetivos', plano.objetivos_gerais);
+    setCampo('edit_anual_metodologia', plano.metodologia_geral || plano.metodologia_anual);
+    setCampo('edit_anual_recursos', plano.recursos_permanentes);
+    setCampo('edit_anual_avaliacao', plano.avaliacao_geral || plano.avaliacao_anual);
+    setCampo('edit_anual_meta_aprov', plano.meta_aprovacao);
+    setCampo('edit_anual_meta_part', plano.meta_participacao);
+    setCampo('edit_anual_recuperacao', plano.estrategias_recuperacao);
+    setCampo('edit_anual_adaptacoes', plano.adaptacoes_gerais);
+    setCampo('edit_anual_projetos', plano.projetos);
+    
+    toast('📂 Planejamento Anual carregado!', 'success');
+}
+
+// ========================================================================
+// 💾 SALVAR EDIÇÃO ANUAL
+// ========================================================================
+async function salvarEdicaoAnual() {
+    console.log('💾 [ANUAL] Salvando...');
+    
+    const id = document.getElementById('edit_anual_id').value;
+    if (!id) { toast('Erro: ID não encontrado', 'error'); return; }
+
+    const pegar = (id) => document.getElementById(id)?.value;
+
+    const dados = {
+        turma_id: parseInt(pegar('edit_anual_turma')),
+        ano_letivo: parseInt(pegar('edit_anual_ano')),
+        disciplina: pegar('edit_anual_disciplina'),
+        status: pegar('edit_anual_status'),
+        objetivos_gerais: pegar('edit_anual_objetivos'),
+        metodologia_geral: pegar('edit_anual_metodologia'),
+        recursos_permanentes: pegar('edit_anual_recursos'),
+        avaliacao_geral: pegar('edit_anual_avaliacao'),
+        meta_aprovacao: parseFloat(pegar('edit_anual_meta_aprov')),
+        meta_participacao: parseFloat(pegar('edit_anual_meta_part')),
+        estrategias_recuperacao: pegar('edit_anual_recuperacao'),
+        adaptacoes_gerais: pegar('edit_anual_adaptacoes'),
+        projetos: pegar('edit_anual_projetos'),
+        updated_at: new Date().toISOString()
+    };
+
+    console.log('🔍 [ANUAL] Dados:', dados);
+
+    const { error } = await supabase
+        .from('planejamento_anual')
+        .update(dados)
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ Erro:', error);
+        toast('Erro ao salvar: ' + error.message, 'error');
+    } else {
+        toast('✅ Planejamento Anual salvo!', 'success');
+        setTimeout(() => voltarMeusPlanejamentos(), 1000);
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function() {
