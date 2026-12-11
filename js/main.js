@@ -3416,7 +3416,7 @@ function trocarAba(aba) {
 }
 
 // ========================================================================
-// 🗓️ CARREGAR PLANEJAMENTOS ANUAIS (COM NOMES REAIS DAS TURMAS)
+// 🗓️ CARREGAR PLANEJAMENTOS ANUAIS (COM NOMES REAIS E BOTÕES CORRIGIDOS)
 // ========================================================================
 async function carregarPlanejamentosAnuais() {
     console.log('🔍 [PA] === INÍCIO carregarPlanejamentosAnuais ===');
@@ -3429,7 +3429,7 @@ async function carregarPlanejamentosAnuais() {
     }
 
     // ====================================================================
-    // 1. CARREGAR TURMAS (sempre, e criar mapa id → nome)
+    // 1. CARREGAR TURMAS
     // ====================================================================
     let mapaTurmas = {};
     
@@ -3439,12 +3439,9 @@ async function carregarPlanejamentosAnuais() {
         const data = await res.json();
         
         if (data.turmas) {
-            data.turmas.forEach(t => {
-                mapaTurmas[t.id] = t.nome;
-            });
+            data.turmas.forEach(t => { mapaTurmas[t.id] = t.nome; });
             console.log('🔍 [PA] Mapa de turmas criado:', Object.keys(mapaTurmas).length, 'turmas');
             
-            // Preenche o filtro de turma (sempre recria para garantir)
             if (selectTurma) {
                 const valorAtual = selectTurma.value;
                 selectTurma.innerHTML = '<option value="">Todas as turmas</option>';
@@ -3454,9 +3451,7 @@ async function carregarPlanejamentosAnuais() {
                     opt.text = t.nome;
                     selectTurma.appendChild(opt);
                 });
-                // Restaura a seleção anterior, se existir
                 if (valorAtual) selectTurma.value = valorAtual;
-                console.log('✅ [PA] Filtro de turmas populado');
             }
         }
     } catch (e) {
@@ -3464,7 +3459,7 @@ async function carregarPlanejamentosAnuais() {
     }
 
     // ====================================================================
-    // 2. BUSCAR PLANEJAMENTOS ANUAIS
+    // 2. BUSCAR PLANEJAMENTOS
     // ====================================================================
     const professorId = getUsuarioLogadoId();
     const turmaFiltro = document.getElementById('filtroPA_Turma')?.value;
@@ -3489,12 +3484,12 @@ async function carregarPlanejamentosAnuais() {
         if (error) throw error;
 
         if (!planos || planos.length === 0) {
-            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento anual encontrado.<br><br><em>Clique em "➕ Novo Planejamento Anual" para criar o primeiro!</em></p>';
+            divTabela.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Nenhum planejamento anual encontrado.</p>';
             return;
         }
 
         // ====================================================================
-        // 3. MONTAR TABELA COM NOMES REAIS
+        // 3. MONTAR TABELA (COM ASPAS CORRETAS NOS BOTÕES!)
         // ====================================================================
         let html = `<table style="width: 100%; border-collapse: collapse; font-size: 14px;">
             <tr style="background: #f3f4f6; border-bottom: 2px solid #e5e7eb;">
@@ -3510,9 +3505,9 @@ async function carregarPlanejamentosAnuais() {
                 ? '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Finalizado</span>'
                 : '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
             
-            // ✅ USA O NOME REAL DA TURMA (com fallback)
             const nomeTurma = mapaTurmas[p.turma_id] || `Turma ${p.turma_id}`;
             
+            // ✅ CORREÇÃO: Aspas simples ao redor de ${p.id}
             html += `<tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 10px;"><strong>${p.ano_letivo}</strong></td>
                 <td style="padding: 10px;">
@@ -3523,21 +3518,19 @@ async function carregarPlanejamentosAnuais() {
                 <td style="padding: 10px;">${p.disciplina || 'Matemática'}</td>
                 <td style="padding: 10px;">${statusBadge}</td>
                 <td style="padding: 10px; text-align: center;">
-                    <button class="btn btn-sm btn-secondary" onclick="visualizarPlanejamentoAnual(${p.id})" title="Visualizar">👁️</button>
-                    <button class="btn btn-sm btn-primary" onclick="editarPlanejamentoAnual(${p.id})" title="Editar">✏️</button>
+                    <button class="btn btn-sm btn-secondary" onclick="visualizarPlanejamentoAnual('${p.id}')" title="Visualizar">👁️</button>
+                    <button class="btn btn-sm btn-primary" onclick="editarPlanejamentoAnual('${p.id}')" title="Editar">✏️</button>
                 </td>
             </tr>`;
         }
         html += '</table>';
         divTabela.innerHTML = html;
-        console.log(`✅ [PA] ${planos.length} planejamentos anuais carregados com nomes de turmas.`);
+        console.log(`✅ [PA] ${planos.length} planejamentos anuais carregados.`);
 
     } catch (e) {
         console.error('❌ [PA] Erro:', e);
-        divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro ao carregar: ${e.message}</p>`;
+        divTabela.innerHTML = `<p style="color: red; text-align: center;">Erro: ${e.message}</p>`;
     }
-    
-    console.log('🔍 [PA] === FIM carregarPlanejamentosAnuais ===');
 }
 
 // ========================================================================
