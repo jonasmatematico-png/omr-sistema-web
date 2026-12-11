@@ -3330,11 +3330,12 @@ async function salvarEdicaoPlanejamento() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO ANUAL
+// ✏️ EDITAR PLANEJAMENTO ANUAL (VERSÃO REAL)
 // ========================================================================
 async function editarPlanejamentoAnual(id) {
-    console.log('🔍 [ANUAL] Editando ID:', id);
+    console.log('🔍 [ANUAL] Editando planejamento ID:', id);
     
+    // 1. Busca o planejamento no banco
     const { data: plano, error } = await supabase
         .from('planejamento_anual')
         .select('*')
@@ -3342,29 +3343,63 @@ async function editarPlanejamentoAnual(id) {
         .single();
     
     if (error || !plano) { 
+        console.error('❌ [ANUAL] Erro ao buscar:', error);
         toast('Erro ao buscar planejamento anual', 'error'); 
         return; 
     }
 
-    // Abre a tela
+    console.log('🔍 [ANUAL] Plano encontrado:', plano);
+
+    // 2. Abre a tela de edição
     navegarPara('view-editar-anual', document.querySelector('[data-view=view-editar-anual]'));
-    setTimeout(() => preencherTelaAnual(plano), 300);
+    
+    // 3. Preenche os campos após a tela carregar
+    setTimeout(() => preencherTelaAnual(plano), 400);
 }
 
 // ========================================================================
-// 📂 PREENCHER TELA ANUAL
+// 📂 PREENCHER TELA DE EDIÇÃO ANUAL
 // ========================================================================
-function preencherTelaAnual(plano) {
-    console.log('🔍 [ANUAL] Preenchendo tela...', plano);
+async function preencherTelaAnual(plano) {
+    console.log('🔍 [ANUAL] Preenchendo tela de edição...', plano);
     
-    document.getElementById('edit_anual_id').value = plano.id;
-    
+    // Carrega turmas no select (para mostrar o nome, mesmo que readonly)
+    const selectTurma = document.getElementById('edit_anual_turma');
+    if (selectTurma) {
+        try {
+            const email = localStorage.getItem('sb_email');
+            const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            
+            if (data.turmas) {
+                selectTurma.innerHTML = '';
+                data.turmas.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.text = t.nome;
+                    if (t.id === plano.turma_id) opt.selected = true;
+                    selectTurma.appendChild(opt);
+                });
+            }
+        } catch (e) {
+            console.error('Erro ao carregar turmas na edição:', e);
+            selectTurma.value = plano.turma_id;
+        }
+    }
+
+    // Preenche todos os campos
     const setCampo = (id, valor) => {
         const el = document.getElementById(id);
-        if (el && valor !== null && valor !== undefined) el.value = valor;
+        if (el && valor !== null && valor !== undefined) {
+            el.value = valor;
+            console.log(`✅ [ANUAL] ${id} = ${valor}`);
+        }
     };
 
-    setCampo('edit_anual_turma', plano.turma_id);
+    // Guarda o ID no campo oculto
+    document.getElementById('edit_anual_id').value = plano.id;
+    console.log('✅ [ANUAL] ID salvo:', plano.id);
+
     setCampo('edit_anual_ano', plano.ano_letivo);
     setCampo('edit_anual_disciplina', plano.disciplina);
     setCampo('edit_anual_status', plano.status || 'rascunho');
@@ -3378,7 +3413,7 @@ function preencherTelaAnual(plano) {
     setCampo('edit_anual_adaptacoes', plano.adaptacoes_gerais);
     setCampo('edit_anual_projetos', plano.projetos);
     
-    toast('📂 Planejamento Anual carregado!', 'success');
+    toast('📂 Planejamento Anual carregado para edição!', 'success');
 }
 
 // ========================================================================
@@ -3543,12 +3578,25 @@ async function editarPlanejamentoAnual(id) {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR PLANEJAMENTO ANUAL
+// 👁️ VISUALIZAR PLANEJAMENTO ANUAL (MODO LEITURA)
 // ========================================================================
 async function visualizarPlanejamentoAnual(id) {
-    console.log('🔍 [PA] Visualizando planejamento anual ID:', id);
-    toast('🚧 Função de visualização do planejamento anual em construção!', 'info');
-    // Implementaremos na próxima etapa
+    console.log('🔍 [ANUAL] Visualizando ID:', id);
+    
+    const { data: plano, error } = await supabase
+        .from('planejamento_anual')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        toast('Erro ao buscar planejamento', 'error'); 
+        return; 
+    }
+
+    // Por enquanto, redireciona para edição (podemos criar modo leitura depois)
+    toast('👁️ Abrindo modo de visualização...', 'info');
+    await editarPlanejamentoAnual(id);
 }
 
 // ========================================================================
@@ -3561,15 +3609,21 @@ function novoPlanejamentoAnual() {
 }
 
 // ========================================================================
-// 💾 SALVAR EDIÇÃO ANUAL
+// 💾 SALVAR EDIÇÃO DO PLANEJAMENTO ANUAL
 // ========================================================================
 async function salvarEdicaoAnual() {
     console.log('💾 [ANUAL] Salvando...');
     
     const id = document.getElementById('edit_anual_id').value;
-    if (!id) { toast('Erro: ID não encontrado', 'error'); return; }
+    if (!id) { 
+        toast('Erro: ID não encontrado', 'error'); 
+        return; 
+    }
 
-    const pegar = (id) => document.getElementById(id)?.value;
+    const pegar = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : null;
+    };
 
     const dados = {
         turma_id: parseInt(pegar('edit_anual_turma')),
@@ -3580,15 +3634,15 @@ async function salvarEdicaoAnual() {
         metodologia_geral: pegar('edit_anual_metodologia'),
         recursos_permanentes: pegar('edit_anual_recursos'),
         avaliacao_geral: pegar('edit_anual_avaliacao'),
-        meta_aprovacao: parseFloat(pegar('edit_anual_meta_aprov')),
-        meta_participacao: parseFloat(pegar('edit_anual_meta_part')),
+        meta_aprovacao: pegar('edit_anual_meta_aprov') ? parseFloat(pegar('edit_anual_meta_aprov')) : null,
+        meta_participacao: pegar('edit_anual_meta_part') ? parseFloat(pegar('edit_anual_meta_part')) : null,
         estrategias_recuperacao: pegar('edit_anual_recuperacao'),
         adaptacoes_gerais: pegar('edit_anual_adaptacoes'),
-        projetos: pegar('edit_anual_projetos'),
-        updated_at: new Date().toISOString()
+        projetos: pegar('edit_anual_projetos')
+        // ✅ SEM updated_at (campo não existe na tabela)
     };
 
-    console.log('🔍 [ANUAL] Dados:', dados);
+    console.log('🔍 [ANUAL] Dados a salvar:', dados);
 
     const { error } = await supabase
         .from('planejamento_anual')
@@ -3596,11 +3650,15 @@ async function salvarEdicaoAnual() {
         .eq('id', id);
 
     if (error) {
-        console.error('❌ Erro:', error);
+        console.error('❌ [ANUAL] Erro:', error);
         toast('Erro ao salvar: ' + error.message, 'error');
     } else {
-        toast('✅ Planejamento Anual salvo!', 'success');
-        setTimeout(() => voltarMeusPlanejamentos(), 1000);
+        toast('✅ Planejamento Anual salvo com sucesso!', 'success');
+        setTimeout(() => {
+            navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
+            if (typeof trocarAba === 'function') trocarAba('anual');
+            else if (typeof carregarPlanejamentosAnuais === 'function') carregarPlanejamentosAnuais();
+        }, 1000);
     }
 }
 
