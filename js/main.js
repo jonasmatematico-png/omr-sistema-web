@@ -3568,14 +3568,6 @@ async function carregarPlanejamentosAnuais() {
     }
 }
 
-// ========================================================================
-// ✏️ EDITAR PLANEJAMENTO ANUAL
-// ========================================================================
-async function editarPlanejamentoAnual(id) {
-    console.log('🔍 [PA] Editando planejamento anual ID:', id);
-    toast('🚧 Função de edição do planejamento anual em construção!', 'info');
-    // Implementaremos na próxima etapa
-}
 
 // ========================================================================
 // 👁️ VISUALIZAR PLANEJAMENTO ANUAL (MODO LEITURA)
