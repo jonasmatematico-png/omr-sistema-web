@@ -3312,7 +3312,7 @@ async function salvarEdicaoPlanejamento() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO ANUAL (CORRIGIDA)
+// ✏️ EDITAR PLANEJAMENTO ANUAL (COM BLOQUEIO SE FINALIZADO)
 // ========================================================================
 async function editarPlanejamentoAnual(id) {
     console.log('🔍 [ANUAL] Editando planejamento ID:', id);
@@ -3330,24 +3330,41 @@ async function editarPlanejamentoAnual(id) {
     }
 
     console.log('🔍 [ANUAL] Plano encontrado:', plano);
+    console.log('🔍 [ANUAL] Status do plano:', plano.status);
 
-    // ✅ ESCONDE TODAS AS VIEWS
+    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "FINALIZADO"
+    if (plano.status === 'finalizado') {
+        console.log('⚠️ [ANUAL] Planejamento finalizado - bloqueando edição');
+        toast('⚠️ Este planejamento está finalizado. Use o botão "Reabrir" para editar.', 'warning');
+        // Abre a tela de visualização em vez de edição
+        await visualizarPlanejamentoAnual(id);
+        return;
+    }
+
+    // Esconde todas as views
     document.querySelectorAll('.view').forEach(v => {
         v.classList.remove('active');
         v.style.display = 'none';
     });
 
-    // ✅ MOSTRA A VIEW DE EDIÇÃO ANUAL
+    // Mostra a view de edição
     const viewEdicao = document.getElementById('view-editar-anual');
     if (viewEdicao) {
         viewEdicao.classList.add('active');
         viewEdicao.style.display = 'block';
+        console.log('✅ [ANUAL] View de edição ativada!');
+    } else {
+        console.error('❌ [ANUAL] View view-editar-anual NÃO ENCONTRADA!');
+        toast('Erro: tela de edição não encontrada', 'error');
+        return;
     }
 
+    // Remove destaque do menu
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
     });
 
+    // Preenche os campos após a tela carregar
     setTimeout(() => preencherTelaAnual(plano), 300);
 }
 
@@ -3898,7 +3915,7 @@ async function carregarPlanejamentosBimestrais() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (CORRIGIDA)
+// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (COM BLOQUEIO SE FINALIZADO)
 // ========================================================================
 async function editarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
@@ -3916,14 +3933,24 @@ async function editarPlanejamentoBimestral(id) {
     }
 
     console.log('🔍 [PB] Plano encontrado:', plano);
+    console.log('🔍 [PB] Status do plano:', plano.status);
 
-    // ✅ ESCONDE TODAS AS VIEWS
+    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "FINALIZADO"
+    if (plano.status === 'finalizado') {
+        console.log('⚠️ [PB] Planejamento finalizado - bloqueando edição');
+        toast('⚠️ Este planejamento está finalizado. Use o botão "Reabrir" para editar.', 'warning');
+        // Abre a tela de visualização em vez de edição
+        await visualizarPlanejamentoBimestral(id);
+        return;
+    }
+
+    // Esconde todas as views
     document.querySelectorAll('.view').forEach(v => {
         v.classList.remove('active');
         v.style.display = 'none';
     });
 
-    // ✅ MOSTRA A VIEW DE EDIÇÃO (usando getElementById)
+    // Mostra a view de edição
     const viewEdicao = document.getElementById('view-editar-bimestral');
     if (viewEdicao) {
         viewEdicao.classList.add('active');
