@@ -3068,73 +3068,44 @@ async function preencherWizardComPlano(plano) {
 }
 
 // ========================================================================
-// ← VOLTAR PARA MEUS PLANEJAMENTOS
+// ← VOLTAR PARA MEUS PLANEJAMENTOS (CORRIGIDA)
 // ========================================================================
 function voltarMeusPlanejamentos() {
+    console.log('🔙 [NAV] Voltando para Meus Planejamentos');
+    
     window.planoEmEdicaoId = null;
     window.planoEdicaoMultiTurma = [];
     
-    // ✅ NOVA LINHA: Limpa o campo oculto
-    const campoIdOculto = document.getElementById('edit_plano_id');
-    if (campoIdOculto) {
-        campoIdOculto.value = '';
+    // Limpa campos ocultos
+    const campos = ['edit_plano_id', 'edit_anual_id', 'edit_bim_id'];
+    campos.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    
+    // ✅ ESCONDE TODAS AS VIEWS
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    
+    // ✅ MOSTRA A VIEW MEUS PLANEJAMENTOS
+    const viewMeus = document.getElementById('view-meus-planejamentos');
+    if (viewMeus) {
+        viewMeus.classList.add('active');
+        viewMeus.style.display = 'block';
     }
     
-    navegarPara('view-meus-planejamentos', document.querySelector('[data-view=view-meus-planejamentos]'));
+    // ✅ Marca o botão do menu como ativo
+    const btnMenu = document.querySelector('[data-view=view-meus-planejamentos]');
+    if (btnMenu) btnMenu.classList.add('active', 'omr-ativo');
+    
+    // Recarrega a aba atual
     if (typeof carregarMeusPlanejamentos === 'function') {
         carregarMeusPlanejamentos();
     }
 }
 
-// ========================================================================
-// ✏️ EDITAR PLANEJAMENTO (ABRE TELA SIMPLIFICADA)
-// ========================================================================
-async function editarPlanejamentoAula(id) {
-    console.log('🔍 [MP] Editando planejamento ID:', id);
-    
-    const { data: plano, error } = await supabase
-        .from('plano_aula')
-        .select('*')
-        .eq('id', id)
-        .single();
-    
-    if (error || !plano) { 
-        toast('Erro ao buscar planejamento', 'error'); 
-        return; 
-    }
-
-    // Verifica turmas irmãs (Opção B)
-    const { data: planosIrmaos } = await supabase
-        .from('plano_aula')
-        .select('id, turma_id')
-        .eq('professor_id', plano.professor_id)
-        .eq('data', plano.data)
-        .eq('numero_aula', plano.numero_aula)
-        .neq('id', id);
-
-    let turmasIrmas = [];
-    if (planosIrmaos && planosIrmaos.length > 0) {
-        turmasIrmas = planosIrmaos.map(p => p.turma_id);
-    }
-
-    if (turmasIrmas.length > 0) {
-        const confirmar = confirm(
-            `⚠️ ATENÇÃO: Este planejamento também está vinculado a ${turmasIrmas.length} outra(s) turma(s).\n\n` +
-            `Deseja aplicar as alterações para TODAS as turmas vinculadas?`
-        );
-        window.planoEdicaoMultiTurma = confirmar ? turmasIrmas : [];
-        toast(confirmar ? '✅ Modo Multi-Turma ativado!' : 'ℹ️ Editando apenas esta turma.', 'info');
-    } else {
-        window.planoEdicaoMultiTurma = [];
-    }
-
-    window.planoEmEdicaoId = id;
-
-    // Abre a tela de edição simplificada
-    navegarPara('view-editar-planejamento', document.querySelector('[data-view=view-editar-planejamento]'));
-    
-    setTimeout(() => preencherTelaEdicao(plano), 300);
-}
 
 // ========================================================================
 // 📂 PREENCHER TELA DE EDIÇÃO
@@ -3330,12 +3301,11 @@ async function salvarEdicaoPlanejamento() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO ANUAL (VERSÃO REAL)
+// ✏️ EDITAR PLANEJAMENTO ANUAL (CORRIGIDA)
 // ========================================================================
 async function editarPlanejamentoAnual(id) {
     console.log('🔍 [ANUAL] Editando planejamento ID:', id);
     
-    // 1. Busca o planejamento no banco
     const { data: plano, error } = await supabase
         .from('planejamento_anual')
         .select('*')
@@ -3350,11 +3320,24 @@ async function editarPlanejamentoAnual(id) {
 
     console.log('🔍 [ANUAL] Plano encontrado:', plano);
 
-    // 2. Abre a tela de edição
-    navegarPara('view-editar-anual', document.querySelector('[data-view=view-editar-anual]'));
+    // ✅ ESCONDE TODAS AS VIEWS
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
     
-    // 3. Preenche os campos após a tela carregar
-    setTimeout(() => preencherTelaAnual(plano), 400);
+    // ✅ MOSTRA A VIEW DE EDIÇÃO ANUAL
+    const viewEdicao = document.getElementById('view-editar-anual');
+    if (viewEdicao) {
+        viewEdicao.classList.add('active');
+        viewEdicao.style.display = 'block';
+    }
+    
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+
+    setTimeout(() => preencherTelaAnual(plano), 300);
 }
 
 // ========================================================================
@@ -3817,7 +3800,7 @@ async function carregarPlanejamentosBimestrais() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (VERSÃO REAL)
+// ✏️ EDITAR PLANEJAMENTO BIMESTRAL (CORRIGIDA - ESCONDE VIEW ANTERIOR)
 // ========================================================================
 async function editarPlanejamentoBimestral(id) {
     console.log('🔍 [PB] Editando planejamento bimestral ID:', id);
@@ -3836,11 +3819,30 @@ async function editarPlanejamentoBimestral(id) {
 
     console.log('🔍 [PB] Plano encontrado:', plano);
 
-    // Abre a tela de edição
-    navegarPara('view-editar-bimestral', document.querySelector('[data-view=view-editar-bimestral]'));
+    // ✅ ESCONDE TODAS AS VIEWS MANUALMENTE
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
     
+    // ✅ MOSTRA APENAS A VIEW DE EDIÇÃO BIMESTRAL
+    const viewEdicao = document.getElementById('view-editar-bimestral');
+    if (viewEdicao) {
+        viewEdicao.classList.add('active');
+        viewEdicao.style.display = 'block';
+        console.log('✅ [PB] View de edição ativada!');
+    } else {
+        console.error('❌ [PB] View view-editar-bimestral NÃO ENCONTRADA!');
+        return;
+    }
+    
+    // ✅ Remove destaque do menu lateral (opcional, para não quebrar)
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+
     // Preenche os campos após a tela carregar
-    setTimeout(() => preencherTelaBimestral(plano), 400);
+    setTimeout(() => preencherTelaBimestral(plano), 300);
 }
 
 // ========================================================================
