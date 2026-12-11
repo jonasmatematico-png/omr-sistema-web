@@ -2831,7 +2831,7 @@ async function carregarMeusPlanejamentos() {
 }
 
 // ========================================================================
-// ✏️ EDITAR PLANEJAMENTO (OPÇÃO B: AVISO MULTI-TURMA) - ATUALIZADA
+// ✏️ EDITAR PLANEJAMENTO (OPÇÃO B: AVISO MULTI-TURMA) - CORRIGIDA
 // ========================================================================
 async function editarPlanejamentoAula(id) {
     console.log('🔍 [MP] Editando planejamento ID:', id);
@@ -2864,10 +2864,7 @@ async function editarPlanejamentoAula(id) {
 
     // 3. Aplica a OPÇÃO B (aviso de sincronização)
     if (turmasIrmas.length > 0) {
-        const nomesIrmas = turmasIrmas.map(id => {
-            // Tenta pegar o nome da turma (se o mapa já estiver carregado)
-            return `Turma ${id}`; // Simplificado - pode melhorar depois
-        }).join(', ');
+        const nomesIrmas = turmasIrmas.map(tid => `Turma ID ${tid}`).join(', ');
         
         const confirmar = confirm(
             `⚠️ ATENÇÃO: Este planejamento também está vinculado a outras ${turmasIrmas.length} turma(s): ${nomesIrmas}.\n\n` +
@@ -2885,10 +2882,24 @@ async function editarPlanejamentoAula(id) {
     // 4. Salva o ID em edição
     window.planoEmEdicaoId = id;
 
-    // 5. Abre o Wizard
-    navegarPara('view-planejamento-aula', document.querySelector('[data-view=view-planejamento-aula]'));
+    // 5. ✅ ESCONDE TODAS AS VIEWS E MOSTRA APENAS O WIZARD
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
     
-    // 6. Preenche com os dados do plano (agora usa a função correta!)
+    const viewWizard = document.getElementById('view-planejamento-aula');
+    if (viewWizard) {
+        viewWizard.classList.add('active');
+        viewWizard.style.display = 'block';
+    }
+    
+    // Remove destaque do menu
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+    
+    // 6. Preenche com os dados do plano
     setTimeout(() => {
         preencherWizardComPlano(plano);
     }, 500);
