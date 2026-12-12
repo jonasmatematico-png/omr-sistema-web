@@ -967,19 +967,24 @@ async function buscarPlanoAulaSalvo() {
                 }
             } else if (containerAEs) {
                 containerAEs.innerHTML = `
-    <div class="ae-item-diario">
-        <input type="checkbox" class="chk-ae-diario" 
-            value="${ae.id}" 
-            data-codigo="${ae.codigo}" 
-            data-bncc="${ae.habilidade_bncc || ''}"
-            data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
-            checked>
-        <div class="ae-conteudo">
-            <div class="ae-codigo">${ae.codigo}</div>
-            <div class="ae-titulo">${ae.titulo || 'Sem título'}</div>
-            ${ae.habilidade_bncc ? `<div class="ae-bncc">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
-        </div>
-    </div>
+    <table style="width:100%; table-layout:fixed; border-collapse:collapse; font-family:inherit;">
+        <tr>
+            <td style="width:30px; vertical-align:top; padding:8px 4px;">
+                <input type="checkbox" class="chk-ae-diario" 
+                    value="${ae.id}" 
+                    data-codigo="${ae.codigo}" 
+                    data-bncc="${ae.habilidade_bncc || ''}"
+                    data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
+                    checked
+                    style="transform:scale(1.3); cursor:pointer;">
+            </td>
+            <td style="vertical-align:top; padding:8px 4px; word-wrap:break-word; word-break:break-word; overflow-wrap:anywhere;">
+                <div style="color:#4f46e5; font-size:13px; font-weight:700; margin-bottom:3px;">${ae.codigo}</div>
+                <div style="color:#374151; font-size:12px; line-height:1.5; margin-bottom:3px;">${ae.titulo || 'Sem título'}</div>
+                ${ae.habilidade_bncc ? `<div style="color:#6b7280; font-size:11px; font-style:italic;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
+            </td>
+        </tr>
+    </table>
 `;
             }
 
@@ -5939,7 +5944,7 @@ function aplicarCorrecaoDiario() {
     // ✅ 2. Move a view para dentro do .content (se estiver fora)
     const view = document.getElementById('view-visualizar-registro');
     const content = document.querySelector('.content') || document.querySelector('.main-content') || document.querySelector('main');
-    
+
     if (view && content && !content.contains(view)) {
         content.appendChild(view);
         console.log('✅ [DIÁRIO] View movida para .content');
@@ -5956,13 +5961,13 @@ function aplicarCorrecaoDiario() {
         // Aplica estilo em cada item
         container.querySelectorAll('.ae-item-diario').forEach(item => {
             item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px;border-bottom:1px solid #e5e7eb;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;';
-            
+
             const chk = item.querySelector('input[type="checkbox"]');
             if (chk) chk.style.cssText = 'margin-top:3px;transform:scale(1.3);flex-shrink:0;width:16px;height:16px;cursor:pointer;';
-            
+
             const conteudo = item.querySelector('.ae-conteudo');
             if (conteudo) conteudo.style.cssText = 'flex:1 1 auto;min-width:0;max-width:100%;word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere;overflow:hidden;';
-            
+
             const titulo = item.querySelector('.ae-titulo');
             if (titulo) titulo.style.cssText = 'font-size:12px;color:#374151;margin-top:4px;line-height:1.5;white-space:normal;word-break:break-word;overflow-wrap:anywhere;';
         });
@@ -5972,16 +5977,16 @@ function aplicarCorrecaoDiario() {
     const container = document.getElementById('regAEContainer');
     if (container && !container.dataset.observado) {
         container.dataset.observado = 'true';
-        
+
         const observer = new MutationObserver(() => {
             aplicarEstiloInline();
         });
-        
+
         observer.observe(container, {
             childList: true,
             subtree: true
         });
-        
+
         console.log('✅ [DIÁRIO] MutationObserver ativado no container de AEs');
     }
 
