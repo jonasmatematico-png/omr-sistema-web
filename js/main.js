@@ -736,6 +736,8 @@ async function salvarPlanejamentoAnual(status) {
 // ========================================================================
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
+    // ✅ APLICA CORREÇÃO DO LAYOUT
+    aplicarCorrecaoDiario();
 
     // ✅ DECLARA AS VARIÁVEIS PRIMEIRO
     const regData = document.getElementById('regData');
@@ -5325,7 +5327,7 @@ function renderizarAlunosNEE(alunos) {
 // ========================================================================
 async function finalizarRegistroAula() {
     let id = window.registroEmEdicaoId;
-    
+
     if (!id) {
         const professorId = getUsuarioLogadoId();
         const regData = document.getElementById('regData')?.value;
@@ -5515,6 +5517,8 @@ async function salvarRegistroRapido(statusFinal = 'planejado') {
 // ========================================================================
 async function visualizarRegistroHoje(id) {
     console.log('🔍 [DIÁRIO] Visualizando registro ID:', id);
+    // ✅ APLICA CORREÇÃO DO LAYOUT
+    aplicarCorrecaoDiario();
 
     const { data: registro, error } = await supabase
         .from('registro_aula')
@@ -5792,7 +5796,7 @@ function voltarTelaHoje() {
     function moverViewParaContent() {
         const view = document.getElementById('view-visualizar-registro');
         const content = document.querySelector('.content') || document.querySelector('.conteudo') || document.querySelector('main');
-        
+
         if (!view) {
             console.warn('⚠️ [LAYOUT] View view-visualizar-registro não encontrada');
             return;
@@ -5820,6 +5824,83 @@ function voltarTelaHoje() {
 
     console.log('🔧 [LAYOUT] Correção concluída!');
 })();
+
+// ========================================================================
+// 🔧 APLICAR CORREÇÃO DO DIÁRIO (RODA SEMPRE QUE ABRIR A TELA HOJE)
+// ========================================================================
+function aplicarCorrecaoDiario() {
+    // ✅ 1. Injeta o CSS (só uma vez)
+    if (!document.getElementById('css-correcao-diario')) {
+        const css = document.createElement('style');
+        css.id = 'css-correcao-diario';
+        css.textContent = `
+            #regAEContainer {
+                max-height: 200px !important;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                border: 1px solid #ddd !important;
+                padding: 8px !important;
+                border-radius: 6px !important;
+                background: #f9fafb !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            #regAEContainer .ae-item-diario {
+                display: flex !important;
+                align-items: flex-start !important;
+                gap: 8px !important;
+                padding: 8px !important;
+                border-bottom: 1px solid #e5e7eb !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                overflow: hidden !important;
+            }
+            #regAEContainer .ae-item-diario:last-child {
+                border-bottom: none !important;
+            }
+            #regAEContainer .ae-item-diario input[type="checkbox"] {
+                margin-top: 3px !important;
+                transform: scale(1.2) !important;
+                flex-shrink: 0 !important;
+                cursor: pointer !important;
+            }
+            #regAEContainer .ae-item-diario .ae-conteudo {
+                flex: 1 !important;
+                min-width: 0 !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+            #regAEContainer .ae-item-diario .ae-codigo {
+                color: #4f46e5 !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+            }
+            #regAEContainer .ae-item-diario .ae-titulo {
+                font-size: 12px !important;
+                color: #374151 !important;
+                margin-top: 2px !important;
+                line-height: 1.4 !important;
+            }
+            #regAEContainer .ae-item-diario .ae-bncc {
+                font-size: 11px !important;
+                color: #6b7280 !important;
+                font-style: italic !important;
+                margin-top: 2px !important;
+            }
+        `;
+        document.head.appendChild(css);
+        console.log('✅ [DIÁRIO] CSS injetado permanentemente');
+    }
+
+    // ✅ 2. Move a view para dentro do .content (se estiver fora)
+    const view = document.getElementById('view-visualizar-registro');
+    const content = document.querySelector('.content') || document.querySelector('.main-content') || document.querySelector('main');
+
+    if (view && content && !content.contains(view)) {
+        content.appendChild(view);
+        console.log('✅ [DIÁRIO] View movida para .content');
+    }
+}
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
