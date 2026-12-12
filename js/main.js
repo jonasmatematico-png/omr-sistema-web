@@ -732,33 +732,12 @@ async function salvarPlanejamentoAnual(status) {
 }
 
 // ========================================================================
-// ⚡ TELA HOJE — FLUXO DIÁRIO (VERSÃO BLINDADA)
+// ⚡ TELA HOJE — FLUXO DIÁRIO (VERSÃO SUPER BLINDADA)
 // ========================================================================
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
 
-    // ✅ BLOQUEIA EDIÇÃO SE JÁ EXISTIR REGISTRO "REGISTRADO" PARA HOJE
-const professorId = getUsuarioLogadoId();
-const dataHoje = new Date().toISOString().split('T')[0];
-
-if (professorId && regData && regTurma) {
-    const { data: registroExistente, error } = await supabase
-        .from('registro_aula')
-        .select('*')
-        .eq('professor_id', professorId)
-        .eq('data_aula', dataHoje)
-        .eq('turma_id', parseInt(regTurma.value))
-        .eq('status', 'registrado')
-        .maybeSingle();
-
-    if (registroExistente) {
-        console.log('⚠️ [DIÁRIO] Registro já finalizado para hoje - bloqueando edição');
-        toast('⚠️ O registro de hoje já está finalizado. Use "Reabrir" para editar.', 'warning');
-        await visualizarRegistroHoje(registroExistente.id);
-        return;
-    }
-}
-
+    const professorId = getUsuarioLogadoId();
     console.log('🔍 [DIÁRIO] Professor ID:', professorId);
 
     const regData = document.getElementById('regData');
@@ -774,74 +753,88 @@ if (professorId && regData && regTurma) {
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
 
-        try {
-            // TENTATIVA 1: carregarTurmasPermitidas (se existir)
-            if (typeof carregarTurmasPermitidas === 'function') {
-                console.log('🔍 [DIÁRIO] Tentando carregarTurmasPermitidas...');
-                try {
-                    await carregarTurmasPermitidas('regTurma');
-                    console.log('✅ [DIÁRIO] carregarTurmasPermitidas funcionou');
-                } catch (e) {
-                    console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas falhou:', e.message);
+        let turmasCarregadas = false;
+
+        // TENTATIVA 1: carregarTurmasPermitidas (se existir)
+        if (typeof carregarTurmasPermitidas === 'function') {
+            console.log('🔍 [DIÁRIO] Tentando carregarTurmasPermitidas...');
+            try {
+                await carregarTurmasPermitidas('regTurma');
+                const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
+                if (totalOptions > 0) {
+                    turmasCarregadas = true;
+                    console.log(`✅ [DIÁRIO] carregarTurmasPermitidas carregou ${totalOptions} turmas`);
+                } else {
+                    console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas não carregou nenhuma turma');
                 }
+            } catch (e) {
+                console.error('❌ [DIÁRIO] carregarTurmasPermitidas falhou:', e);
             }
+        }
 
-            // Verifica se as turmas foram carregadas
-            const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
-            console.log('🔍 [DIÁRIO] Opções no select após tentativa 1:', totalOptions);
-
-            // TENTATIVA 2: Se não carregou, faz fetch direto
-            if (totalOptions === 0) {
-                console.log('🔍 [DIÁRIO] Tentando fetch direto...');
-                const email = localStorage.getItem('sb_email');
-                if (email) {
+        // TENTATIVA 2: Fetch direto (se a tentativa 1 falhou)
+        if (!turmasCarregadas) {
+            console.log('🔍 [DIÁRIO] Tentando fetch direto...');
+            const email = localStorage.getItem('sb_email');
+            console.log('📧 [DIÁRIO] Email:', email);
+            
+            if (email) {
+                try {
                     const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+                    console.log('🔍 [DIÁRIO] Status da resposta:', response.status);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
                     const resultado = await response.json();
+                    console.log('🔍 [DIÁRIO] Resultado da API:', resultado);
 
                     regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
 
-                    if (resultado.sucesso && resultado.turmas) {
+                    if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
                         resultado.turmas.forEach(turma => {
                             const option = document.createElement('option');
                             option.value = turma.id;
                             option.textContent = turma.nome;
                             regTurma.appendChild(option);
                         });
+                        turmasCarregadas = true;
                         console.log(`✅ [DIÁRIO] ${resultado.turmas.length} turmas carregadas via fetch direto`);
                     } else {
-                        console.warn('⚠️ [DIÁRIO] Fetch retornou sem turmas:', resultado);
+                        console.warn('⚠️ [DIÁRIO] API retornou sem turmas:', resultado);
                         regTurma.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
                     }
-                } else {
-                    console.error('❌ [DIÁRIO] Email não encontrado no localStorage');
-                    regTurma.innerHTML = '<option value="">Erro: usuário não identificado</option>';
+                } catch (e) {
+                    console.error('❌ [DIÁRIO] Erro no fetch direto:', e);
+                    regTurma.innerHTML = '<option value="">Erro de conexão com API</option>';
                 }
+            } else {
+                console.error('❌ [DIÁRIO] Email não encontrado no localStorage');
+                regTurma.innerHTML = '<option value="">Erro: usuário não identificado</option>';
             }
+        }
 
-            // Atualiza estatística
-            const total = Array.from(regTurma.options).filter(o => o.value).length;
-            const stat = document.getElementById('statTurmasAtivas');
-            if (stat) stat.textContent = total;
-            console.log('📊 [DIÁRIO] Total de turmas:', total);
+        // Atualiza estatística
+        const total = Array.from(regTurma.options).filter(o => o.value).length;
+        const stat = document.getElementById('statTurmasAtivas');
+        if (stat) stat.textContent = total;
+        console.log('📊 [DIÁRIO] Total de turmas no select:', total);
 
-            // Liga os eventos
-            regTurma.onchange = () => {
-                console.log('🔄 [DIÁRIO] Turma selecionada:', regTurma.value);
-                if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
+        // Liga os eventos (sempre, independente de ter turmas)
+        regTurma.onchange = () => {
+            console.log('🔄 [DIÁRIO] Turma selecionada:', regTurma.value);
+            if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
+            if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
+        };
+
+        if (regData) {
+            regData.onchange = () => {
+                console.log('🔄 [DIÁRIO] Data alterada:', regData.value);
                 if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
             };
-
-            if (regData) {
-                regData.onchange = () => {
-                    console.log('🔄 [DIÁRIO] Data alterada:', regData.value);
-                    if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
-                };
-            }
-
-        } catch (e) {
-            console.error('❌ [DIÁRIO] Erro crítico ao carregar turmas:', e);
-            regTurma.innerHTML = '<option value="">Erro de conexão</option>';
         }
+
     } else {
         console.error('❌ [DIÁRIO] Elemento regTurma não encontrado!');
     }
