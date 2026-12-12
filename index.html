@@ -244,6 +244,12 @@
                     </div>
                 </section>
 
+                <!-- 📊 PAINEL DO PROFESSOR (NOVO ITEM) -->
+                <div class="menu-item" data-view="view-dashboard" onclick="navegarPara('view-dashboard', this)">
+                    <span class="menu-icon">📊</span>
+                    <span class="menu-text">Painel do Professor</span>
+                </div>
+
                 <!-- 👥 GESTÃO -->
                 <div class="omr-solo" style="--g:0,200,83;">
                     <button type="button" class="menu-item omr-folha" data-modulo="gestao" data-view="view-gestao"
@@ -2402,6 +2408,101 @@
                     style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
                 </div>
             </div>
+
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: PAINEL DO PROFESSOR (DASHBOARD) -->
+            <!-- ============================================================ -->
+            <div id="view-dashboard" class="view">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin: 0;">📊 Painel do Professor</h2>
+                    <button class="btn btn-secondary btn-sm" onclick="carregarDashboard()">🔄 Atualizar</button>
+                </div>
+
+                <!-- CARDS DE ESTATÍSTICAS -->
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px;">
+                    <div class="card" style="text-align: center; border-left: 4px solid #4f46e5; padding: 15px;">
+                        <div style="font-size: 32px; font-weight: bold; color: #4f46e5;" id="dashTotalAnual">0</div>
+                        <div style="color: #6b7280; font-size: 13px; margin-top: 5px;">🗓️ Planejamento Anual</div>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #10b981; padding: 15px;">
+                        <div style="font-size: 32px; font-weight: bold; color: #10b981;" id="dashTotalBimestral">0</div>
+                        <div style="color: #6b7280; font-size: 13px; margin-top: 5px;">📆 Planejamento Bimestral</div>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #f59e0b; padding: 15px;">
+                        <div style="font-size: 32px; font-weight: bold; color: #f59e0b;" id="dashTotalAula">0</div>
+                        <div style="color: #6b7280; font-size: 13px; margin-top: 5px;">📝 Planejamento de Aula</div>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #ef4444; padding: 15px;">
+                        <div style="font-size: 32px; font-weight: bold; color: #ef4444;" id="dashTotalRegistro">0</div>
+                        <div style="color: #6b7280; font-size: 13px; margin-top: 5px;">⚡ Aulas Registradas</div>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #8b5cf6; padding: 15px;">
+                        <div style="font-size: 32px; font-weight: bold; color: #8b5cf6;" id="dashTotalNEE">0</div>
+                        <div style="color: #6b7280; font-size: 13px; margin-top: 5px;">🧩 Alunos com NEE</div>
+                    </div>
+                </div>
+
+                <!-- PROGRESSO ANUAL POR BIMESTRE -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #4f46e5;">📊 Progresso Anual 2026</h3>
+                    <div id="dashProgressoBimestres" style="margin-top: 15px;">
+                        <p style="color: #6b7280; text-align: center;">Carregando...</p>
+                    </div>
+                </div>
+
+                <!-- DUAS COLUNAS: Últimas Aulas + NEE -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+                    <!-- ÚLTIMAS AULAS REGISTRADAS -->
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #ef4444;">⚡ Últimas Aulas Registradas</h3>
+                        <div id="dashUltimasAulas" style="max-height: 300px; overflow-y: auto;">
+                            <p style="color: #6b7280; text-align: center;">Carregando...</p>
+                        </div>
+                    </div>
+
+                    <!-- ALUNOS COM NEE -->
+                    <div class="card">
+                        <h3 style="margin-top: 0; color: #8b5cf6;">🧩 Alunos com NEE Atendidos</h3>
+                        <div id="dashAlunosNEE" style="max-height: 300px; overflow-y: auto;">
+                            <p style="color: #6b7280; text-align: center;">Carregando...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATUS GERAL -->
+                <div class="card" style="margin-top: 20px;">
+                    <h3 style="margin-top: 0; color: #10b981;">📋 Status Geral dos Planejamentos</h3>
+                    <div
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <span style="font-size: 13px; font-weight: 600;">📝 Rascunhos</span>
+                                <span id="dashRascunhos"
+                                    style="font-size: 13px; color: #f59e0b; font-weight: bold;">0</span>
+                            </div>
+                            <div style="background: #e5e7eb; border-radius: 10px; height: 10px; overflow: hidden;">
+                                <div id="dashBarraRascunhos"
+                                    style="background: #f59e0b; height: 100%; width: 0%; transition: width 0.5s;"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <span style="font-size: 13px; font-weight: 600;">✅ Finalizados</span>
+                                <span id="dashFinalizados"
+                                    style="font-size: 13px; color: #10b981; font-weight: bold;">0</span>
+                            </div>
+                            <div style="background: #e5e7eb; border-radius: 10px; height: 10px; overflow: hidden;">
+                                <div id="dashBarraFinalizados"
+                                    style="background: #10b981; height: 100%; width: 0%; transition: width 0.5s;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
 
             <!-- VIEW: GESTÃO -->
             <div id="view-gestao" class="view">

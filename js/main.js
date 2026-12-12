@@ -49,6 +49,10 @@ function navegarPara(viewId, btn) {
     if (viewId === 'view-hoje' && typeof carregarTelaHoje === 'function') {
         carregarTelaHoje();
     }
+    // Dentro da função de navegação, adicione:
+    if (viewId === 'view-dashboard') {
+        carregarDashboard();
+    }
 }
 
 // ========================================================================
@@ -4843,6 +4847,188 @@ async function reabrirPlanejamentoBimestral() {
         toast('🔄 Planejamento Bimestral reaberto para edição!', 'success');
         setTimeout(() => editarPlanejamentoBimestral(id), 500);
     }
+}
+
+// ========================================================================
+// 📊 CARREGAR DASHBOARD (PAINEL DO PROFESSOR)
+// ========================================================================
+async function carregarDashboard() {
+    console.log('📊 [DASH] Carregando painel do professor...');
+
+    const professorId = getUsuarioLogadoId();
+    if (!professorId) {
+        console.error('❌ [DASH] Professor não logado');
+        return;
+    }
+
+    try {
+        // 1. Buscar tots os dados em paralelo (mais rápido)
+        const [
+            { data: anuais },
+            { data: bimestrais },
+            { data: aulas },
+            { data: registros },
+            { data: nee }
+        ] = await Promise.all([
+            supabase.from('planejamento_anual').select('*').eq('professor_id', professorId),
+            supabase.from('planejamentos').select('*').eq('professor_id', professorId),
+            supabase.from('plano_aula').select('*').eq('professor_id', professorId),
+            supabase.from('registro_aula').select('*').eq('professor_id', professorId),
+            supabase.from('perfis_nee').select('*').eq('professor_id', professorId)
+        ]);
+
+        // 2. Atualizar cards de estatísticas
+        document.getElementById('dashTotalAnual').textContent = anuais?.length || 0;
+        document.getElementById('dashTotalBimestral').textContent = bimestrais?.length || 0;
+        document.getElementById('dashTotalAula').textContent = aulas?.length || 0;
+        document.getElementById('dashTotalRegistro').textContent = registros?.length || 0;
+        document.getElementById('dashTotalNEE').textContent = nee?.length || 0;
+
+        // 3. Progresso por bimestre
+        renderizarProgressoBimestral(bimestrais || []);
+
+        // 4. Últimas aulas registradas
+        renderizarUltimasAulas(registros || []);
+
+        // 5. Alunos com NEE
+        renderizarAlunosNEE(nee || []);
+
+        // 6. Status geral
+        const todosPlanejamentos = [...(anuais || []), ...(bimestrais || [])];
+        const rascunhos = todosPlanejamentos.filter(p => p.status === 'rascunho').length;
+        const finalizados = todosPlanejamentos.filter(p => p.status === 'finalizado').length;
+        const total = todosPlanejamentos.length || 1;
+
+        document.getElementById('dashRascunhos').textContent = rascunhos;
+        document.getElementById('dashFinalizados').textContent = finalizados;
+        document.getElementById('dashBarraRascunhos').style.width = `${(rascunhos / total) * 100}%`;
+        document.getElementById('dashBarraFinalizados').style.width = `${(finalizados / total) * 100}%`;
+
+        console.log('✅ [DASH] Painel carregado com sucesso!');
+
+    } catch (e) {
+        console.error('❌ [DASH] Erro ao carregar dashboard:', e);
+        toast('Erro ao carregar painel', 'error');
+    }
+}
+
+// ========================================================================
+// 📊 RENDERIZAR PROGRESSO BIMESTRAL
+// ========================================================================
+function renderizarProgressoBimestral(bimestrais) {
+    const container = document.getElementById('dashProgressoBimestres');
+    if (!container) return;
+
+    const bimestres = [1, 2, 3, 4];
+    const nomes = ['1º Bimestre', '2º Bimestre', '3º Bimestre', '4º Bimestre'];
+
+    let html = '';
+    bimestres.forEach((num, i) => {
+        const bim = bimestrais.find(b => b.bimestre === num);
+        let status, cor, percentual, icone;
+
+        if (!bim) {
+            status = 'Pendente';
+            cor = '#e5e7eb';
+            percentual = 0;
+            icone = '⬜';
+        } else if (bim.status === 'finalizado') {
+            status = 'Finalizado';
+            cor = '#10b981';
+            percentual = 100;
+            icone = '✅';
+        } else {
+            status = 'Rascunho';
+            cor = '#f59e0b';
+            percentual = 50;
+            icone = '📝';
+        }
+
+        html += `
+            <div style="margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-size: 13px; font-weight: 600;">${icone} ${nomes[i]}</span>
+                    <span style="font-size: 12px; color: ${cor}; font-weight: bold;">${status}</span>
+                </div>
+                <div style="background: #e5e7eb; border-radius: 10px; height: 12px; overflow: hidden;">
+                    <div style="background: ${cor}; height: 100%; width: ${percentual}%; transition: width 0.5s;"></div>
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// ========================================================================
+// ⚡ RENDERIZAR ÚLTIMAS AULAS REGISTRADAS
+// ========================================================================
+function renderizarUltimasAulas(registros) {
+    const container = document.getElementById('dashUltimasAulas');
+    if (!container) return;
+
+    // Ordena por data mais recente e pega as 5 últimas
+    const ultimas = registros
+        .sort((a, b) => new Date(b.data_aula) - new Date(a.data_aula))
+        .slice(0, 5);
+
+    if (ultimas.length === 0) {
+        container.innerHTML = '<p style="color: #6b7280; text-align: center; padding: 20px;">Nenhuma aula registrada ainda.</p>';
+        return;
+    }
+
+    container.innerHTML = ultimas.map(reg => {
+        const data = new Date(reg.data_aula).toLocaleDateString('pt-BR');
+        const titulo = reg.titulo || reg.conteudo_trabalhado || 'Sem título';
+        const statusBadge = reg.status === 'registrado'
+            ? '<span style="background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 4px; font-size: 10px;">✅ Registrada</span>'
+            : '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-size: 10px;">📝 Planejada</span>';
+
+        return `
+            <div style="padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <strong style="color: #1f2937;">${data}</strong>
+                    ${statusBadge}
+                </div>
+                <div style="color: #6b7280; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    ${titulo}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ========================================================================
+// 🧩 RENDERIZAR ALUNOS COM NEE
+// ========================================================================
+function renderizarAlunosNEE(alunos) {
+    const container = document.getElementById('dashAlunosNEE');
+    if (!container) return;
+
+    if (alunos.length === 0) {
+        container.innerHTML = '<p style="color: #6b7280; text-align: center; padding: 20px;">Nenhum aluno com NEE cadastrado.</p>';
+        return;
+    }
+
+    container.innerHTML = alunos.map(aluno => {
+        const tipoBadge = aluno.tipo_nee === 'TEA'
+            ? '<span style="background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-size: 10px;">TEA</span>'
+            : aluno.tipo_nee === 'TDAH'
+                ? '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-size: 10px;">TDAH</span>'
+                : '<span style="background: #fce7f3; color: #9d174d; padding: 2px 8px; border-radius: 4px; font-size: 10px;">TEA+TDAH</span>';
+
+        return `
+            <div style="padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <strong style="color: #1f2937;">${aluno.nome_aluno || `Aluno ID ${aluno.aluno_id}`}</strong>
+                    ${tipoBadge}
+                </div>
+                <div style="color: #6b7280; font-size: 12px;">
+                    Nível de suporte: ${aluno.nivel_suporte || '-'}
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 // ========================================================================
