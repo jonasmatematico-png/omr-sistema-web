@@ -166,28 +166,6 @@
                         </div>
                     </div>
                 </section>
-
-                <!-- ⚡ FLUXO DIÁRIO -->
-                <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
-                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')"
-                        aria-expanded="false" aria-controls="omr-grupo-fluxo">
-                        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
-                        <span class="omr-chevron">▾</span>
-                    </button>
-                    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
-                        <div class="omr-grupo-inner">
-                            <button type="button" class="menu-item omr-folha" data-view="view-hoje"
-                                onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
-                                <span class="omr-folha-icone">📅</span> Tela "Hoje"
-                                <button class="btn btn-success" onclick="finalizarRegistroAula()"
-                                    style="background: #10b981;">
-                                    ✅ Finalizar Registro
-                                </button>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-
                 <!-- ============================================================ -->
                 <!-- ✅ VIEW: VISUALIZAR REGISTRO DE AULA (MODO LEITURA) -->
                 <!-- ============================================================ -->
@@ -315,6 +293,27 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ⚡ FLUXO DIÁRIO -->
+                <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')"
+                        aria-expanded="false" aria-controls="omr-grupo-fluxo">
+                        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
+                        <span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-view="view-hoje"
+                                onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
+                                <span class="omr-folha-icone">📅</span> Tela "Hoje"
+                                <button class="btn btn-success" onclick="finalizarRegistroAula()"
+                                    style="background: #10b981;">
+                                    ✅ Finalizar Registro
+                                </button>
+                            </button>
+                        </div>
+                    </div>
+                </section>
 
                 <!-- 🧩 INCLUSÃO -->
                 <section class="omr-grupo" data-grupo="inclusao" style="--g:179,136,255; --i:2;">
