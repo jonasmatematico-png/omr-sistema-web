@@ -1802,8 +1802,11 @@ function gerarResumoFinal() {
         // 🆕 BOTÃO VOLTAR ADICIONADO
         criar('⬅️ Voltar para Ajustar', '#6b7280', function () { mudarPasso(-1); });
 
-        criar('💾 Salvar Aula', '#10b981', salvarAulaFinal);
-        criar('📋 Copiar p/ Planilha', '#3b82f6', copiarParaPlanilha);
+        // ✅ 2 BOTÕES DE SALVAMENTO (OPÇÃO A)
+        criar('💾 Salvar como Rascunho', '#3b82f6', function () { salvarAulaFinal('planejado'); });
+        criar('✅ Confirmar Aula', '#10b981', function () { salvarAulaFinal('confirmado'); });
+
+        criar('📋 Copiar p/ Planilha', '#8b5cf6', copiarParaPlanilha);
         criar('🔄 Novo Planejamento', '#ef4444', novoPlanejamento);
 
         viewAula.appendChild(container);
@@ -1930,7 +1933,7 @@ async function salvarAulaFinal(statusFinal = 'planejado') {
             avaliacao: avaliacao,
             recuperacao: pegar('w_recuperacao') || '',
             adaptacoes: adaptacao,
-            status: status
+           status: statusFinal
         };
 
         try {
@@ -2847,6 +2850,14 @@ async function editarPlanejamentoAula(id) {
         .eq('id', id)
         .single();
 
+    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "CONFIRMADO"
+    if (plano.status === 'confirmado') {
+        console.log('⚠️ [AULA] Aula confirmada - bloqueando edição');
+        toast('⚠️ Esta aula está confirmada. Use o botão "Reabrir" para editar.', 'warning');
+        await visualizarPlanejamentoAula(id);
+        return;
+    }
+
     if (error || !plano) {
         toast('Erro ao buscar planejamento', 'error');
         return;
@@ -2922,17 +2933,17 @@ async function editarPlanejamentoAula(id) {
 // ========================================================================
 async function visualizarPlanejamentoAula(id) {
     console.log('🔍 [AULA] Visualizando planejamento ID:', id);
-    
+
     const { data: plano, error } = await supabase
         .from('plano_aula')
         .select('*')
         .eq('id', id)
         .single();
-    
-    if (error || !plano) { 
+
+    if (error || !plano) {
         console.error('❌ [AULA] Erro ao buscar:', error);
-        toast('Erro ao buscar planejamento de aula', 'error'); 
-        return; 
+        toast('Erro ao buscar planejamento de aula', 'error');
+        return;
     }
 
     console.log('🔍 [AULA] Plano encontrado:', plano);
@@ -2942,7 +2953,7 @@ async function visualizarPlanejamentoAula(id) {
         v.classList.remove('active');
         v.style.display = 'none';
     });
-    
+
     // Mostra a view de visualização
     const viewVisualizar = document.getElementById('view-visualizar-aula');
     if (viewVisualizar) {
@@ -2954,7 +2965,7 @@ async function visualizarPlanejamentoAula(id) {
         toast('Erro: tela de visualização não encontrada', 'error');
         return;
     }
-    
+
     document.querySelectorAll('.menu-item').forEach(item => {
         item.classList.remove('active', 'omr-ativo');
     });
@@ -2967,7 +2978,7 @@ async function visualizarPlanejamentoAula(id) {
 // ========================================================================
 async function preencherTelaVisualizacaoAula(plano) {
     console.log('🔍 [AULA] Preenchendo tela de visualização...');
-    
+
     document.getElementById('view_aula_id').value = plano.id;
 
     // Carrega nome da turma
@@ -3008,7 +3019,7 @@ async function preencherTelaVisualizacaoAula(plano) {
     setTexto('view_aula_numero', plano.numero_aula || '-');
     setTexto('view_aula_bimestre', plano.bimestre ? `${plano.bimestre}º` : '-');
     setTexto('view_aula_tipo', plano.tipo || '-');
-    
+
     // Status com badge
     const statusEl = document.getElementById('view_aula_status');
     if (statusEl) {
@@ -3035,7 +3046,7 @@ async function preencherTelaVisualizacaoAula(plano) {
     setTexto('view_aula_dificuldades', plano.dificuldades_observadas);
     setTexto('view_aula_encaminhamentos', plano.encaminhamentos);
     setTexto('view_aula_tarefas', plano.tarefas_casa);
-    
+
     // Campos JSON
     setJSON('view_aula_defasagem', plano.alunos_defasagem);
     setJSON('view_aula_nee_adaptacao', plano.alunos_nee_adaptacao);
@@ -3045,7 +3056,7 @@ async function preencherTelaVisualizacaoAula(plano) {
     if (btnReabrir) {
         btnReabrir.style.display = plano.status === 'confirmado' ? 'inline-block' : 'none';
     }
-    
+
     console.log('✅ [AULA] Tela de visualização preenchida');
 }
 
