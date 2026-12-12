@@ -1814,8 +1814,8 @@ function gerarResumoFinal() {
 }
 
 // Salvar aula final (COM SUPORTE MULTI-TURMA + LOGS DE DEBUG)
-async function salvarAulaFinal() {
-    console.log('💾 [AULA] === INÍCIO salvarAulaFinal ===');
+async function salvarAulaFinal(statusFinal = 'planejado') {
+    console.log('💾 [AULA] Salvando aula com status:', statusFinal);
 
     const pegar = (id) => {
         const el = document.getElementById(id);
@@ -2852,6 +2852,14 @@ async function editarPlanejamentoAula(id) {
         return;
     }
 
+    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "CONFIRMADO"
+    if (plano.status === 'confirmado') {
+        console.log('⚠️ [AULA] Aula confirmada - bloqueando edição');
+        toast('⚠️ Esta aula está confirmada. Use o botão "Reabrir" para editar.', 'warning');
+        await visualizarPlanejamentoAula(id);
+        return;
+    }
+
     // 2. Verifica turmas "irmãs" (Opção B)
     const { data: planosIrmaos, error: errorIrmaos } = await supabase
         .from('plano_aula')
@@ -2910,31 +2918,177 @@ async function editarPlanejamentoAula(id) {
 }
 
 // ========================================================================
-// 👁️ VISUALIZAR PLANEJAMENTO (MODO LEITURA)
+// 👁️ VISUALIZAR PLANEJAMENTO DE AULA (MODO LEITURA)
 // ========================================================================
 async function visualizarPlanejamentoAula(id) {
-    console.log('🔍 [VIEW] Visualizando planejamento ID:', id);
-
-    // 1. Busca o planejamento
+    console.log('🔍 [AULA] Visualizando planejamento ID:', id);
+    
     const { data: plano, error } = await supabase
         .from('plano_aula')
         .select('*')
         .eq('id', id)
         .single();
+    
+    if (error || !plano) { 
+        console.error('❌ [AULA] Erro ao buscar:', error);
+        toast('Erro ao buscar planejamento de aula', 'error'); 
+        return; 
+    }
 
-    if (error || !plano) {
-        toast('Erro ao buscar planejamento', 'error');
+    console.log('🔍 [AULA] Plano encontrado:', plano);
+
+    // Esconde todas as views
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    
+    // Mostra a view de visualização
+    const viewVisualizar = document.getElementById('view-visualizar-aula');
+    if (viewVisualizar) {
+        viewVisualizar.classList.add('active');
+        viewVisualizar.style.display = 'block';
+        console.log('✅ [AULA] View de visualização ativada!');
+    } else {
+        console.error('❌ [AULA] View view-visualizar-aula NÃO ENCONTRADA!');
+        toast('Erro: tela de visualização não encontrada', 'error');
+        return;
+    }
+    
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+
+    setTimeout(() => preencherTelaVisualizacaoAula(plano), 300);
+}
+
+// ========================================================================
+// 📂 PREENCHER TELA DE VISUALIZAÇÃO DA AULA
+// ========================================================================
+async function preencherTelaVisualizacaoAula(plano) {
+    console.log('🔍 [AULA] Preenchendo tela de visualização...');
+    
+    document.getElementById('view_aula_id').value = plano.id;
+
+    // Carrega nome da turma
+    let nomeTurma = `Turma ${plano.turma_id}`;
+    try {
+        const email = localStorage.getItem('sb_email');
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        if (data.turmas) {
+            const turma = data.turmas.find(t => t.id == plano.turma_id);
+            if (turma) nomeTurma = turma.nome;
+        }
+    } catch (e) { console.error('Erro ao carregar turma:', e); }
+
+    const setTexto = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = (valor && valor.toString().trim()) ? valor : '—';
+    };
+
+    const setJSON = (id, valor) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!valor) { el.textContent = '—'; return; }
+        try {
+            const arr = typeof valor === 'string' ? JSON.parse(valor) : valor;
+            if (Array.isArray(arr) && arr.length > 0) {
+                el.textContent = arr.map(item => typeof item === 'object' ? (item.nome || item.aluno_id || JSON.stringify(item)) : item).join(', ');
+            } else {
+                el.textContent = '—';
+            }
+        } catch (e) {
+            el.textContent = valor;
+        }
+    };
+
+    setTexto('view_aula_turma', nomeTurma);
+    setTexto('view_aula_data', plano.data ? new Date(plano.data).toLocaleDateString('pt-BR') : '-');
+    setTexto('view_aula_numero', plano.numero_aula || '-');
+    setTexto('view_aula_bimestre', plano.bimestre ? `${plano.bimestre}º` : '-');
+    setTexto('view_aula_tipo', plano.tipo || '-');
+    
+    // Status com badge
+    const statusEl = document.getElementById('view_aula_status');
+    if (statusEl) {
+        if (plano.status === 'confirmado') {
+            statusEl.innerHTML = '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Confirmada</span>';
+        } else {
+            statusEl.innerHTML = '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Planejada</span>';
+        }
+    }
+
+    setTexto('view_aula_titulo', plano.titulo);
+    setTexto('view_aula_objetivos', plano.objetivos_aprendizagem || plano.objetivos);
+    setTexto('view_aula_conteudo', plano.conteudo);
+    setTexto('view_aula_habilidades', plano.habilidades);
+    setTexto('view_aula_metodologia', plano.metodologia);
+    setTexto('view_aula_estrategias', plano.estrategias_recursos);
+    setTexto('view_aula_material', plano.material_didatico);
+    setTexto('view_aula_recursos', plano.recursos);
+    setTexto('view_aula_avaliacao', plano.atividade_avaliativa);
+    setTexto('view_aula_recuperacao', plano.recuperacao);
+    setTexto('view_aula_adaptacao_nee', plano.adaptacao_nee);
+    setTexto('view_aula_adaptacoes', plano.adaptacoes);
+    setTexto('view_aula_observacoes', plano.observacoes_professor);
+    setTexto('view_aula_dificuldades', plano.dificuldades_observadas);
+    setTexto('view_aula_encaminhamentos', plano.encaminhamentos);
+    setTexto('view_aula_tarefas', plano.tarefas_casa);
+    
+    // Campos JSON
+    setJSON('view_aula_defasagem', plano.alunos_defasagem);
+    setJSON('view_aula_nee_adaptacao', plano.alunos_nee_adaptacao);
+
+    // Mostra botão "Reabrir" apenas se status for "confirmado"
+    const btnReabrir = document.getElementById('btnReabrirAula');
+    if (btnReabrir) {
+        btnReabrir.style.display = plano.status === 'confirmado' ? 'inline-block' : 'none';
+    }
+    
+    console.log('✅ [AULA] Tela de visualização preenchida');
+}
+
+// ========================================================================
+// ✏️ IR PARA EDIÇÃO DA AULA
+// ========================================================================
+async function irParaEdicaoAula() {
+    const id = document.getElementById('view_aula_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+    console.log('🔍 [AULA] Indo para edição do ID:', id);
+    await editarPlanejamentoAula(id);
+}
+
+// ========================================================================
+// 🔄 REABRIR PLANEJAMENTO DE AULA
+// ========================================================================
+async function reabrirPlanejamentoAula() {
+    const id = document.getElementById('view_aula_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
         return;
     }
 
-    // 2. Guarda o ID para possível edição
-    document.getElementById('view_plano_id').value = id;
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, a aula voltará ao status "Planejada" e poderá ser editada novamente.\n\nDeseja realmente reabrir esta aula?');
+    if (!confirmar) return;
 
-    // 3. Abre a tela de visualização
-    navegarPara('view-visualizar-planejamento', document.querySelector('[data-view=view-visualizar-planejamento]'));
+    console.log('🔄 [AULA] Reabrindo planejamento ID:', id);
 
-    // 4. Preenche após carregar
-    setTimeout(() => preencherTelaVisualizacao(plano), 300);
+    const { error } = await supabase
+        .from('plano_aula')
+        .update({ status: 'planejado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [AULA] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Aula reaberta para edição!', 'success');
+        setTimeout(() => editarPlanejamentoAula(id), 500);
+    }
 }
 
 // ========================================================================
@@ -5029,6 +5183,66 @@ function renderizarAlunosNEE(alunos) {
             </div>
         `;
     }).join('');
+}
+// ========================================================================
+// ✅ FINALIZAR REGISTRO DE AULA
+// ========================================================================
+async function finalizarRegistroAula() {
+    const id = document.getElementById('edit_registro_id').value; // Ajuste o ID conforme sua view
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao finalizar, o registro ficará bloqueado para edição.\n\nDeseja realmente finalizar este registro?');
+    if (!confirmar) return;
+
+    console.log('✅ [REGISTRO] Finalizando registro ID:', id);
+
+    const { error } = await supabase
+        .from('registro_aula')
+        .update({ status: 'registrado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [REGISTRO] Erro ao finalizar:', error);
+        toast('Erro ao finalizar: ' + error.message, 'error');
+    } else {
+        toast('✅ Registro finalizado com sucesso!', 'success');
+        setTimeout(() => {
+            // Volta para a tela hoje ou lista
+            window.location.reload();
+        }, 1000);
+    }
+}
+
+// ========================================================================
+// 🔄 REABRIR REGISTRO DE AULA
+// ========================================================================
+async function reabrirRegistroAula() {
+    const id = document.getElementById('view_registro_id').value;
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o registro voltará ao status "Planejado" e poderá ser editado novamente.\n\nDeseja realmente reabrir este registro?');
+    if (!confirmar) return;
+
+    console.log('🔄 [REGISTRO] Reabrindo registro ID:', id);
+
+    const { error } = await supabase
+        .from('registro_aula')
+        .update({ status: 'planejado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [REGISTRO] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Registro reaberto para edição!', 'success');
+        setTimeout(() => editarRegistroAula(id), 500);
+    }
 }
 
 // ========================================================================
