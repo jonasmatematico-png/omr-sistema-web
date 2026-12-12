@@ -3693,6 +3693,11 @@ async function preencherTelaVisualizacaoAnual(plano) {
     setTexto('view_anual_meta_aprov', plano.meta_aprovacao ? `${plano.meta_aprovacao}%` : '-');
     setTexto('view_anual_meta_part', plano.meta_participacao ? `${plano.meta_participacao}%` : '-');
 
+    // Mostra botão "Reabrir" apenas se status for "finalizado"
+    const btnReabrir = document.getElementById('btnReabrirAnual');
+    if (btnReabrir) {
+        btnReabrir.style.display = plano.status === 'finalizado' ? 'inline-block' : 'none';
+    }
     console.log('✅ [ANUAL] Tela de visualização preenchida');
 }
 
@@ -4339,6 +4344,11 @@ async function preencherTelaVisualizacaoBimestral(plano) {
     // Renderiza os chips de AEs
     renderizarChipsVisualizacaoBimestral(plano.aprendizagens_essenciais);
 
+    // Mostra botão "Reabrir" apenas se status for "finalizado"
+    const btnReabrir = document.getElementById('btnReabrirBim');
+    if (btnReabrir) {
+        btnReabrir.style.display = plano.status === 'finalizado' ? 'inline-block' : 'none';
+    }
     console.log('✅ [PB] Tela de visualização preenchida');
 }
 
