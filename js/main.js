@@ -958,10 +958,6 @@ async function buscarPlanoAulaSalvo() {
                     }
                 }
             } else if (containerAEs) {
-                // Nenhuma AE no plano
-                containerAEs.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE vinculada a este plano</p>';
-                if (hiddenAEs) hiddenAEs.value = '[]';
-                if (campoHabilidades) campoHabilidades.value = '';
                 containerAEs.innerHTML = `
     <div class="ae-item-diario">
         <input type="checkbox" class="chk-ae-diario" 
@@ -5324,15 +5320,10 @@ function renderizarAlunosNEE(alunos) {
     }).join('');
 }
 
-// ========================================================================
-// ✅ FINALIZAR REGISTRO (CORRIGIDA)
-// ========================================================================
 async function finalizarRegistroAula() {
-    // ✅ Usa window.registroEmEdicaoId OU busca o ID do registro atual
     let id = window.registroEmEdicaoId;
 
     if (!id) {
-        // Busca o registro pela data/turma/aula atual
         const professorId = getUsuarioLogadoId();
         const regData = document.getElementById('regData')?.value;
         const regTurma = parseInt(document.getElementById('regTurma')?.value);
@@ -5359,7 +5350,7 @@ async function finalizarRegistroAula() {
         id = existente.id;
     }
 
-    const confirmar = confirm('⚠️ ATENÇÃO: Ao finalizar, o registro ficará bloqueado para edição.\n\nDeseja realmente finalizar este registro?');
+    const confirmar = confirm('⚠️ Ao finalizar, o registro ficará bloqueado para edição.\n\nDeseja realmente finalizar?');
     if (!confirmar) return;
 
     console.log('✅ [DIÁRIO] Finalizando registro ID:', id);
