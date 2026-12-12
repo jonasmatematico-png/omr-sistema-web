@@ -5722,6 +5722,106 @@ function voltarTelaHoje() {
 }
 
 // ========================================================================
+// 🔧 CORREÇÃO AUTOMÁTICA DO LAYOUT DO DIÁRIO (RODA AO CARREGAR)
+// ========================================================================
+(function corrigirLayoutDiario() {
+    console.log('🔧 [LAYOUT] Corrigindo visual do diário...');
+
+    // ✅ 1. INJETAR O CSS NECESSÁRIO (não precisa achar <style>)
+    const cssCorrecao = document.createElement('style');
+    cssCorrecao.textContent = `
+        /* Container de AEs do Diário */
+        #regAEContainer {
+            max-height: 200px !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            border: 1px solid #ddd !important;
+            padding: 8px !important;
+            border-radius: 6px !important;
+            background: #f9fafb !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        #regAEContainer .ae-item-diario {
+            display: flex !important;
+            align-items: flex-start !important;
+            gap: 8px !important;
+            padding: 8px !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+        }
+        #regAEContainer .ae-item-diario:last-child {
+            border-bottom: none !important;
+        }
+        #regAEContainer .ae-item-diario input[type="checkbox"] {
+            margin-top: 3px !important;
+            transform: scale(1.2) !important;
+            flex-shrink: 0 !important;
+            cursor: pointer !important;
+        }
+        #regAEContainer .ae-item-diario .ae-conteudo {
+            flex: 1 !important;
+            min-width: 0 !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+        #regAEContainer .ae-item-diario .ae-codigo {
+            color: #4f46e5 !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+        }
+        #regAEContainer .ae-item-diario .ae-titulo {
+            font-size: 12px !important;
+            color: #374151 !important;
+            margin-top: 2px !important;
+            line-height: 1.4 !important;
+        }
+        #regAEContainer .ae-item-diario .ae-bncc {
+            font-size: 11px !important;
+            color: #6b7280 !important;
+            font-style: italic !important;
+            margin-top: 2px !important;
+        }
+    `;
+    document.head.appendChild(cssCorrecao);
+    console.log('✅ [LAYOUT] CSS injetado!');
+
+    // ✅ 2. MOVER A VIEW PARA DENTRO DE .content (se estiver no lugar errado)
+    function moverViewParaContent() {
+        const view = document.getElementById('view-visualizar-registro');
+        const content = document.querySelector('.content') || document.querySelector('.conteudo') || document.querySelector('main');
+        
+        if (!view) {
+            console.warn('⚠️ [LAYOUT] View view-visualizar-registro não encontrada');
+            return;
+        }
+        if (!content) {
+            console.warn('⚠️ [LAYOUT] Container .content não encontrado');
+            return;
+        }
+
+        // Verifica se já está dentro do .content
+        if (content.contains(view)) {
+            console.log('✅ [LAYOUT] View já está no lugar certo');
+            return;
+        }
+
+        // Move a view para dentro do .content
+        content.appendChild(view);
+        console.log('✅ [LAYOUT] View movida para .content!');
+    }
+
+    // Executa imediatamente e depois de 500ms (para garantir que o DOM está pronto)
+    moverViewParaContent();
+    setTimeout(moverViewParaContent, 500);
+    setTimeout(moverViewParaContent, 1500);
+
+    console.log('🔧 [LAYOUT] Correção concluída!');
+})();
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
