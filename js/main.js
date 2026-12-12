@@ -5442,39 +5442,21 @@ async function preencherTelaVisualizacaoRegistro(registro) {
         }
     }
 
-    // Mostra botão "Reabrir" apenas se status for "registrado"
+    // ✅ MOSTRA/OCULTA BOTÕES BASEADO NO STATUS
+    const btnEditar = document.querySelector('#view-visualizar-registro .btn-primary');
     const btnReabrir = document.getElementById('btnReabrirRegistro');
-    if (btnReabrir) {
-        btnReabrir.style.display = registro.status === 'registrado' ? 'inline-block' : 'none';
+
+    if (registro.status === 'registrado') {
+        // Finalizado → oculta Editar, mostra Reabrir
+        if (btnEditar) btnEditar.style.display = 'none';
+        if (btnReabrir) btnReabrir.style.display = 'inline-block';
+    } else {
+        // Rascunho → mostra Editar, oculta Reabrir
+        if (btnEditar) btnEditar.style.display = 'inline-block';
+        if (btnReabrir) btnReabrir.style.display = 'none';
     }
 
     console.log('✅ [DIÁRIO] Tela de visualização preenchida');
-}
-
-// ========================================================================
-// ✏️ IR PARA EDIÇÃO DO REGISTRO
-// ========================================================================
-async function irParaEdicaoRegistro() {
-    const id = document.getElementById('view_registro_id').value;
-    if (!id) {
-        toast('Erro: registro não identificado', 'error');
-        return;
-    }
-    console.log('🔍 [DIÁRIO] Indo para edição do ID:', id);
-
-    // Volta para a view-hoje e carrega os dados
-    document.querySelectorAll('.view').forEach(v => {
-        v.classList.remove('active');
-        v.style.display = 'none';
-    });
-    const viewHoje = document.getElementById('view-hoje');
-    if (viewHoje) {
-        viewHoje.classList.add('active');
-        viewHoje.style.display = 'block';
-    }
-
-    // Carrega os dados do registro nos campos
-    await carregarDadosRegistroParaEdicao(id);
 }
 
 // ========================================================================
@@ -6051,6 +6033,59 @@ async function buscarPlanoAulaSalvo() {
 }
 
 console.log('✅ [DIÁRIO] Função buscarPlanoAulaSalvo (TABLE) carregada!');
+
+// ========================================================================
+// ✏️ IR PARA EDIÇÃO DO REGISTRO (COM BLOQUEIO SE FINALIZADO)
+// ========================================================================
+async function irParaEdicaoRegistro() {
+    const id = document.getElementById('view_registro_id').value;
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+
+    // ✅ VERIFICA O STATUS ANTES DE PERMITIR EDIÇÃO
+    const { data: registro, error } = await supabase
+        .from('registro_aula')
+        .select('status')
+        .eq('id', id)
+        .single();
+
+    if (error) {
+        console.error('❌ [DIÁRIO] Erro ao verificar status:', error);
+        toast('Erro ao verificar status: ' + error.message, 'error');
+        return;
+    }
+
+    console.log('🔍 [DIÁRIO] Status do registro:', registro.status);
+
+    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "REGISTRADO"
+    if (registro.status === 'registrado') {
+        console.log('⚠️ [DIÁRIO] Registro finalizado - bloqueando edição');
+        toast('⚠️ Este registro está finalizado. Use o botão "🔄 Reabrir" para editar.', 'warning');
+        return;
+    }
+
+    console.log('🔍 [DIÁRIO] Indo para edição do ID:', id);
+
+    // Esconde todas as views
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+
+    // Mostra a view-hoje
+    const viewHoje = document.getElementById('view-hoje');
+    if (viewHoje) {
+        viewHoje.classList.add('active');
+        viewHoje.style.display = 'block';
+    }
+
+    // Carrega os dados do registro para edição
+    await carregarDadosRegistroParaEdicao(id);
+}
+
+console.log('✅ [DIÁRIO] Função irParaEdicaoRegistro (com bloqueio) carregada!');
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
