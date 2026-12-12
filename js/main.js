@@ -4778,6 +4778,64 @@ async function reabrirPlanejamentoBimestral() {
 }
 
 // ========================================================================
+// 🔄 REABRIR PLANEJAMENTO ANUAL
+// ========================================================================
+async function reabrirPlanejamentoAnual() {
+    const id = document.getElementById('view_anual_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
+    if (!confirmar) return;
+
+    console.log('🔄 [ANUAL] Reabrindo planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamento_anual')
+        .update({ status: 'rascunho' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [ANUAL] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Planejamento Anual reaberto para edição!', 'success');
+        setTimeout(() => editarPlanejamentoAnual(id), 500);
+    }
+}
+
+// ========================================================================
+// 🔄 REABRIR PLANEJAMENTO BIMESTRAL
+// ========================================================================
+async function reabrirPlanejamentoBimestral() {
+    const id = document.getElementById('view_bim_id').value;
+    if (!id) {
+        toast('Erro: planejamento não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
+    if (!confirmar) return;
+
+    console.log('🔄 [PB] Reabrindo planejamento ID:', id);
+
+    const { error } = await supabase
+        .from('planejamentos')
+        .update({ status: 'rascunho' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [PB] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Planejamento Bimestral reaberto para edição!', 'success');
+        setTimeout(() => editarPlanejamentoBimestral(id), 500);
+    }
+}
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {

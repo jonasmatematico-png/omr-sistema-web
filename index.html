@@ -1428,7 +1428,7 @@
             <!-- ============================================================ -->
             <div id="view-visualizar-anual" class="view">
 
-                <<div
+                <div
                     style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                     <h2 style="margin: 0;">👁️ Visualizar Planejamento Anual</h2>
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -1444,1201 +1444,1217 @@
                             ← Voltar
                         </button>
                     </div>
-            </div>
+                </div>
 
-            <!-- Campo oculto para guardar o ID -->
-            <input type="hidden" id="view_anual_id" value="">
+                <!-- Campo oculto para guardar o ID -->
+                <input type="hidden" id="view_anual_id" value="">
 
-            <div style="display: block !important; width: 100%; box-sizing: border-box;">
+                <div style="display: block !important; width: 100%; box-sizing: border-box;">
 
-                <!-- CARD 1: Dados Gerais -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
                         <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
-                            <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
-                            <div id="view_anual_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                                <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                                <div id="view_anual_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">
+                                    -</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">📆 ANO LETIVO</small>
+                                <div id="view_anual_ano" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <small style="color: #6b7280; font-weight: 600;">📚 DISCIPLINA</small>
+                                <div id="view_anual_disciplina"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
+                                <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
+                                <div id="view_anual_status"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Pedagógico -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS GERAIS</small>
+                            <div id="view_anual_objetivos"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
                                 -</div>
                         </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
-                            <small style="color: #6b7280; font-weight: 600;">📆 ANO LETIVO</small>
-                            <div id="view_anual_ano" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🛠️ METODOLOGIA GERAL</small>
+                            <div id="view_anual_metodologia"
+                                style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
                         </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
-                            <small style="color: #6b7280; font-weight: 600;">📚 DISCIPLINA</small>
-                            <div id="view_anual_disciplina"
-                                style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
-                            <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
-                            <div id="view_anual_status" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- CARD 2: Pedagógico -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS GERAIS</small>
-                        <div id="view_anual_objetivos"
-                            style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🛠️ METODOLOGIA GERAL</small>
-                        <div id="view_anual_metodologia"
-                            style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">📦 RECURSOS PERMANENTES</small>
-                        <div id="view_anual_recursos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 3: Avaliação e Metas -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Metas</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO GERAL</small>
-                        <div id="view_anual_avaliacao"
-                            style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
-                            -</div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
-                            <small style="color: #6b7280; font-weight: 600;">🏆 META DE APROVAÇÃO</small>
-                            <div id="view_anual_meta_aprov"
-                                style="font-size: 18px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
-                            <small style="color: #6b7280; font-weight: 600;">🤝 META DE PARTICIPAÇÃO</small>
-                            <div id="view_anual_meta_part"
-                                style="font-size: 18px; font-weight: bold; color: #3b82f6; margin-top: 4px;">-</div>
-                        </div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">🔄 ESTRATÉGIAS DE RECUPERAÇÃO</small>
-                        <div id="view_anual_recuperacao"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 4: Inclusão e Projetos -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">🧩 Inclusão e Projetos</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÕES GERAIS (NEE)</small>
-                        <div id="view_anual_adaptacoes"
-                            style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">🚀 PROJETOS</small>
-                        <div id="view_anual_projetos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- ============================================================ -->
-        <!-- ✅ VIEW: EDITAR PLANEJAMENTO BIMESTRAL -->
-        <!-- ============================================================ -->
-        <div id="view-editar-bimestral" class="view">
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-                <h2 style="margin: 0;">✏️ Editar Planejamento Bimestral</h2>
-                <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">← Voltar</button>
-            </div>
-
-            <input type="hidden" id="edit_bim_id" value="">
-
-            <div style="display: block !important; width: 100%; box-sizing: border-box;">
-
-                <!-- CARD 1: Dados Gerais -->
-                <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0;">📅 Dados Gerais</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                        <div class="form-group">
-                            <label>🏫 Turma</label>
-                            <select id="edit_bim_turma" class="form-control" style="background: #f3f4f6;">
-                                <option value="">Carregando turmas...</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>📆 Ano Letivo</label>
-                            <input type="number" id="edit_bim_ano" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label>📊 Bimestre</label>
-                            <select id="edit_bim_bimestre" class="form-control">
-                                <option value="1">1º Bimestre</option>
-                                <option value="2">2º Bimestre</option>
-                                <option value="3">3º Bimestre</option>
-                                <option value="4">4º Bimestre</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>📚 Disciplina</label>
-                            <input type="text" id="edit_bim_disciplina" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label>📋 Status</label>
-                            <select id="edit_bim_status" class="form-control">
-                                <option value="rascunho">Rascunho</option>
-                                <option value="finalizado">Finalizado</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- CARD 2: Pedagógico -->
-                <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0;">📝 Conteúdo Pedagógico</h3>
-                    <div class="form-group">
-                        <label>🎯 Objetivos Gerais</label>
-                        <textarea id="edit_bim_objetivos" class="form-control" rows="4"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>🛠️ Metodologia</label>
-                        <textarea id="edit_bim_metodologia" class="form-control" rows="4"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>📦 Recursos</label>
-                        <textarea id="edit_bim_recursos" class="form-control" rows="2"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>🚀 Projetos</label>
-                        <textarea id="edit_bim_projetos" class="form-control" rows="2"></textarea>
-                    </div>
-                </div>
-
-                <!-- CARD 3: AEs e Observações -->
-                <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0;">🎯 Aprendizagens Essenciais e Observações</h3>
-
-                    <div class="form-group">
-                        <label>🎯 Aprendizagens Essenciais</label>
-
-                        <!-- Chips visuais das AEs -->
-                        <div id="chipsAEsContainer"
-                            style="display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 8px;">
-                            <span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>
-                        </div>
-
-                        <!-- Botão para adicionar AE -->
-                        <button type="button" class="btn btn-sm btn-primary" onclick="abrirModalSelecionarAE()"
-                            style="margin-bottom: 8px;">
-                            ➕ Adicionar Aprendizagem Essencial
-                        </button>
-
-                        <!-- JSON oculto -->
-                        <input type="hidden" id="edit_bim_aes_json" value="">
-
-                        <!-- Textarea avançado (oculto por padrão) -->
-                        <details style="margin-top: 8px;">
-                            <summary style="cursor: pointer; color: #6b7280; font-size: 12px;">🔧 Modo avançado
-                                (editar JSON manualmente)</summary>
-                            <textarea id="edit_bim_aes" class="form-control" rows="3"
-                                style="font-family: monospace; font-size: 12px; margin-top: 8px;"
-                                placeholder='Ex: [{"id":1,"codigo":"AE1"}]' onchange="atualizarChipsAEs()"></textarea>
-                        </details>
-                    </div>
-
-                    <div class="form-group" style="margin-top: 16px;">
-                        <label>📝 Observações</label>
-                        <textarea id="edit_bim_observacoes" class="form-control" rows="3"></textarea>
-                    </div>
-                </div>
-
-                <!-- CARD 4: Avaliação e Metas -->
-                <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0;">✅ Avaliação e Metas</h3>
-                    <div class="form-group">
-                        <label>📝 Avaliação</label>
-                        <textarea id="edit_bim_avaliacao" class="form-control" rows="3"></textarea>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        <div class="form-group">
-                            <label>🎯 Meta de Aprovação (%)</label>
-                            <input type="number" id="edit_bim_meta_aprov" class="form-control">
-                        </div>
-                        <div class="form-group">
-                            <label>🎯 Meta de Participação (%)</label>
-                            <input type="number" id="edit_bim_meta_part" class="form-control">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>🔄 Recuperação</label>
-                        <textarea id="edit_bim_recuperacao" class="form-control" rows="3"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>🧩 Adaptações</label>
-                        <textarea id="edit_bim_adaptacoes" class="form-control" rows="3"></textarea>
-                    </div>
-                </div>
-
-                <!-- BOTÕES -->
-                <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
-                    <button class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 14px;"
-                        onclick="salvarEdicaoBimestral()">💾 Salvar Alterações</button>
-                    <button class="btn btn-success"
-                        style="flex: 1; min-width: 200px; padding: 14px; background: #10b981;"
-                        onclick="finalizarPlanejamentoBimestral()">✅ Finalizar Planejamento</button>
-                    <button class="btn btn-secondary" style="min-width: 150px; padding: 14px;"
-                        onclick="voltarMeusPlanejamentos()">❌ Cancelar</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ============================================================ -->
-        <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO BIMESTRAL (MODO LEITURA) -->
-        <!-- ============================================================ -->
-        <div id="view-visualizar-bimestral" class="view">
-
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-                <h2 style="margin: 0;">👁️ Visualizar Planejamento Bimestral</h2>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-primary" onclick="irParaEdicaoBimestral()">
-                        ✏️ Editar este planejamento
-                    </button>
-                    <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
-                        ← Voltar
-                    </button>
-                </div>
-            </div>
-
-            <!-- Campo oculto para guardar o ID -->
-            <input type="hidden" id="view_bim_id" value="">
-
-            <div style="display: block !important; width: 100%; box-sizing: border-box;">
-
-                <!-- CARD 1: Dados Gerais -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
-                            <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
-                            <div id="view_bim_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
-                            <small style="color: #6b7280; font-weight: 600;">📆 ANO LETIVO</small>
-                            <div id="view_bim_ano" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
-                            <small style="color: #6b7280; font-weight: 600;">📊 BIMESTRE</small>
-                            <div id="view_bim_bimestre" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #ef4444;">
-                            <small style="color: #6b7280; font-weight: 600;">📚 DISCIPLINA</small>
-                            <div id="view_bim_disciplina" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
-                            <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
-                            <div id="view_bim_status" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- CARD 2: Conteúdo Pedagógico -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS GERAIS</small>
-                        <div id="view_bim_objetivos"
-                            style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🛠️ METODOLOGIA</small>
-                        <div id="view_bim_metodologia"
-                            style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">📦 RECURSOS</small>
-                        <div id="view_bim_recursos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">🚀 PROJETOS</small>
-                        <div id="view_bim_projetos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 3: Aprendizagens Essenciais -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">🎯 Aprendizagens Essenciais</h3>
-                    <div id="view_bim_aes_chips"
-                        style="display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px;">
-                        <span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>
-                    </div>
-                    <div style="margin-top: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">📝 OBSERVAÇÕES</small>
-                        <div id="view_bim_observacoes"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 4: Avaliação e Metas -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Metas</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO</small>
-                        <div id="view_bim_avaliacao"
-                            style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
-                            -</div>
-                    </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
-                            <small style="color: #6b7280; font-weight: 600;">🎯 META DE APROVAÇÃO</small>
-                            <div id="view_bim_meta_aprov"
-                                style="font-size: 18px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
-                            <small style="color: #6b7280; font-weight: 600;">🤝 META DE PARTICIPAÇÃO</small>
-                            <div id="view_bim_meta_part"
-                                style="font-size: 18px; font-weight: bold; color: #3b82f6; margin-top: 4px;">-</div>
-                        </div>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🔄 RECUPERAÇÃO</small>
-                        <div id="view_bim_recuperacao"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">🧩 ADAPTAÇÕES</small>
-                        <div id="view_bim_adaptacoes"
-                            style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- ============================================================ -->
-        <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO (MODO LEITURA) -->
-        <!-- ============================================================ -->
-        <div id="view-visualizar-planejamento" class="view">
-
-            <div
-                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-                <h2 style="margin: 0;">👁️ Visualizar Planejamento de Aula</h2>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn btn-primary" onclick="irParaEdicaoDoAtual()">
-                        ✏️ Editar este planejamento
-                    </button>
-                    <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
-                        ← Voltar
-                    </button>
-                </div>
-            </div>
-
-            <!-- Campo oculto para guardar o ID -->
-            <input type="hidden" id="view_plano_id" value="">
-
-            <div style="display: block !important; width: 100%; box-sizing: border-box;">
-
-                <!-- CARD 1: Dados Gerais -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
-                            <small style="color: #6b7280; font-weight: 600;">📅 DATA</small>
-                            <div id="view_data" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
-                            <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
-                            <div id="view_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
-                            <small style="color: #6b7280; font-weight: 600;">📚 Nº DA AULA</small>
-                            <div id="view_num_aula" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                        <div
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #ef4444;">
-                            <small style="color: #6b7280; font-weight: 600;">📆 BIMESTRE</small>
-                            <div id="view_bimestre" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- CARD 2: Conteúdo Pedagógico -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🎯 HABILIDADES</small>
-                        <div id="view_habilidades"
-                            style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS DE APRENDIZAGEM</small>
-                        <div id="view_objetivos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">📚 CONTEÚDO</small>
-                        <div id="view_conteudo"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 3: Estratégias e Recursos -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">🛠️ Estratégias e Recursos</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">💡 ESTRATÉGIAS E RECURSOS</small>
-                        <div id="view_estrategias"
-                            style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                    <div>
-                        <small style="color: #6b7280; font-weight: 600;">📦 MATERIAL DIDÁTICO</small>
-                        <div id="view_material"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-                <!-- CARD 4: Avaliação e Adaptações -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Adaptações</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
                         <div>
-                            <small style="color: #6b7280; font-weight: 600;">📝 ATIVIDADE AVALIATIVA</small>
-                            <div id="view_avaliacao"
+                            <small style="color: #6b7280; font-weight: 600;">📦 RECURSOS PERMANENTES</small>
+                            <div id="view_anual_recursos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Avaliação e Metas -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Metas</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO GERAL</small>
+                            <div id="view_anual_avaliacao"
                                 style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
                                 -</div>
                         </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">🏆 META DE APROVAÇÃO</small>
+                                <div id="view_anual_meta_aprov"
+                                    style="font-size: 18px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                                <small style="color: #6b7280; font-weight: 600;">🤝 META DE PARTICIPAÇÃO</small>
+                                <div id="view_anual_meta_part"
+                                    style="font-size: 18px; font-weight: bold; color: #3b82f6; margin-top: 4px;">-</div>
+                            </div>
+                        </div>
                         <div>
-                            <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÃO NEE</small>
-                            <div id="view_adaptacao"
-                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                            <small style="color: #6b7280; font-weight: 600;">🔄 ESTRATÉGIAS DE RECUPERAÇÃO</small>
+                            <div id="view_anual_recuperacao"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
                                 -</div>
                         </div>
                     </div>
+
+                    <!-- CARD 4: Inclusão e Projetos -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">🧩 Inclusão e Projetos</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÕES GERAIS (NEE)</small>
+                            <div id="view_anual_adaptacoes"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🚀 PROJETOS</small>
+                            <div id="view_anual_projetos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: EDITAR PLANEJAMENTO BIMESTRAL -->
+            <!-- ============================================================ -->
+            <div id="view-editar-bimestral" class="view">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin: 0;">✏️ Editar Planejamento Bimestral</h2>
+                    <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">← Voltar</button>
                 </div>
 
-                <!-- CARD 5: Observações -->
-                <div class="card"
-                    style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
-                    <h3 style="margin-top: 0; color: #4f46e5;">📌 Observações</h3>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">🏠 TAREFAS DE CASA</small>
-                        <div id="view_tarefas"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
+                <input type="hidden" id="edit_bim_id" value="">
+
+                <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0;">📅 Dados Gerais</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div class="form-group">
+                                <label>🏫 Turma</label>
+                                <select id="edit_bim_turma" class="form-control" style="background: #f3f4f6;">
+                                    <option value="">Carregando turmas...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>📆 Ano Letivo</label>
+                                <input type="number" id="edit_bim_ano" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label>📊 Bimestre</label>
+                                <select id="edit_bim_bimestre" class="form-control">
+                                    <option value="1">1º Bimestre</option>
+                                    <option value="2">2º Bimestre</option>
+                                    <option value="3">3º Bimestre</option>
+                                    <option value="4">4º Bimestre</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>📚 Disciplina</label>
+                                <input type="text" id="edit_bim_disciplina" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label>📋 Status</label>
+                                <select id="edit_bim_status" class="form-control">
+                                    <option value="rascunho">Rascunho</option>
+                                    <option value="finalizado">Finalizado</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <div style="margin-bottom: 12px;">
-                        <small style="color: #6b7280; font-weight: 600;">⚠️ DIFICULDADES OBSERVADAS</small>
-                        <div id="view_dificuldades"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
+
+                    <!-- CARD 2: Pedagógico -->
+                    <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0;">📝 Conteúdo Pedagógico</h3>
+                        <div class="form-group">
+                            <label>🎯 Objetivos Gerais</label>
+                            <textarea id="edit_bim_objetivos" class="form-control" rows="4"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>🛠️ Metodologia</label>
+                            <textarea id="edit_bim_metodologia" class="form-control" rows="4"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>📦 Recursos</label>
+                            <textarea id="edit_bim_recursos" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>🚀 Projetos</label>
+                            <textarea id="edit_bim_projetos" class="form-control" rows="2"></textarea>
+                        </div>
                     </div>
+
+                    <!-- CARD 3: AEs e Observações -->
+                    <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0;">🎯 Aprendizagens Essenciais e Observações</h3>
+
+                        <div class="form-group">
+                            <label>🎯 Aprendizagens Essenciais</label>
+
+                            <!-- Chips visuais das AEs -->
+                            <div id="chipsAEsContainer"
+                                style="display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 8px;">
+                                <span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>
+                            </div>
+
+                            <!-- Botão para adicionar AE -->
+                            <button type="button" class="btn btn-sm btn-primary" onclick="abrirModalSelecionarAE()"
+                                style="margin-bottom: 8px;">
+                                ➕ Adicionar Aprendizagem Essencial
+                            </button>
+
+                            <!-- JSON oculto -->
+                            <input type="hidden" id="edit_bim_aes_json" value="">
+
+                            <!-- Textarea avançado (oculto por padrão) -->
+                            <details style="margin-top: 8px;">
+                                <summary style="cursor: pointer; color: #6b7280; font-size: 12px;">🔧 Modo avançado
+                                    (editar JSON manualmente)</summary>
+                                <textarea id="edit_bim_aes" class="form-control" rows="3"
+                                    style="font-family: monospace; font-size: 12px; margin-top: 8px;"
+                                    placeholder='Ex: [{"id":1,"codigo":"AE1"}]'
+                                    onchange="atualizarChipsAEs()"></textarea>
+                            </details>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 16px;">
+                            <label>📝 Observações</label>
+                            <textarea id="edit_bim_observacoes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: Avaliação e Metas -->
+                    <div class="card" style="display: block !important; width: 100% !important; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0;">✅ Avaliação e Metas</h3>
+                        <div class="form-group">
+                            <label>📝 Avaliação</label>
+                            <textarea id="edit_bim_avaliacao" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div class="form-group">
+                                <label>🎯 Meta de Aprovação (%)</label>
+                                <input type="number" id="edit_bim_meta_aprov" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label>🎯 Meta de Participação (%)</label>
+                                <input type="number" id="edit_bim_meta_part" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>🔄 Recuperação</label>
+                            <textarea id="edit_bim_recuperacao" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>🧩 Adaptações</label>
+                            <textarea id="edit_bim_adaptacoes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- BOTÕES -->
+                    <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+                        <button class="btn btn-primary" style="flex: 1; min-width: 200px; padding: 14px;"
+                            onclick="salvarEdicaoBimestral()">💾 Salvar Alterações</button>
+                        <button class="btn btn-success"
+                            style="flex: 1; min-width: 200px; padding: 14px; background: #10b981;"
+                            onclick="finalizarPlanejamentoBimestral()">✅ Finalizar Planejamento</button>
+                        <button class="btn btn-secondary" style="min-width: 150px; padding: 14px;"
+                            onclick="voltarMeusPlanejamentos()">❌ Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO BIMESTRAL (MODO LEITURA) -->
+            <!-- ============================================================ -->
+            <div id="view-visualizar-bimestral" class="view">
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin: 0;">👁️ Visualizar Planejamento Bimestral</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="irParaEdicaoBimestral()">
+                            ✏️ Editar este planejamento
+                        </button>
+                        <button class="btn btn-warning" id="btnReabrirBim"
+                            style="background: #f59e0b; color: white; display: none;"
+                            onclick="reabrirPlanejamentoBimestral()">
+                            🔄 Reabrir para Edição
+                        </button>
+                        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
+                            ← Voltar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Campo oculto para guardar o ID -->
+                <input type="hidden" id="view_bim_id" value="">
+
+                <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                                <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                                <div id="view_bim_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">📆 ANO LETIVO</small>
+                                <div id="view_bim_ano" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <small style="color: #6b7280; font-weight: 600;">📊 BIMESTRE</small>
+                                <div id="view_bim_bimestre"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #ef4444;">
+                                <small style="color: #6b7280; font-weight: 600;">📚 DISCIPLINA</small>
+                                <div id="view_bim_disciplina"
+                                    style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
+                                <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
+                                <div id="view_bim_status" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Conteúdo Pedagógico -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS GERAIS</small>
+                            <div id="view_bim_objetivos"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🛠️ METODOLOGIA</small>
+                            <div id="view_bim_metodologia"
+                                style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📦 RECURSOS</small>
+                            <div id="view_bim_recursos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🚀 PROJETOS</small>
+                            <div id="view_bim_projetos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Aprendizagens Essenciais -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">🎯 Aprendizagens Essenciais</h3>
+                        <div id="view_bim_aes_chips"
+                            style="display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px;">
+                            <span style="color: #9ca3af; font-size: 13px;">Nenhuma AE selecionada</span>
+                        </div>
+                        <div style="margin-top: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📝 OBSERVAÇÕES</small>
+                            <div id="view_bim_observacoes"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: Avaliação e Metas -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Metas</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO</small>
+                            <div id="view_bim_avaliacao"
+                                style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                                -</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">🎯 META DE APROVAÇÃO</small>
+                                <div id="view_bim_meta_aprov"
+                                    style="font-size: 18px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                                <small style="color: #6b7280; font-weight: 600;">🤝 META DE PARTICIPAÇÃO</small>
+                                <div id="view_bim_meta_part"
+                                    style="font-size: 18px; font-weight: bold; color: #3b82f6; margin-top: 4px;">-</div>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🔄 RECUPERAÇÃO</small>
+                            <div id="view_bim_recuperacao"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🧩 ADAPTAÇÕES</small>
+                            <div id="view_bim_adaptacoes"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- ✅ VIEW: VISUALIZAR PLANEJAMENTO (MODO LEITURA) -->
+            <!-- ============================================================ -->
+            <div id="view-visualizar-planejamento" class="view">
+
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="margin: 0;">👁️ Visualizar Planejamento de Aula</h2>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-primary" onclick="irParaEdicaoDoAtual()">
+                            ✏️ Editar este planejamento
+                        </button>
+                        <button class="btn btn-secondary" onclick="voltarMeusPlanejamentos()">
+                            ← Voltar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Campo oculto para guardar o ID -->
+                <input type="hidden" id="view_plano_id" value="">
+
+                <div style="display: block !important; width: 100%; box-sizing: border-box;">
+
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                                <small style="color: #6b7280; font-weight: 600;">📅 DATA</small>
+                                <div id="view_data" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-</div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                                <div id="view_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <small style="color: #6b7280; font-weight: 600;">📚 Nº DA AULA</small>
+                                <div id="view_num_aula" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #ef4444;">
+                                <small style="color: #6b7280; font-weight: 600;">📆 BIMESTRE</small>
+                                <div id="view_bimestre" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Conteúdo Pedagógico -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 HABILIDADES</small>
+                            <div id="view_habilidades"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS DE APRENDIZAGEM</small>
+                            <div id="view_objetivos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">📚 CONTEÚDO</small>
+                            <div id="view_conteudo"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Estratégias e Recursos -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">🛠️ Estratégias e Recursos</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">💡 ESTRATÉGIAS E RECURSOS</small>
+                            <div id="view_estrategias"
+                                style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">📦 MATERIAL DIDÁTICO</small>
+                            <div id="view_material"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: Avaliação e Adaptações -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">✅ Avaliação e Adaptações</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
+                            <div>
+                                <small style="color: #6b7280; font-weight: 600;">📝 ATIVIDADE AVALIATIVA</small>
+                                <div id="view_avaliacao"
+                                    style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                                    -</div>
+                            </div>
+                            <div>
+                                <small style="color: #6b7280; font-weight: 600;">🔄 ADAPTAÇÃO NEE</small>
+                                <div id="view_adaptacao"
+                                    style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap; min-height: 60px;">
+                                    -</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 5: Observações -->
+                    <div class="card"
+                        style="display: block !important; width: 100% !important; box-sizing: border-box; margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📌 Observações</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🏠 TAREFAS DE CASA</small>
+                            <div id="view_tarefas"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">⚠️ DIFICULDADES OBSERVADAS</small>
+                            <div id="view_dificuldades"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">📤 ENCAMINHAMENTOS</small>
+                            <div id="view_encaminhamentos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
+            <div id="view-hoje" class="view">
+                <h2>⚡ Fluxo Diário: Registro de Aula</h2>
+
+                <div class="form-row"
+                    style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                    <div class="card" style="text-align: center; border-left: 4px solid #10b981;">
+                        <h3 style="margin: 0; font-size: 28px; color: #10b981;" id="statAulasSemana">0</h3>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Aulas esta semana</p>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #f59e0b;">
+                        <h3 style="margin: 0; font-size: 28px; color: #f59e0b;" id="statPendencias">0</h3>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Pendências / Retomadas</p>
+                    </div>
+                    <div class="card" style="text-align: center; border-left: 4px solid #3b82f6;">
+                        <h3 style="margin: 0; font-size: 28px; color: #3b82f6;" id="statTurmasAtivas">0</h3>
+                        <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Turmas Ativas</p>
+                    </div>
+                </div>
+
+                <div class="card" style="border: 2px solid #10b981; background: #f0fdf4;">
+                    <h3 style="margin-top: 0; color: #065f46;">📝 Registro de Aula (Diário Oficial)</h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📅 Data</label>
+                            <input type="date" id="regData" style="width: 100%;" required>
+                        </div>
+                        <div class="form-group">
+                            <label>🏫 Turma</label>
+                            <select id="regTurma" style="width: 100%;" required>
+                                <option value="">Carregando...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>🔢 Nº da Aula</label>
+                            <input type="number" id="regNumeroAula" value="1" min="1" style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🎯 Aprendizagens Essenciais (AEs) Trabalhadas (Marque quantas precisar)</label>
+                        <div id="regAEContainer"
+                            style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 8px; border-radius: 6px; background: #f9fafb;">
+                            <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para
+                                carregar as AEs do planejamento...</p>
+                        </div>
+                        <input type="hidden" id="regAEsSelecionadas" value="[]">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📚 Habilidades BNCC (preenchido automaticamente)</label>
+                        <input type="text" id="regHabilidades" readonly style="width: 100%; background: #f3f4f6;"
+                            placeholder="Será preenchido ao selecionar a AE">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📖 Conteúdo Trabalhado</label>
+                        <textarea id="regConteudo" rows="3" placeholder="Ex: Sistema de numeração decimal..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🎯 Objetivos de Aprendizagem</label>
+                        <textarea id="regObjetivos" rows="2" placeholder="Ex: Compreender o valor posicional..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>📋 Metodologia / Estratégias</label>
+                            <textarea id="regMetodologia" rows="2" placeholder="Ex: Aula expositiva dialogada..."
+                                style="width: 100%;"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>🛠️ Recursos Utilizados</label>
+                            <textarea id="regRecursos" rows="2" placeholder="Ex: Livro didático, projetor..."
+                                style="width: 100%;"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>👥 Total de Alunos</label>
+                            <input type="number" id="regTotalAlunos" value="0" min="0" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label>✅ Alunos Presentes</label>
+                            <input type="number" id="regPresentes" value="0" min="0" style="width: 100%;">
+                        </div>
+                        <div class="form-group">
+                            <label>❌ Alunos Ausentes</label>
+                            <input type="number" id="regAusentes" value="0" min="0" style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📝 Avaliação / Verificação de Aprendizagem</label>
+                        <textarea id="regAvaliacao" rows="2" placeholder="Ex: Exercícios no caderno..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🏠 Tarefas para Casa</label>
+                        <textarea id="regTarefas" rows="2" placeholder="Ex: Páginas 45-47 do livro..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>⚠️ Dificuldades Observadas</label>
+                        <textarea id="regDificuldades" rows="2" placeholder="Ex: 5 alunos tiveram dificuldade..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🔄 Encaminhamentos / Retomadas Necessárias</label>
+                        <textarea id="regEncaminhamentos" rows="2" placeholder="Ex: Retomar valor posicional..."
+                            style="width: 100%;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>✅ Status da Aula</label>
+                        <div style="display: flex; gap: 15px; margin-top: 5px;">
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="radio" name="statusAula" value="registrado" checked> Registrada
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="radio" name="statusAula" value="planejado"> Planejada
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="radio" name="statusAula" value="remarcado"> Remarcada / Adaptada
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                                <input type="radio" name="statusAula" value="cancelado"> Cancelada
+                            </label>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success"
+                        style="width: 100%; padding: 14px; font-size: 16px; font-weight: bold;"
+                        onclick="salvarRegistroRapido()">
+                        💾 SALVAR REGISTRO DE AULA
+                    </button>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h3 style="margin-top: 0;">🕒 Últimos Registros</h3>
+                    <div id="listaUltimosRegistros" style="max-height: 400px; overflow-y: auto;">
+                        <p style="text-align: center; color: #888;">Carregando...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: DIAGNÓSTICO -->
+            <div id="view-diagnostico" class="view">
+                <h2>📊 Diagnóstico de Desempenho</h2>
+                <div class="card">
+                    <button class="btn btn-primary" onclick="processarTriagem()"
+                        style="width: 100%; padding: 12px; font-size: 16px; font-weight: bold; margin-bottom: 20px;">RECALCULAR
+                        E CLASSIFICAR TURMA</button>
+                    <div id="areaTriagem" style="display: none;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div
+                                style="background: #fff5f5; padding: 16px; border-radius: 8px; border-left: 5px solid #dc3545;">
+                                <h4 style="color: #dc3545; margin-top: 0;">🚨 Piores Desempenhos</h4>
+                                <div id="listaPiores" style="max-height: 400px; overflow-y: auto;"></div>
+                            </div>
+                            <div
+                                style="background: #f0fff4; padding: 16px; border-radius: 8px; border-left: 5px solid #28a745;">
+                                <h4 style="color: #28a745; margin-top: 0;">🏆 Melhores Desempenhos</h4>
+                                <div id="listaMelhores" style="max-height: 400px; overflow-y: auto;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
                     <div>
-                        <small style="color: #6b7280; font-weight: 600;">📤 ENCAMINHAMENTOS</small>
-                        <div id="view_encaminhamentos"
-                            style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
-                            -</div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- ✅ VIEW: FLUXO DIÁRIO (Tela Hoje) -->
-        <div id="view-hoje" class="view">
-            <h2>⚡ Fluxo Diário: Registro de Aula</h2>
-
-            <div class="form-row"
-                style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
-                <div class="card" style="text-align: center; border-left: 4px solid #10b981;">
-                    <h3 style="margin: 0; font-size: 28px; color: #10b981;" id="statAulasSemana">0</h3>
-                    <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Aulas esta semana</p>
-                </div>
-                <div class="card" style="text-align: center; border-left: 4px solid #f59e0b;">
-                    <h3 style="margin: 0; font-size: 28px; color: #f59e0b;" id="statPendencias">0</h3>
-                    <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Pendências / Retomadas</p>
-                </div>
-                <div class="card" style="text-align: center; border-left: 4px solid #3b82f6;">
-                    <h3 style="margin: 0; font-size: 28px; color: #3b82f6;" id="statTurmasAtivas">0</h3>
-                    <p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">Turmas Ativas</p>
-                </div>
-            </div>
-
-            <div class="card" style="border: 2px solid #10b981; background: #f0fdf4;">
-                <h3 style="margin-top: 0; color: #065f46;">📝 Registro de Aula (Diário Oficial)</h3>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>📅 Data</label>
-                        <input type="date" id="regData" style="width: 100%;" required>
-                    </div>
-                    <div class="form-group">
-                        <label>🏫 Turma</label>
-                        <select id="regTurma" style="width: 100%;" required>
-                            <option value="">Carregando...</option>
+                        <label for="selectAvaliacao"
+                            style="font-weight: bold; color: #4A148C; display: block; margin-bottom: 8px;">📋 Selecione
+                            a Prova:</label>
+                        <select id="selectAvaliacao"
+                            style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px; background: white;">
+                            <option value="">Carregando provas...</option>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label>🔢 Nº da Aula</label>
-                        <input type="number" id="regNumeroAula" value="1" min="1" style="width: 100%;">
+                    <div>
+                        <label for="selectTurma"
+                            style="font-weight: bold; color: #4A148C; display: block; margin-bottom: 8px;">🏫 Selecione
+                            a Turma:</label>
+                        <select id="selectTurma"
+                            style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px; background: white;">
+                            <option value="">Todas as turmas</option>
+                        </select>
                     </div>
                 </div>
-
-                <div class="form-group">
-                    <label>🎯 Aprendizagens Essenciais (AEs) Trabalhadas (Marque quantas precisar)</label>
-                    <div id="regAEContainer"
-                        style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 8px; border-radius: 6px; background: #f9fafb;">
-                        <p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para
-                            carregar as AEs do planejamento...</p>
-                    </div>
-                    <input type="hidden" id="regAEsSelecionadas" value="[]">
-                </div>
-
-                <div class="form-group">
-                    <label>📚 Habilidades BNCC (preenchido automaticamente)</label>
-                    <input type="text" id="regHabilidades" readonly style="width: 100%; background: #f3f4f6;"
-                        placeholder="Será preenchido ao selecionar a AE">
-                </div>
-
-                <div class="form-group">
-                    <label>📖 Conteúdo Trabalhado</label>
-                    <textarea id="regConteudo" rows="3" placeholder="Ex: Sistema de numeração decimal..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>🎯 Objetivos de Aprendizagem</label>
-                    <textarea id="regObjetivos" rows="2" placeholder="Ex: Compreender o valor posicional..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>📋 Metodologia / Estratégias</label>
-                        <textarea id="regMetodologia" rows="2" placeholder="Ex: Aula expositiva dialogada..."
-                            style="width: 100%;"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>🛠️ Recursos Utilizados</label>
-                        <textarea id="regRecursos" rows="2" placeholder="Ex: Livro didático, projetor..."
-                            style="width: 100%;"></textarea>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>👥 Total de Alunos</label>
-                        <input type="number" id="regTotalAlunos" value="0" min="0" style="width: 100%;">
-                    </div>
-                    <div class="form-group">
-                        <label>✅ Alunos Presentes</label>
-                        <input type="number" id="regPresentes" value="0" min="0" style="width: 100%;">
-                    </div>
-                    <div class="form-group">
-                        <label>❌ Alunos Ausentes</label>
-                        <input type="number" id="regAusentes" value="0" min="0" style="width: 100%;">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>📝 Avaliação / Verificação de Aprendizagem</label>
-                    <textarea id="regAvaliacao" rows="2" placeholder="Ex: Exercícios no caderno..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>🏠 Tarefas para Casa</label>
-                    <textarea id="regTarefas" rows="2" placeholder="Ex: Páginas 45-47 do livro..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>⚠️ Dificuldades Observadas</label>
-                    <textarea id="regDificuldades" rows="2" placeholder="Ex: 5 alunos tiveram dificuldade..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>🔄 Encaminhamentos / Retomadas Necessárias</label>
-                    <textarea id="regEncaminhamentos" rows="2" placeholder="Ex: Retomar valor posicional..."
-                        style="width: 100%;"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>✅ Status da Aula</label>
-                    <div style="display: flex; gap: 15px; margin-top: 5px;">
-                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                            <input type="radio" name="statusAula" value="registrado" checked> Registrada
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                            <input type="radio" name="statusAula" value="planejado"> Planejada
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                            <input type="radio" name="statusAula" value="remarcado"> Remarcada / Adaptada
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
-                            <input type="radio" name="statusAula" value="cancelado"> Cancelada
-                        </label>
-                    </div>
-                </div>
-
-                <button class="btn btn-success" style="width: 100%; padding: 14px; font-size: 16px; font-weight: bold;"
-                    onclick="salvarRegistroRapido()">
-                    💾 SALVAR REGISTRO DE AULA
-                </button>
-            </div>
-
-            <div class="card" style="margin-top: 20px;">
-                <h3 style="margin-top: 0;">🕒 Últimos Registros</h3>
-                <div id="listaUltimosRegistros" style="max-height: 400px; overflow-y: auto;">
-                    <p style="text-align: center; color: #888;">Carregando...</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- VIEW: DIAGNÓSTICO -->
-        <div id="view-diagnostico" class="view">
-            <h2>📊 Diagnóstico de Desempenho</h2>
-            <div class="card">
                 <button class="btn btn-primary" onclick="processarTriagem()"
-                    style="width: 100%; padding: 12px; font-size: 16px; font-weight: bold; margin-bottom: 20px;">RECALCULAR
-                    E CLASSIFICAR TURMA</button>
-                <div id="areaTriagem" style="display: none;">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                        <div
-                            style="background: #fff5f5; padding: 16px; border-radius: 8px; border-left: 5px solid #dc3545;">
-                            <h4 style="color: #dc3545; margin-top: 0;">🚨 Piores Desempenhos</h4>
-                            <div id="listaPiores" style="max-height: 400px; overflow-y: auto;"></div>
-                        </div>
-                        <div
-                            style="background: #f0fff4; padding: 16px; border-radius: 8px; border-left: 5px solid #28a745;">
-                            <h4 style="color: #28a745; margin-top: 0;">🏆 Melhores Desempenhos</h4>
-                            <div id="listaMelhores" style="max-height: 400px; overflow-y: auto;"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                <div>
-                    <label for="selectAvaliacao"
-                        style="font-weight: bold; color: #4A148C; display: block; margin-bottom: 8px;">📋 Selecione
-                        a Prova:</label>
-                    <select id="selectAvaliacao"
-                        style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px; background: white;">
-                        <option value="">Carregando provas...</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="selectTurma"
-                        style="font-weight: bold; color: #4A148C; display: block; margin-bottom: 8px;">🏫 Selecione
-                        a Turma:</label>
-                    <select id="selectTurma"
-                        style="width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px; background: white;">
-                        <option value="">Todas as turmas</option>
-                    </select>
-                </div>
-            </div>
-            <button class="btn btn-primary" onclick="processarTriagem()"
-                style="width: 100%; padding: 12px; font-size: 16px; font-weight: bold; margin-bottom: 20px;">🧮
-                RECALCULAR E CLASSIFICAR</button>
+                    style="width: 100%; padding: 12px; font-size: 16px; font-weight: bold; margin-bottom: 20px;">🧮
+                    RECALCULAR E CLASSIFICAR</button>
 
-            <div class="ia-tabs">
-                <button class="ia-tab active" id="tabDiagTurma" onclick="mudarAbaDiagnostico('turma')">Por
-                    Turma</button>
-                <button class="ia-tab" id="tabDiagAluno" onclick="mudarAbaDiagnostico('aluno')">Por Aluno</button>
-            </div>
-            <div id="abaDiagTurma">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Turma</label>
-                        <select id="selTurmaDiagnostico" onchange="carregarProvasPorTurma()"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>Prova</label>
-                        <select id="selProvaDiagnostico"></select>
-                    </div>
+                <div class="ia-tabs">
+                    <button class="ia-tab active" id="tabDiagTurma" onclick="mudarAbaDiagnostico('turma')">Por
+                        Turma</button>
+                    <button class="ia-tab" id="tabDiagAluno" onclick="mudarAbaDiagnostico('aluno')">Por Aluno</button>
                 </div>
-                <div class="form-group">
-                    <label>Analisar por:</label>
-                    <select id="tipoAnaliseTurma">
-                        <option value="descritor_codigo">Descritor (SAEB)</option>
-                        <option value="habilidade">Habilidade (BNCC)</option>
-                    </select>
-                </div>
-                <button class="btn btn-primary" style="width: 100%;" onclick="carregarDiagnosticoTurma()">📊 GERAR
-                    DIAGNÓSTICO DA TURMA</button>
-            </div>
-            <div id="abaDiagAluno" class="hidden">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Turma</label>
-                        <select id="selTurmaDiagAluno" onchange="carregarAlunosDiagAluno()"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>Aluno</label>
-                        <select id="selAlunoDiagAluno" onchange="carregarProvasAluno()"></select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Prova</label>
-                        <select id="selProvaDiagAluno"></select>
+                <div id="abaDiagTurma">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Turma</label>
+                            <select id="selTurmaDiagnostico" onchange="carregarProvasPorTurma()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Prova</label>
+                            <select id="selProvaDiagnostico"></select>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Analisar por:</label>
-                        <select id="tipoAnaliseAluno">
+                        <select id="tipoAnaliseTurma">
                             <option value="descritor_codigo">Descritor (SAEB)</option>
                             <option value="habilidade">Habilidade (BNCC)</option>
                         </select>
                     </div>
+                    <button class="btn btn-primary" style="width: 100%;" onclick="carregarDiagnosticoTurma()">📊 GERAR
+                        DIAGNÓSTICO DA TURMA</button>
                 </div>
-                <button class="btn btn-primary" style="width: 100%;" onclick="carregarDiagnosticoAluno()">📊 GERAR
-                    DIAGNÓSTICO DO ALUNO</button>
-            </div>
-            <div id="areaDiagnosticoTurma"></div>
-            <div id="areaGraficoDiagnosticoAluno"></div>
-        </div>
-
-        <div id="areaDesempenhoQuestoes" class="view" style="display: none; margin-top: 24px;">
-            <div class="card">
-                <h3 style="color: #4A148C; margin-bottom: 16px;">📊 Desempenho por Questão (Da mais difícil para a
-                    mais fácil)</h3>
-                <p style="font-size: 13px; color: #666; margin-bottom: 16px;">
-                    <span
-                        style="display:inline-block; width:12px; height:12px; background:#ef5350; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
-                    Crítico (&lt; 50% de acerto) &nbsp;|&nbsp;
-                    <span
-                        style="display:inline-block; width:12px; height:12px; background:#ffa726; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
-                    Atenção (50% a 70%) &nbsp;|&nbsp;
-                    <span
-                        style="display:inline-block; width:12px; height:12px; background:#66bb6a; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
-                    Bom (&gt; 70%)
-                </p>
-                <div id="listaDesempenhoQuestoes" style="max-height: 500px; overflow-y: auto; padding-right: 8px;">
-                </div>
-            </div>
-        </div>
-
-        <!-- VIEW: PLANILHA -->
-        <div id="view-planilha" class="view">
-            <h2>📋 Exportar para Planilha</h2>
-            <div class="card">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Turma</label>
-                        <select id="selTurmaPlanilha"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>Prova</label>
-                        <select id="selProvaPlanilha"></select>
-                    </div>
-                </div>
-                <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;"
-                    onclick="gerarMatrizRespostas()">📊 GERAR MATRIZ DE RESPOSTAS</button>
-            </div>
-            <div id="areaTabelaPlanilha" style="margin-top:20px;"></div>
-        </div>
-
-        <!-- VIEW: CORRETOR MANUAL -->
-        <div id="view-corretor" class="view">
-            <h2>✏️ Corretor Manual de Prova</h2>
-            <div class="card">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Turma</label>
-                        <select id="selTurmaCorretor" onchange="carregarAlunosCorretor()"></select>
-                    </div>
-                    <div class="form-group">
-                        <label>Prova</label>
-                        <select id="selProvaCorretor" onchange="carregarAlunosCorretor()"></select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Aluno</label>
-                    <select id="selAlunoCorretor" onchange="carregarRespostasAluno()"></select>
-                </div>
-            </div>
-            <div id="areaCorretorManual"></div>
-        </div>
-
-        <!-- VIEW: QR CODES -->
-        <div id="view-qr" class="view">
-            <h2>🔲 Gerador de QR Codes</h2>
-            <div
-                style="margin-bottom: 24px; text-align: center; background: #f0f4ff; padding: 20px; border-radius: 12px; border: 2px dashed #667eea;">
-                <h3 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 18px;">📥 Gabaritos Personalizados</h3>
-                <p style="color: #6b7280; font-size: 14px; margin: 0 0 16px 0;">Baixe folhas de resposta prontas
-                    para impressão, já com os QR Codes únicos dos seus alunos.</p>
-                <a href="https://omr-backend-laboratorio.onrender.com/baixar_gabaritos" target="_blank"
-                    class="btn btn-primary"
-                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); font-size: 16px; padding: 14px 28px;">🖨️
-                    GERAR E BAIXAR GABARITOS (PDF)</a>
-            </div>
-            <div class="card">
-                <div class="ia-tabs">
-                    <button class="ia-tab active" onclick="mudarAbaQR('prova')">QR da Prova</button>
-                    <button class="ia-tab" onclick="mudarAbaQR('aluno')">QR do Aluno</button>
-                    <button class="ia-tab" onclick="mudarAbaQR('cartoes')">Cartões</button>
-                </div>
-                <div id="abaQRProva">
-                    <div class="form-group">
-                        <label>Prova</label>
-                        <select id="selProvaQR" onchange="atualizarQRProva()"></select>
-                    </div>
-                    <button class="btn btn-primary" style="width: 100%;" onclick="gerarQRProva()">🔲 GERAR QR
-                        CODE</button>
-                </div>
-                <div id="abaQRAluno" class="hidden">
+                <div id="abaDiagAluno" class="hidden">
                     <div class="form-row">
                         <div class="form-group">
                             <label>Turma</label>
-                            <select id="selTurmaQR" onchange="carregarAlunosQR()"></select>
+                            <select id="selTurmaDiagAluno" onchange="carregarAlunosDiagAluno()"></select>
                         </div>
                         <div class="form-group">
                             <label>Aluno</label>
-                            <select id="selAlunoQR"></select>
+                            <select id="selAlunoDiagAluno" onchange="carregarProvasAluno()"></select>
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>Prova (opcional)</label>
-                        <select id="selProvaQRAluno">
-                            <option value="">Nenhuma (QR genérico)</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-primary" style="width: 100%;" onclick="gerarQRAluno()">🔲 GERAR QR
-                        CODE</button>
-                </div>
-                <div id="abaQRCartoes" class="hidden">
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Turma</label>
-                            <select id="selTurmaCartoes"></select>
+                            <label>Prova</label>
+                            <select id="selProvaDiagAluno"></select>
                         </div>
                         <div class="form-group">
-                            <label>Prova (opcional)</label>
-                            <select id="selProvaCartoes">
-                                <option value="">Nenhuma (QR genérico)</option>
+                            <label>Analisar por:</label>
+                            <select id="tipoAnaliseAluno">
+                                <option value="descritor_codigo">Descritor (SAEB)</option>
+                                <option value="habilidade">Habilidade (BNCC)</option>
                             </select>
                         </div>
                     </div>
-                    <button class="btn btn-primary" style="width: 100%;" onclick="gerarCartoes()">🖨️ GERAR
-                        CARTÕES</button>
+                    <button class="btn btn-primary" style="width: 100%;" onclick="carregarDiagnosticoAluno()">📊 GERAR
+                        DIAGNÓSTICO DO ALUNO</button>
                 </div>
+                <div id="areaDiagnosticoTurma"></div>
+                <div id="areaGraficoDiagnosticoAluno"></div>
             </div>
-            <div id="areaQR"></div>
-            <div id="areaCartoes"
-                style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
-            </div>
-        </div>
 
-        <!-- VIEW: GESTÃO -->
-        <div id="view-gestao" class="view">
-            <h2>👥 Gestão de Usuários</h2>
-            <div class="card">
-                <h3>➕ Cadastrar Novo Professor</h3>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Nome Completo</label>
-                        <input type="text" id="gestaoNome" placeholder="Ex: Maria Silva">
-                    </div>
-                    <div class="form-group">
-                        <label>E-mail</label>
-                        <input type="email" id="gestaoEmail" placeholder="maria@escola.com">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Senha Temporária</label>
-                        <input type="password" id="gestaoSenha" placeholder="Mínimo 6 caracteres">
-                    </div>
-                    <div class="form-group">
-                        <label>Tipo de Acesso</label>
-                        <select id="gestaoTipo">
-                            <option value="professor">Professor</option>
-                            <option value="admin">Administrador</option>
-                        </select>
+            <div id="areaDesempenhoQuestoes" class="view" style="display: none; margin-top: 24px;">
+                <div class="card">
+                    <h3 style="color: #4A148C; margin-bottom: 16px;">📊 Desempenho por Questão (Da mais difícil para a
+                        mais fácil)</h3>
+                    <p style="font-size: 13px; color: #666; margin-bottom: 16px;">
+                        <span
+                            style="display:inline-block; width:12px; height:12px; background:#ef5350; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
+                        Crítico (&lt; 50% de acerto) &nbsp;|&nbsp;
+                        <span
+                            style="display:inline-block; width:12px; height:12px; background:#ffa726; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
+                        Atenção (50% a 70%) &nbsp;|&nbsp;
+                        <span
+                            style="display:inline-block; width:12px; height:12px; background:#66bb6a; border-radius:2px; vertical-align:middle; margin-right:4px;"></span>
+                        Bom (&gt; 70%)
+                    </p>
+                    <div id="listaDesempenhoQuestoes" style="max-height: 500px; overflow-y: auto; padding-right: 8px;">
                     </div>
                 </div>
-                <button class="btn btn-success" style="width: 100%;" onclick="cadastrarProfessorViaAPI()">🚀
-                    CADASTRAR PROFESSOR</button>
             </div>
-            <div class="card">
-                <h3>Usuários Cadastrados</h3>
-                <div id="listaUsuariosGestao"></div>
-            </div>
-        </div>
 
-        <!-- VIEW: PERFIS DE ALUNOS COM NEE -->
-        <div id="view-inclusao-perfis" class="view">
-            <h2>🧩 Perfis de Alunos com NEE</h2>
-            <div class="card">
-                <h3>Cadastrar Novo Perfil</h3>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>🏫 Turma</label>
-                        <select id="selTurmaNEE" onchange="carregarAlunosNEE()">
-                            <option value="">Carregando turmas...</option>
-                        </select>
+            <!-- VIEW: PLANILHA -->
+            <div id="view-planilha" class="view">
+                <h2>📋 Exportar para Planilha</h2>
+                <div class="card">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Turma</label>
+                            <select id="selTurmaPlanilha"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Prova</label>
+                            <select id="selProvaPlanilha"></select>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>👤 Aluno (cadastrado no sistema)</label>
-                        <select id="selAlunoNEE">
-                            <option value="">Selecione a turma primeiro...</option>
-                        </select>
-                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;"
+                        onclick="gerarMatrizRespostas()">📊 GERAR MATRIZ DE RESPOSTAS</button>
                 </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Tipo de NEE</label>
-                        <select id="tipoNEE">
-                            <option value="TEA">TEA (Transtorno do Espectro Autista)</option>
-                            <option value="TDAH">TDAH (Déficit de Atenção e Hiperatividade)</option>
-                            <option value="TEA_TDAH">TEA + TDAH</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Nível de Suporte (1-5)</label>
-                        <select id="nivelSuporte">
-                            <option value="1">1 - Suporte leve</option>
-                            <option value="2">2 - Suporte moderado</option>
-                            <option value="3" selected>3 - Suporte substancial</option>
-                            <option value="4">4 - Suporte muito substancial</option>
-                            <option value="5">5 - Suporte muito intenso</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Tempo Adicional (minutos)</label>
-                        <input type="number" id="tempoAdicional" value="10" min="0" max="60">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Estratégias Preferenciais</label>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
-                        <label><input type="checkbox" class="estrategia-pref" value="visual"> 🖼️ Apoio
-                            visual</label>
-                        <label><input type="checkbox" class="estrategia-pref" value="passo_a_passo"> 📝 Passo a
-                            passo</label>
-                        <label><input type="checkbox" class="estrategia-pref" value="tempo_extra"> ⏰ Tempo
-                            extra</label>
-                        <label><input type="checkbox" class="estrategia-pref" value="texto_curto"> 📄 Textos
-                            curtos</label>
-                        <label><input type="checkbox" class="estrategia-pref" value="cores_destaque"> 🎨 Cores de
-                            destaque</label>
-                        <label><input type="checkbox" class="estrategia-pref" value="exemplos_resolvidos"> 💡
-                            Exemplos resolvidos</label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Estratégias a Evitar</label>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
-                        <label><input type="checkbox" class="estrategia-evitar" value="texto_longo"> 📜 Textos
-                            longos</label>
-                        <label><input type="checkbox" class="estrategia-evitar" value="muitas_cores"> 🌈 Muitas
-                            cores</label>
-                        <label><input type="checkbox" class="estrategia-evitar" value="metáforas"> 🎭
-                            Metáforas/ironias</label>
-                        <label><input type="checkbox" class="estrategia-evitar" value="muitas_questoes"> 🔢 Muitas
-                            questões</label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Observações Gerais</label>
-                    <textarea id="observacoesNEE" rows="3"
-                        placeholder="Ex: Aluno responde bem a atividades com imagens."></textarea>
-                </div>
-                <button class="btn btn-success" style="width: 100%;" onclick="salvarPerfilNEE()">💾 SALVAR
-                    PERFIL</button>
+                <div id="areaTabelaPlanilha" style="margin-top:20px;"></div>
             </div>
-            <div class="card">
-                <h3>Perfis Cadastrados</h3>
-                <div id="listaPerfisNEE" class="loading">Carregando...</div>
-            </div>
-        </div>
 
-        <!-- VIEW: GERAR ATIVIDADE ADAPTADA -->
-        <div id="view-inclusao-gerar" class="view">
-            <h2>🎯 Gerar Atividade Adaptada</h2>
-            <div class="card">
-                <div class="form-group">
-                    <label>🧩 Aluno (perfil NEE)</label>
-                    <select id="selPerfilAdaptacao">
-                        <option value="">Carregando perfis...</option>
-                    </select>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Disciplina</label>
-                        <input type="text" id="adaptDisciplina" value="Matemática">
+            <!-- VIEW: CORRETOR MANUAL -->
+            <div id="view-corretor" class="view">
+                <h2>✏️ Corretor Manual de Prova</h2>
+                <div class="card">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Turma</label>
+                            <select id="selTurmaCorretor" onchange="carregarAlunosCorretor()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Prova</label>
+                            <select id="selProvaCorretor" onchange="carregarAlunosCorretor()"></select>
+                        </div>
                     </div>
                     <div class="form-group">
-                        <label>Ano/Série</label>
-                        <input type="text" id="adaptAno" placeholder="Ex: 5º ano">
-                    </div>
-                    <div class="form-group">
-                        <label>Tema da Aula</label>
-                        <input type="text" id="adaptTema" placeholder="Ex: Frações equivalentes">
+                        <label>Aluno</label>
+                        <select id="selAlunoCorretor" onchange="carregarRespostasAluno()"></select>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>Habilidade BNCC / Descritor SAEB (opcional)</label>
-                    <input type="text" id="adaptHabilidade" placeholder="Ex: EF05MA05 / D25">
-                </div>
-                <div class="form-group">
-                    <label>📄 Atividade Original (cole aqui as questões)</label>
-                    <textarea id="adaptOriginal" rows="8"
-                        placeholder="Cole aqui a atividade ou as questões que o aluno com NEE precisa fazer..."></textarea>
-                </div>
-                <button class="btn btn-primary" style="width: 100%; padding: 14px;" onclick="gerarAdaptacaoIA()">🤖
-                    GERAR ADAPTAÇÃO COM IA</button>
+                <div id="areaCorretorManual"></div>
             </div>
-            <div id="resultadoAdaptacao" style="margin-top: 16px;"></div>
-            <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                    <h3 style="margin:0;">📚 Adaptações Salvas (<span id="contadorAdaptacoes">0</span>)</h3>
-                    <button class="btn btn-secondary btn-sm" onclick="carregarAdaptacoesSalvas()">🔄
+
+            <!-- VIEW: QR CODES -->
+            <div id="view-qr" class="view">
+                <h2>🔲 Gerador de QR Codes</h2>
+                <div
+                    style="margin-bottom: 24px; text-align: center; background: #f0f4ff; padding: 20px; border-radius: 12px; border: 2px dashed #667eea;">
+                    <h3 style="color: #4f46e5; margin: 0 0 8px 0; font-size: 18px;">📥 Gabaritos Personalizados</h3>
+                    <p style="color: #6b7280; font-size: 14px; margin: 0 0 16px 0;">Baixe folhas de resposta prontas
+                        para impressão, já com os QR Codes únicos dos seus alunos.</p>
+                    <a href="https://omr-backend-laboratorio.onrender.com/baixar_gabaritos" target="_blank"
+                        class="btn btn-primary"
+                        style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); font-size: 16px; padding: 14px 28px;">🖨️
+                        GERAR E BAIXAR GABARITOS (PDF)</a>
+                </div>
+                <div class="card">
+                    <div class="ia-tabs">
+                        <button class="ia-tab active" onclick="mudarAbaQR('prova')">QR da Prova</button>
+                        <button class="ia-tab" onclick="mudarAbaQR('aluno')">QR do Aluno</button>
+                        <button class="ia-tab" onclick="mudarAbaQR('cartoes')">Cartões</button>
+                    </div>
+                    <div id="abaQRProva">
+                        <div class="form-group">
+                            <label>Prova</label>
+                            <select id="selProvaQR" onchange="atualizarQRProva()"></select>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="gerarQRProva()">🔲 GERAR QR
+                            CODE</button>
+                    </div>
+                    <div id="abaQRAluno" class="hidden">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Turma</label>
+                                <select id="selTurmaQR" onchange="carregarAlunosQR()"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Aluno</label>
+                                <select id="selAlunoQR"></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Prova (opcional)</label>
+                            <select id="selProvaQRAluno">
+                                <option value="">Nenhuma (QR genérico)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="gerarQRAluno()">🔲 GERAR QR
+                            CODE</button>
+                    </div>
+                    <div id="abaQRCartoes" class="hidden">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Turma</label>
+                                <select id="selTurmaCartoes"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Prova (opcional)</label>
+                                <select id="selProvaCartoes">
+                                    <option value="">Nenhuma (QR genérico)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="gerarCartoes()">🖨️ GERAR
+                            CARTÕES</button>
+                    </div>
+                </div>
+                <div id="areaQR"></div>
+                <div id="areaCartoes"
+                    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
+                </div>
+            </div>
+
+            <!-- VIEW: GESTÃO -->
+            <div id="view-gestao" class="view">
+                <h2>👥 Gestão de Usuários</h2>
+                <div class="card">
+                    <h3>➕ Cadastrar Novo Professor</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nome Completo</label>
+                            <input type="text" id="gestaoNome" placeholder="Ex: Maria Silva">
+                        </div>
+                        <div class="form-group">
+                            <label>E-mail</label>
+                            <input type="email" id="gestaoEmail" placeholder="maria@escola.com">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Senha Temporária</label>
+                            <input type="password" id="gestaoSenha" placeholder="Mínimo 6 caracteres">
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Acesso</label>
+                            <select id="gestaoTipo">
+                                <option value="professor">Professor</option>
+                                <option value="admin">Administrador</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" style="width: 100%;" onclick="cadastrarProfessorViaAPI()">🚀
+                        CADASTRAR PROFESSOR</button>
+                </div>
+                <div class="card">
+                    <h3>Usuários Cadastrados</h3>
+                    <div id="listaUsuariosGestao"></div>
+                </div>
+            </div>
+
+            <!-- VIEW: PERFIS DE ALUNOS COM NEE -->
+            <div id="view-inclusao-perfis" class="view">
+                <h2>🧩 Perfis de Alunos com NEE</h2>
+                <div class="card">
+                    <h3>Cadastrar Novo Perfil</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>🏫 Turma</label>
+                            <select id="selTurmaNEE" onchange="carregarAlunosNEE()">
+                                <option value="">Carregando turmas...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>👤 Aluno (cadastrado no sistema)</label>
+                            <select id="selAlunoNEE">
+                                <option value="">Selecione a turma primeiro...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tipo de NEE</label>
+                            <select id="tipoNEE">
+                                <option value="TEA">TEA (Transtorno do Espectro Autista)</option>
+                                <option value="TDAH">TDAH (Déficit de Atenção e Hiperatividade)</option>
+                                <option value="TEA_TDAH">TEA + TDAH</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Nível de Suporte (1-5)</label>
+                            <select id="nivelSuporte">
+                                <option value="1">1 - Suporte leve</option>
+                                <option value="2">2 - Suporte moderado</option>
+                                <option value="3" selected>3 - Suporte substancial</option>
+                                <option value="4">4 - Suporte muito substancial</option>
+                                <option value="5">5 - Suporte muito intenso</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tempo Adicional (minutos)</label>
+                            <input type="number" id="tempoAdicional" value="10" min="0" max="60">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Estratégias Preferenciais</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                            <label><input type="checkbox" class="estrategia-pref" value="visual"> 🖼️ Apoio
+                                visual</label>
+                            <label><input type="checkbox" class="estrategia-pref" value="passo_a_passo"> 📝 Passo a
+                                passo</label>
+                            <label><input type="checkbox" class="estrategia-pref" value="tempo_extra"> ⏰ Tempo
+                                extra</label>
+                            <label><input type="checkbox" class="estrategia-pref" value="texto_curto"> 📄 Textos
+                                curtos</label>
+                            <label><input type="checkbox" class="estrategia-pref" value="cores_destaque"> 🎨 Cores de
+                                destaque</label>
+                            <label><input type="checkbox" class="estrategia-pref" value="exemplos_resolvidos"> 💡
+                                Exemplos resolvidos</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Estratégias a Evitar</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                            <label><input type="checkbox" class="estrategia-evitar" value="texto_longo"> 📜 Textos
+                                longos</label>
+                            <label><input type="checkbox" class="estrategia-evitar" value="muitas_cores"> 🌈 Muitas
+                                cores</label>
+                            <label><input type="checkbox" class="estrategia-evitar" value="metáforas"> 🎭
+                                Metáforas/ironias</label>
+                            <label><input type="checkbox" class="estrategia-evitar" value="muitas_questoes"> 🔢 Muitas
+                                questões</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Observações Gerais</label>
+                        <textarea id="observacoesNEE" rows="3"
+                            placeholder="Ex: Aluno responde bem a atividades com imagens."></textarea>
+                    </div>
+                    <button class="btn btn-success" style="width: 100%;" onclick="salvarPerfilNEE()">💾 SALVAR
+                        PERFIL</button>
+                </div>
+                <div class="card">
+                    <h3>Perfis Cadastrados</h3>
+                    <div id="listaPerfisNEE" class="loading">Carregando...</div>
+                </div>
+            </div>
+
+            <!-- VIEW: GERAR ATIVIDADE ADAPTADA -->
+            <div id="view-inclusao-gerar" class="view">
+                <h2>🎯 Gerar Atividade Adaptada</h2>
+                <div class="card">
+                    <div class="form-group">
+                        <label>🧩 Aluno (perfil NEE)</label>
+                        <select id="selPerfilAdaptacao">
+                            <option value="">Carregando perfis...</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Disciplina</label>
+                            <input type="text" id="adaptDisciplina" value="Matemática">
+                        </div>
+                        <div class="form-group">
+                            <label>Ano/Série</label>
+                            <input type="text" id="adaptAno" placeholder="Ex: 5º ano">
+                        </div>
+                        <div class="form-group">
+                            <label>Tema da Aula</label>
+                            <input type="text" id="adaptTema" placeholder="Ex: Frações equivalentes">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Habilidade BNCC / Descritor SAEB (opcional)</label>
+                        <input type="text" id="adaptHabilidade" placeholder="Ex: EF05MA05 / D25">
+                    </div>
+                    <div class="form-group">
+                        <label>📄 Atividade Original (cole aqui as questões)</label>
+                        <textarea id="adaptOriginal" rows="8"
+                            placeholder="Cole aqui a atividade ou as questões que o aluno com NEE precisa fazer..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; padding: 14px;" onclick="gerarAdaptacaoIA()">🤖
+                        GERAR ADAPTAÇÃO COM IA</button>
+                </div>
+                <div id="resultadoAdaptacao" style="margin-top: 16px;"></div>
+                <div class="card">
+                    <div
+                        style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <h3 style="margin:0;">📚 Adaptações Salvas (<span id="contadorAdaptacoes">0</span>)</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="carregarAdaptacoesSalvas()">🔄
+                            Atualizar</button>
+                    </div>
+                    <div class="form-row" style="margin-top:12px;">
+                        <div class="form-group">
+                            <label>🔍 Buscar</label>
+                            <input type="text" id="buscaAdaptacao" placeholder="Nome do aluno ou título..."
+                                oninput="renderizarAdaptacoesSalvas()">
+                        </div>
+                        <div class="form-group">
+                            <label>🧩 Tipo de NEE</label>
+                            <select id="filtroTipoAdapt" onchange="renderizarAdaptacoesSalvas()">
+                                <option value="">Todos</option>
+                                <option value="TEA">TEA</option>
+                                <option value="TDAH">TDAH</option>
+                                <option value="TEA_TDAH">TEA + TDAH</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>↕️ Ordenar</label>
+                            <select id="ordemAdaptacao" onchange="renderizarAdaptacoesSalvas()">
+                                <option value="recentes">Mais recentes</option>
+                                <option value="antigas">Mais antigas</option>
+                                <option value="aluno">Aluno (A–Z)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="listaAdaptacoesSalvas" class="loading">Carregando...</div>
+                </div>
+            </div>
+
+            <!-- VIEW: COLABORAÇÃO AEE -->
+            <div id="view-inclusao-colaboracao" class="view">
+                <h2>🤝 Colaboração AEE</h2>
+                <div class="inc-adv-hero">
+                    <div>
+                        <strong>Professor da sala regular + Professor de AEE, juntos.</strong>
+                        <p>Envie uma adaptação para revisão, receba sugestões e aprove o material antes de aplicar em
+                            sala.</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="carregarColaboracoesAEE()">🔄 Atualizar</button>
+                </div>
+                <div class="card">
+                    <div class="ia-tabs">
+                        <button class="ia-tab active" id="tabAeeRecebidas" onclick="mudarAbaAEE('recebidas')">📥
+                            Recebidas para revisar</button>
+                        <button class="ia-tab" id="tabAeeEnviadas" onclick="mudarAbaAEE('enviadas')">📤 Enviadas por
+                            mim</button>
+                    </div>
+                    <div id="aeeRecebidas" class="inc-adv-list"></div>
+                    <div id="aeeEnviadas" class="inc-adv-list" style="display:none;"></div>
+                </div>
+            </div>
+
+            <!-- VIEW: RELATÓRIOS DE INCLUSÃO -->
+            <div id="view-inclusao-relatorios" class="view">
+                <h2>📊 Relatórios de Inclusão</h2>
+                <div class="inc-adv-hero">
+                    <div>
+                        <strong>O sistema aprende com cada aula.</strong>
+                        <p>Feedback dos professores alimenta a memória coletiva: as estratégias com maior sucesso
+                            aparecem primeiro nas próximas adaptações.</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="carregarRelatoriosInclusao()">🔄
                         Atualizar</button>
                 </div>
-                <div class="form-row" style="margin-top:12px;">
-                    <div class="form-group">
-                        <label>🔍 Buscar</label>
-                        <input type="text" id="buscaAdaptacao" placeholder="Nome do aluno ou título..."
-                            oninput="renderizarAdaptacoesSalvas()">
+                <div id="incStatsGrid" class="inc-stats-grid"></div>
+                <div class="inc-charts-grid">
+                    <div class="card">
+                        <h3>🧩 Perfis por tipo de NEE</h3><canvas id="chartNeTipos" height="220"></canvas>
                     </div>
-                    <div class="form-group">
-                        <label>🧩 Tipo de NEE</label>
-                        <select id="filtroTipoAdapt" onchange="renderizarAdaptacoesSalvas()">
-                            <option value="">Todos</option>
-                            <option value="TEA">TEA</option>
-                            <option value="TDAH">TDAH</option>
-                            <option value="TEA_TDAH">TEA + TDAH</option>
-                        </select>
+                    <div class="card">
+                        <h3>📝 Feedback das adaptações</h3><canvas id="chartFeedback" height="220"></canvas>
                     </div>
-                    <div class="form-group">
-                        <label>↕️ Ordenar</label>
-                        <select id="ordemAdaptacao" onchange="renderizarAdaptacoesSalvas()">
-                            <option value="recentes">Mais recentes</option>
-                            <option value="antigas">Mais antigas</option>
-                            <option value="aluno">Aluno (A–Z)</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="listaAdaptacoesSalvas" class="loading">Carregando...</div>
-            </div>
-        </div>
-
-        <!-- VIEW: COLABORAÇÃO AEE -->
-        <div id="view-inclusao-colaboracao" class="view">
-            <h2>🤝 Colaboração AEE</h2>
-            <div class="inc-adv-hero">
-                <div>
-                    <strong>Professor da sala regular + Professor de AEE, juntos.</strong>
-                    <p>Envie uma adaptação para revisão, receba sugestões e aprove o material antes de aplicar em
-                        sala.</p>
-                </div>
-                <button class="btn btn-secondary btn-sm" onclick="carregarColaboracoesAEE()">🔄 Atualizar</button>
-            </div>
-            <div class="card">
-                <div class="ia-tabs">
-                    <button class="ia-tab active" id="tabAeeRecebidas" onclick="mudarAbaAEE('recebidas')">📥
-                        Recebidas para revisar</button>
-                    <button class="ia-tab" id="tabAeeEnviadas" onclick="mudarAbaAEE('enviadas')">📤 Enviadas por
-                        mim</button>
-                </div>
-                <div id="aeeRecebidas" class="inc-adv-list"></div>
-                <div id="aeeEnviadas" class="inc-adv-list" style="display:none;"></div>
-            </div>
-        </div>
-
-        <!-- VIEW: RELATÓRIOS DE INCLUSÃO -->
-        <div id="view-inclusao-relatorios" class="view">
-            <h2>📊 Relatórios de Inclusão</h2>
-            <div class="inc-adv-hero">
-                <div>
-                    <strong>O sistema aprende com cada aula.</strong>
-                    <p>Feedback dos professores alimenta a memória coletiva: as estratégias com maior sucesso
-                        aparecem primeiro nas próximas adaptações.</p>
-                </div>
-                <button class="btn btn-secondary btn-sm" onclick="carregarRelatoriosInclusao()">🔄
-                    Atualizar</button>
-            </div>
-            <div id="incStatsGrid" class="inc-stats-grid"></div>
-            <div class="inc-charts-grid">
-                <div class="card">
-                    <h3>🧩 Perfis por tipo de NEE</h3><canvas id="chartNeTipos" height="220"></canvas>
                 </div>
                 <div class="card">
-                    <h3>📝 Feedback das adaptações</h3><canvas id="chartFeedback" height="220"></canvas>
+                    <h3>🧠 Memória do sistema — estratégias que mais funcionam</h3>
+                    <div id="incEstrategiasRank" class="inc-adv-list"></div>
+                </div>
+                <div class="card">
+                    <h3>🕒 Atividade recente</h3>
+                    <div id="incRecentes" class="inc-adv-list"></div>
                 </div>
             </div>
-            <div class="card">
-                <h3>🧠 Memória do sistema — estratégias que mais funcionam</h3>
-                <div id="incEstrategiasRank" class="inc-adv-list"></div>
-            </div>
-            <div class="card">
-                <h3>🕒 Atividade recente</h3>
-                <div id="incRecentes" class="inc-adv-list"></div>
-            </div>
-        </div>
 
-    </div>
-    <!-- ✅ FIM DA ÁREA DE CONTEÚDO -->
+        </div>
+        <!-- ✅ FIM DA ÁREA DE CONTEÚDO -->
 
     </div>
 
