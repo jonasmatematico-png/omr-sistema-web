@@ -862,113 +862,155 @@ async function carregarTelaHoje() {
 }
 
 // ========================================================================
-// 🔍 BUSCAR PLANO DE AULA SALVO (CORRIGIDA - PREENCHE AEs E BNCC)
+// 🔍 BUSCAR PLANO DE AULA SALVO (CORRIGIDA - CHECKBOXES + BNCC)
 // ========================================================================
 async function buscarPlanoAulaSalvo() {
-    console.log('🔍 [DIÁRIO] Buscando plano salvo...');
+    const regData = document.getElementById('regData');
+    const regTurma = document.getElementById('regTurma');
 
+    const data = regData?.value;
+    const turmaId = parseInt(regTurma?.value);
     const professorId = getUsuarioLogadoId();
-    const regData = document.getElementById('regData')?.value;
-    const regTurma = parseInt(document.getElementById('regTurma')?.value);
-    const regNumeroAula = parseInt(document.getElementById('regNumeroAula')?.value) || 1;
 
-    if (!professorId || !regData || !regTurma) {
-        console.warn('⚠️ [DIÁRIO] Faltam dados para busca');
-        return;
-    }
+    if (!data || !turmaId || !professorId) return;
+
+    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId });
 
     try {
-        // 1. Busca o plano de aula salvo
         const { data: plano, error } = await supabase
             .from('plano_aula')
             .select('*')
             .eq('professor_id', professorId)
-            .eq('turma_id', regTurma)
-            .eq('data', regData)
-            .eq('numero_aula', regNumeroAula)
-            .maybeSingle();
+            .eq('turma_id', turmaId)
+            .eq('data', data)
+            .order('numero_aula', { ascending: true })
+            .limit(1);
 
         if (error) throw error;
 
-        if (!plano) {
-            console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
-            return;
-        }
+        if (plano && plano.length > 0) {
+            const p = plano[0];
+            console.log('✅ [DIÁRIO] Plano encontrado:', p);
 
-        console.log('✅ [DIÁRIO] Plano encontrado:', plano);
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && val) el.value = val;
+            };
 
-        // 2. Preenche os campos de texto
-        const setCampo = (id, valor) => {
-            const el = document.getElementById(id);
-            if (el && valor) el.value = valor;
-        };
+            // =================================================================
+            // ✅ CORREÇÃO 1: CRIAR CHECKBOXES DAS AEs + PREENCHER BNCC
+            // =================================================================
+            const containerAEs = document.getElementById('regAEContainer');
+            const hiddenAEs = document.getElementById('regAEsSelecionadas');
+            const campoHabilidades = document.getElementById('regHabilidades');
 
-        setCampo('regConteudo', plano.conteudo);
-        setCampo('regObjetivos', plano.objetivos_aprendizagem || plano.objetivos);
-        setCampo('regRecursos', plano.recursos || plano.estrategias_recursos);
-        setCampo('regMetodologia', plano.metodologia || plano.estrategias_recursos);
-        setCampo('regAvaliacao', plano.atividade_avaliativa || plano.avaliacao);
-        setCampo('regTarefas', plano.tarefas_casa);
-        setCampo('regDificuldades', plano.dificuldades_observadas);
-        setCampo('regEncaminhamentos', plano.encaminhamentos);
+            if (p.ae_id && containerAEs) {
+                // Busca a AE completa (com habilidade_bncc)
+                const { data: ae, error: errorAE } = await supabase
+                    .from('aprendizagens_essenciais')
+                    .select('*')
+                    .eq('id', p.ae_id)
+                    .single();
 
-        // 3. ✅ CRIA OS CHECKBOXES DAS AEs NO CONTAINER
-        const aeIds = plano.ae_id ? [plano.ae_id] : [];
-        const containerAEs = document.getElementById('regAEContainer');
-        const hiddenAEs = document.getElementById('regAEsSelecionadas');
+                if (!errorAE && ae) {
+                    console.log('🎯 [DIÁRIO] AE encontrada:', ae);
 
-        if (containerAEs && aeIds.length > 0) {
-            // Busca os dados completos das AEs no Supabase
-            const { data: aesCompletas, error: errorAEs } = await supabase
-                .from('aprendizagens_essenciais')
-                .select('*')
-                .in('id', aeIds);
+                    // ✅ Cria o checkbox visual
+                    containerAEs.innerHTML = `
+                        <label style="display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-bottom: 1px solid #e5e7eb; cursor: pointer;">
+                            <input type="checkbox" class="chk-ae-diario" 
+                                value="${ae.id}" 
+                                data-codigo="${ae.codigo}" 
+                                data-bncc="${ae.habilidade_bncc || ''}"
+                                data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
+                                checked
+                                style="margin-top: 3px; transform: scale(1.2);">
+                            <div style="flex: 1;">
+                                <strong style="color: #4f46e5;">${ae.codigo}</strong>
+                                <div style="font-size: 12px; color: #374151; margin-top: 2px;">${ae.titulo || 'Sem título'}</div>
+                                ${ae.habilidade_bncc ? `<div style="font-size: 11px; color: #6b7280; font-style: italic; margin-top: 2px;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
+                            </div>
+                        </label>
+                    `;
 
-            if (!errorAEs && aesCompletas && aesCompletas.length > 0) {
-                console.log(`🎯 [DIÁRIO] ${aesCompletas.length} AEs encontradas`);
+                    // ✅ Atualiza o campo hidden com o ID da AE
+                    if (hiddenAEs) {
+                        hiddenAEs.value = JSON.stringify([ae.id]);
+                    }
 
-                // Renderiza os checkboxes
-                containerAEs.innerHTML = aesCompletas.map(ae => `
-                    <label style="display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-bottom: 1px solid #e5e7eb; cursor: pointer;">
-                        <input type="checkbox" class="chk-ae-diario" 
-                            value="${ae.id}" 
-                            data-codigo="${ae.codigo}" 
-                            data-bncc="${ae.habilidade_bncc || ''}"
-                            data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
-                            checked
-                            style="margin-top: 3px; transform: scale(1.2);">
-                        <div style="flex: 1;">
-                            <strong style="color: #4f46e5;">${ae.codigo}</strong>
-                            <div style="font-size: 12px; color: #374151; margin-top: 2px;">${ae.titulo || 'Sem título'}</div>
-                            ${ae.habilidade_bncc ? `<div style="font-size: 11px; color: #6b7280; font-style: italic; margin-top: 2px;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
-                        </div>
-                    </label>
-                `).join('');
+                    // ✅ Preenche o campo de Habilidades BNCC (CORRETO!)
+                    if (campoHabilidades) {
+                        campoHabilidades.value = ae.habilidade_bncc || `${ae.codigo} - ${ae.titulo}`;
+                    }
 
-                // Atualiza o campo hidden
-                if (hiddenAEs) {
-                    hiddenAEs.value = JSON.stringify(aesCompletas.map(ae => ae.id));
+                    // Liga evento para atualizar BNCC quando desmarcar
+                    const chk = containerAEs.querySelector('.chk-ae-diario');
+                    if (chk) {
+                        chk.addEventListener('change', function() {
+                            if (this.checked) {
+                                if (hiddenAEs) hiddenAEs.value = JSON.stringify([parseInt(this.value)]);
+                                if (campoHabilidades) campoHabilidades.value = this.dataset.bncc || `${this.dataset.codigo} - ${this.dataset.titulo}`;
+                            } else {
+                                if (hiddenAEs) hiddenAEs.value = '[]';
+                                if (campoHabilidades) campoHabilidades.value = '';
+                            }
+                        });
+                    }
                 }
-
-                // ✅ PREENCHE O CAMPO DE HABILIDADES BNCC (CORRETAMENTE!)
-                const habilidadesBNCC = aesCompletas
-                    .map(ae => ae.habilidade_bncc)
-                    .filter(h => h)
-                    .join(', ');
-
-                const campoHabilidades = document.getElementById('regHabilidades');
-                if (campoHabilidades) {
-                    campoHabilidades.value = habilidadesBNCC || 'Sem habilidades BNCC vinculadas';
-                }
-
-                // Liga evento para atualizar BNCC quando marcar/desmarcar
-                containerAEs.querySelectorAll('.chk-ae-diario').forEach(chk => {
-                    chk.addEventListener('change', atualizarHabilidadesBNCC);
-                });
+            } else if (containerAEs) {
+                // Nenhuma AE no plano
+                containerAEs.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE vinculada a este plano</p>';
+                if (hiddenAEs) hiddenAEs.value = '[]';
+                if (campoHabilidades) campoHabilidades.value = '';
             }
-        }
 
-        toast('📋 Dados do planejamento carregados!', 'info');
+            // =================================================================
+            // CORREÇÃO 2: Se o campo habilidades da tabela já tem BNCC puro, usa ele
+            // =================================================================
+            if (p.habilidades && campoHabilidades && !p.ae_id) {
+                // Só sobrescreve se não tem ae_id (caso legado)
+                campoHabilidades.value = p.habilidades;
+            }
+
+            // =================================================================
+            // Campos de texto (igual estava)
+            // =================================================================
+            setVal('regConteudo', p.conteudo || '');
+            setVal('regObjetivos', p.objetivos_aprendizagem || p.objetivos || '');
+            setVal('regMetodologia', p.estrategias_recursos || '');
+            setVal('regRecursos', p.material_didatico || '');
+            setVal('regAvaliacao', p.atividade_avaliativa || '');
+
+            const tarefasEl = document.getElementById('regTarefas');
+            if (tarefasEl && p.tarefas_casa) tarefasEl.value = p.tarefas_casa;
+
+            setVal('regDificuldades', p.dificuldades_observadas || '');
+            setVal('regEncaminhamentos', p.encaminhamentos || '');
+
+            // Adaptação NEE
+            if (p.adaptacao_nee) {
+                const obsEl = document.getElementById('regDificuldades');
+                if (obsEl && obsEl.value) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n\n${obsEl.value}`;
+                } else if (obsEl) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}`;
+                }
+            }
+
+            toast('📂 Plano de aula carregado! Só falta marcar a presença dos alunos.', 'success');
+
+        } else {
+            console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
+            // Limpa os campos se não achar plano
+            const containerAEs = document.getElementById('regAEContainer');
+            if (containerAEs) {
+                containerAEs.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Selecione a turma acima para carregar as AEs do planejamento...</p>';
+            }
+            const hiddenAEs = document.getElementById('regAEsSelecionadas');
+            if (hiddenAEs) hiddenAEs.value = '[]';
+            const campoHabilidades = document.getElementById('regHabilidades');
+            if (campoHabilidades) campoHabilidades.value = '';
+        }
 
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro ao buscar plano:', e);
