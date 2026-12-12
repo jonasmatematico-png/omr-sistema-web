@@ -5834,7 +5834,7 @@ function voltarTelaHoje() {
 })();
 
 // ========================================================================
-// 🔧 APLICAR CORREÇÃO DO DIÁRIO (RODA SEMPRE QUE ABRIR A TELA HOJE)
+// 🔧 APLICAR CORREÇÃO DO DIÁRIO (VERSÃO DEFINITIVA - COM MUTATION OBSERVER)
 // ========================================================================
 function aplicarCorrecaoDiario() {
     // ✅ 1. Injeta o CSS (só uma vez)
@@ -5842,7 +5842,11 @@ function aplicarCorrecaoDiario() {
         const css = document.createElement('style');
         css.id = 'css-correcao-diario';
         css.textContent = `
+            /* Container principal - FORÇA largura total */
             #regAEContainer {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 max-height: 200px !important;
                 overflow-y: auto !important;
                 overflow-x: hidden !important;
@@ -5850,50 +5854,82 @@ function aplicarCorrecaoDiario() {
                 padding: 8px !important;
                 border-radius: 6px !important;
                 background: #f9fafb !important;
-                width: 100% !important;
                 box-sizing: border-box !important;
+                word-break: break-word !important;
+                overflow-wrap: anywhere !important;
             }
+
+            /* Cada item de AE - usa FLEX com min-width:0 */
             #regAEContainer .ae-item-diario {
                 display: flex !important;
                 align-items: flex-start !important;
-                gap: 8px !important;
-                padding: 8px !important;
+                gap: 10px !important;
+                padding: 10px !important;
                 border-bottom: 1px solid #e5e7eb !important;
                 width: 100% !important;
+                max-width: 100% !important;
                 box-sizing: border-box !important;
                 overflow: hidden !important;
             }
+
             #regAEContainer .ae-item-diario:last-child {
                 border-bottom: none !important;
             }
+
+            /* Checkbox - tamanho fixo, não encolhe */
             #regAEContainer .ae-item-diario input[type="checkbox"] {
                 margin-top: 3px !important;
-                transform: scale(1.2) !important;
+                transform: scale(1.3) !important;
                 flex-shrink: 0 !important;
+                width: 16px !important;
+                height: 16px !important;
                 cursor: pointer !important;
             }
+
+            /* Conteúdo da AE - QUEBRA TEXTO CORRETAMENTE */
             #regAEContainer .ae-item-diario .ae-conteudo {
-                flex: 1 !important;
-                min-width: 0 !important;
+                flex: 1 1 auto !important;
+                min-width: 0 !important;  /* ✅ CHAVE: permite quebrar texto */
+                max-width: 100% !important;
                 word-wrap: break-word !important;
-                overflow-wrap: break-word !important;
+                word-break: break-word !important;
+                overflow-wrap: anywhere !important;
+                overflow: hidden !important;
             }
+
             #regAEContainer .ae-item-diario .ae-codigo {
                 color: #4f46e5 !important;
                 font-size: 13px !important;
                 font-weight: 700 !important;
+                display: block !important;
+                white-space: nowrap !important;
             }
+
             #regAEContainer .ae-item-diario .ae-titulo {
                 font-size: 12px !important;
                 color: #374151 !important;
-                margin-top: 2px !important;
-                line-height: 1.4 !important;
+                margin-top: 4px !important;
+                line-height: 1.5 !important;
+                display: block !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+                overflow-wrap: anywhere !important;
             }
+
             #regAEContainer .ae-item-diario .ae-bncc {
                 font-size: 11px !important;
                 color: #6b7280 !important;
                 font-style: italic !important;
-                margin-top: 2px !important;
+                margin-top: 4px !important;
+                display: block !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+            }
+
+            /* Pai do container - garante largura total */
+            #regAEContainer .form-group {
+                width: 100% !important;
+                max-width: 100% !important;
             }
         `;
         document.head.appendChild(css);
@@ -5903,11 +5939,54 @@ function aplicarCorrecaoDiario() {
     // ✅ 2. Move a view para dentro do .content (se estiver fora)
     const view = document.getElementById('view-visualizar-registro');
     const content = document.querySelector('.content') || document.querySelector('.main-content') || document.querySelector('main');
-
+    
     if (view && content && !content.contains(view)) {
         content.appendChild(view);
         console.log('✅ [DIÁRIO] View movida para .content');
     }
+
+    // ✅ 3. APLICA ESTILO INLINE DIRETO (força mesmo se CSS não pegar)
+    function aplicarEstiloInline() {
+        const container = document.getElementById('regAEContainer');
+        if (!container) return;
+
+        // Aplica estilo no container
+        container.style.cssText = 'display:block;width:100%;max-width:100%;max-height:200px;overflow-y:auto;overflow-x:hidden;border:1px solid #ddd;padding:8px;border-radius:6px;background:#f9fafb;box-sizing:border-box;word-break:break-word;';
+
+        // Aplica estilo em cada item
+        container.querySelectorAll('.ae-item-diario').forEach(item => {
+            item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px;border-bottom:1px solid #e5e7eb;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;';
+            
+            const chk = item.querySelector('input[type="checkbox"]');
+            if (chk) chk.style.cssText = 'margin-top:3px;transform:scale(1.3);flex-shrink:0;width:16px;height:16px;cursor:pointer;';
+            
+            const conteudo = item.querySelector('.ae-conteudo');
+            if (conteudo) conteudo.style.cssText = 'flex:1 1 auto;min-width:0;max-width:100%;word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere;overflow:hidden;';
+            
+            const titulo = item.querySelector('.ae-titulo');
+            if (titulo) titulo.style.cssText = 'font-size:12px;color:#374151;margin-top:4px;line-height:1.5;white-space:normal;word-break:break-word;overflow-wrap:anywhere;';
+        });
+    }
+
+    // ✅ 4. MUTATION OBSERVER - aplica estilo sempre que o container muda
+    const container = document.getElementById('regAEContainer');
+    if (container && !container.dataset.observado) {
+        container.dataset.observado = 'true';
+        
+        const observer = new MutationObserver(() => {
+            aplicarEstiloInline();
+        });
+        
+        observer.observe(container, {
+            childList: true,
+            subtree: true
+        });
+        
+        console.log('✅ [DIÁRIO] MutationObserver ativado no container de AEs');
+    }
+
+    // Aplica imediatamente
+    aplicarEstiloInline();
 }
 
 // ========================================================================
