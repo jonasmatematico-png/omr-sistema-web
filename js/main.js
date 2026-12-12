@@ -41,8 +41,14 @@ function navegarPara(viewId, btn) {
     }
 
     // ✅ Planejamento de Aula (Wizard)
-    if (viewId === 'view-planejamento-aula' && typeof carregarTelaPlanejamentoAula === 'function') {
-        carregarTelaPlanejamentoAula();
+    if (viewId === 'view-planejamento-aula') {
+        if (typeof carregarTelaPlanejamentoAula === 'function') {
+            carregarTelaPlanejamentoAula();
+        }
+        // ✅ FORÇA CARREGAMENTO DE TURMAS (fallback)
+        setTimeout(() => forcarTurmasNoWizard(), 300);
+        setTimeout(() => forcarTurmasNoWizard(), 1000);
+        setTimeout(() => forcarTurmasNoWizard(), 2000);
     }
 
     // ✅ Tela Hoje (Diário)
@@ -2968,6 +2974,8 @@ async function carregarMeusPlanejamentos() {
 // ========================================================================
 async function editarPlanejamentoAula(id) {
     console.log('🔍 [MP] Editando planejamento ID:', id);
+    // ✅ Garante que as turmas estão carregadas antes de preencher
+    await forcarTurmasNoWizard();
 
     // 1. Busca o planejamento atual
     const { data: plano, error } = await supabase
@@ -5901,6 +5909,93 @@ function aplicarCorrecaoDiario() {
         console.log('✅ [DIÁRIO] View movida para .content');
     }
 }
+
+// ========================================================================
+// 🔧 FORÇAR CARREGAMENTO DE TURMAS NO WIZARD (RODA QUANDO PRECISAR)
+// ========================================================================
+async function forcarTurmasNoWizard() {
+    const sel = document.getElementById('w_turma');
+    if (!sel) {
+        console.warn('⚠️ [WIZARD] Select w_turma não encontrado');
+        return false;
+    }
+
+    // Verifica se já está carregado
+    const totalOptions = Array.from(sel.options).filter(o => o.value).length;
+    if (totalOptions > 1) {
+        console.log(`✅ [WIZARD] Turmas já carregadas (${totalOptions} opções)`);
+        return true;
+    }
+
+    console.log('🔄 [WIZARD] Forçando carregamento de turmas...');
+    sel.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+
+    try {
+        const email = localStorage.getItem('sb_email');
+        if (!email) {
+            sel.innerHTML = '<option value="">❌ Usuário não identificado</option>';
+            return false;
+        }
+
+        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const resultado = await response.json();
+
+        sel.innerHTML = '<option value="">-- Selecione a turma --</option>';
+
+        if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
+            resultado.turmas.forEach(turma => {
+                const option = document.createElement('option');
+                option.value = turma.id;
+                option.textContent = turma.nome;
+                sel.appendChild(option);
+            });
+            console.log(`✅ [WIZARD] ${resultado.turmas.length} turmas carregadas!`);
+            return true;
+        } else {
+            console.warn('⚠️ [WIZARD] API retornou sem turmas:', resultado);
+            sel.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
+            return false;
+        }
+    } catch (e) {
+        console.error('❌ [WIZARD] Erro no fetch:', e);
+        sel.innerHTML = '<option value="">Erro de conexão</option>';
+        return false;
+    }
+}
+
+// ========================================================================
+// 🔧 OBSERVER: Detecta quando o Wizard abre e força o carregamento
+// ========================================================================
+(function monitorarWizard() {
+    let ultimaTentativa = 0;
+
+    function tentarCarregar() {
+        const agora = Date.now();
+        // Evita spam (máx 1 tentativa a cada 2 segundos)
+        if (agora - ultimaTentativa < 2000) return;
+        ultimaTentativa = agora;
+
+        const view = document.getElementById('view-planejamento-aula');
+        const sel = document.getElementById('w_turma');
+
+        // Só age se a view está ativa E o select está vazio
+        if (view && view.classList.contains('active') && sel) {
+            const totalOptions = Array.from(sel.options).filter(o => o.value).length;
+            if (totalOptions <= 1) {
+                console.log('🔍 [OBSERVER] Wizard aberto com turmas vazias - forçando...');
+                forcarTurmasNoWizard();
+            }
+        }
+    }
+
+    // Roda a cada 1 segundo (leve, não pesa no sistema)
+    setInterval(tentarCarregar, 1000);
+
+    // Roda imediatamente também
+    setTimeout(tentarCarregar, 500);
+
+    console.log('🔧 [OBSERVER] Monitor do Wizard ativado!');
+})();
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
