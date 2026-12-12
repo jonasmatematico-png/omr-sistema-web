@@ -6082,6 +6082,148 @@ async function forcarTurmasNoWizard() {
 })();
 
 // ========================================================================
+// 🔍 BUSCAR PLANO DE AULA SALVO (VERSÃO DEFINITIVA - COM TABLE)
+// ⚠️ Esta definição SUBSTITUI a função anterior automaticamente
+// ========================================================================
+async function buscarPlanoAulaSalvo() {
+    const regData = document.getElementById('regData');
+    const regTurma = document.getElementById('regTurma');
+
+    const data = regData?.value;
+    const turmaId = parseInt(regTurma?.value);
+    const professorId = getUsuarioLogadoId();
+
+    if (!data || !turmaId || !professorId) return;
+
+    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId });
+
+    try {
+        const { data: plano, error } = await supabase
+            .from('plano_aula')
+            .select('*')
+            .eq('professor_id', professorId)
+            .eq('turma_id', turmaId)
+            .eq('data', data)
+            .order('numero_aula', { ascending: true })
+            .limit(1);
+
+        if (error) throw error;
+
+        const containerAEs = document.getElementById('regAEContainer');
+        const hiddenAEs = document.getElementById('regAEsSelecionadas');
+        const campoHabilidades = document.getElementById('regHabilidades');
+
+        if (plano && plano.length > 0) {
+            const p = plano[0];
+            console.log('✅ [DIÁRIO] Plano encontrado:', p);
+
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && val) el.value = val;
+            };
+
+            // =================================================================
+            // ✅ PREENCHER AEs COM TABLE (IMPOSSÍVEL QUEBRAR!)
+            // =================================================================
+            if (p.ae_id && containerAEs) {
+                const { data: ae, error: errorAE } = await supabase
+                    .from('aprendizagens_essenciais')
+                    .select('*')
+                    .eq('id', p.ae_id)
+                    .single();
+
+                if (!errorAE && ae) {
+                    console.log('🎯 [DIÁRIO] AE encontrada:', ae);
+
+                    const tituloSeguro = (ae.titulo || 'Sem título').replace(/"/g, '&quot;');
+                    const bnccSeguro = (ae.habilidade_bncc || '').replace(/"/g, '&quot;');
+
+                    containerAEs.innerHTML = `
+<table style="width:100%; table-layout:fixed; border-collapse:collapse; font-family:inherit; margin:0; padding:0;">
+    <tbody>
+        <tr style="border-bottom:1px solid #e5e7eb;">
+            <td style="width:30px; vertical-align:top; padding:10px 6px; text-align:center;">
+                <input type="checkbox" class="chk-ae-diario" 
+                    value="${ae.id}" 
+                    data-codigo="${ae.codigo}" 
+                    data-bncc="${bnccSeguro}" 
+                    data-titulo="${tituloSeguro}" 
+                    checked 
+                    style="transform:scale(1.3); cursor:pointer; margin:0;">
+            </td>
+            <td style="vertical-align:top; padding:10px 6px; word-break:break-word; overflow-wrap:anywhere; text-align:left;">
+                <div style="color:#4f46e5; font-size:13px; font-weight:700; margin-bottom:4px;">${ae.codigo}</div>
+                <div style="color:#374151; font-size:12px; line-height:1.5; margin-bottom:4px;">${ae.titulo || 'Sem título'}</div>
+                ${ae.habilidade_bncc ? `<div style="color:#6b7280; font-size:11px; font-style:italic;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
+            </td>
+        </tr>
+    </tbody>
+</table>`;
+
+                    if (hiddenAEs) hiddenAEs.value = JSON.stringify([ae.id]);
+                    if (campoHabilidades) campoHabilidades.value = ae.habilidade_bncc || `${ae.codigo} - ${ae.titulo}`;
+
+                    const chk = containerAEs.querySelector('.chk-ae-diario');
+                    if (chk) {
+                        chk.addEventListener('change', function () {
+                            if (hiddenAEs) hiddenAEs.value = this.checked ? JSON.stringify([parseInt(this.value)]) : '[]';
+                            if (campoHabilidades) campoHabilidades.value = this.checked ? (this.dataset.bncc || `${this.dataset.codigo} - ${this.dataset.titulo}`) : '';
+                        });
+                    }
+                }
+            } else if (containerAEs) {
+                containerAEs.innerHTML = '<p style="color:#888; text-align:center; font-size:13px; padding:8px;">Nenhuma AE vinculada a este plano</p>';
+                if (hiddenAEs) hiddenAEs.value = '[]';
+                if (campoHabilidades) campoHabilidades.value = '';
+            }
+
+            if (p.habilidades && campoHabilidades && !p.ae_id) {
+                campoHabilidades.value = p.habilidades;
+            }
+
+            // =================================================================
+            // PREENCHER DEMAIS CAMPOS
+            // =================================================================
+            setVal('regConteudo', p.conteudo || '');
+            setVal('regObjetivos', p.objetivos_aprendizagem || p.objetivos || '');
+            setVal('regMetodologia', p.estrategias_recursos || '');
+            setVal('regRecursos', p.material_didatico || '');
+            setVal('regAvaliacao', p.atividade_avaliativa || '');
+
+            const tarefasEl = document.getElementById('regTarefas');
+            if (tarefasEl && p.tarefas_casa) tarefasEl.value = p.tarefas_casa;
+
+            setVal('regDificuldades', p.dificuldades_observadas || '');
+            setVal('regEncaminhamentos', p.encaminhamentos || '');
+
+            if (p.adaptacao_nee) {
+                const obsEl = document.getElementById('regDificuldades');
+                if (obsEl && obsEl.value) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n\n${obsEl.value}`;
+                } else if (obsEl) {
+                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}`;
+                }
+            }
+
+            toast('📂 Plano de aula carregado! Só falta marcar a presença dos alunos.', 'success');
+
+        } else {
+            console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
+            if (containerAEs) {
+                containerAEs.innerHTML = '<p style="color:#888; text-align:center; font-size:13px; padding:8px;">Selecione a turma acima para carregar as AEs do planejamento...</p>';
+            }
+            if (hiddenAEs) hiddenAEs.value = '[]';
+            if (campoHabilidades) campoHabilidades.value = '';
+        }
+
+    } catch (e) {
+        console.error('❌ [DIÁRIO] Erro ao buscar plano:', e);
+    }
+}
+
+console.log('✅ [DIÁRIO] Função buscarPlanoAulaSalvo (TABLE) carregada!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
