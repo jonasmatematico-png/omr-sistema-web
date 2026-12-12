@@ -5320,9 +5320,12 @@ function renderizarAlunosNEE(alunos) {
     }).join('');
 }
 
+// ========================================================================
+// ✅ FINALIZAR REGISTRO (FLUXO DIÁRIO)
+// ========================================================================
 async function finalizarRegistroAula() {
     let id = window.registroEmEdicaoId;
-
+    
     if (!id) {
         const professorId = getUsuarioLogadoId();
         const regData = document.getElementById('regData')?.value;
