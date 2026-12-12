@@ -732,16 +732,17 @@ async function salvarPlanejamentoAnual(status) {
 }
 
 // ========================================================================
-// ⚡ TELA HOJE — FLUXO DIÁRIO (VERSÃO SUPER BLINDADA)
+// ⚡ TELA HOJE — FLUXO DIÁRIO (VERSÃO CORRIGIDA)
 // ========================================================================
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
 
-    const professorId = getUsuarioLogadoId();
-    console.log('🔍 [DIÁRIO] Professor ID:', professorId);
-
+    // ✅ DECLARA AS VARIÁVEIS PRIMEIRO
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
+
+    const professorId = getUsuarioLogadoId();
+    console.log('🔍 [DIÁRIO] Professor ID:', professorId);
 
     // Define a data de hoje
     if (regData) {
