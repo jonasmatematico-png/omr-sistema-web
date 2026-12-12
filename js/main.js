@@ -737,7 +737,28 @@ async function salvarPlanejamentoAnual(status) {
 async function carregarTelaHoje() {
     console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
 
-    const professorId = getUsuarioLogadoId();
+    // ✅ BLOQUEIA EDIÇÃO SE JÁ EXISTIR REGISTRO "REGISTRADO" PARA HOJE
+const professorId = getUsuarioLogadoId();
+const dataHoje = new Date().toISOString().split('T')[0];
+
+if (professorId && regData && regTurma) {
+    const { data: registroExistente, error } = await supabase
+        .from('registro_aula')
+        .select('*')
+        .eq('professor_id', professorId)
+        .eq('data_aula', dataHoje)
+        .eq('turma_id', parseInt(regTurma.value))
+        .eq('status', 'registrado')
+        .maybeSingle();
+
+    if (registroExistente) {
+        console.log('⚠️ [DIÁRIO] Registro já finalizado para hoje - bloqueando edição');
+        toast('⚠️ O registro de hoje já está finalizado. Use "Reabrir" para editar.', 'warning');
+        await visualizarRegistroHoje(registroExistente.id);
+        return;
+    }
+}
+
     console.log('🔍 [DIÁRIO] Professor ID:', professorId);
 
     const regData = document.getElementById('regData');
@@ -5254,6 +5275,319 @@ async function reabrirRegistroAula() {
         toast('🔄 Registro reaberto para edição!', 'success');
         setTimeout(() => editarRegistroAula(id), 500);
     }
+}
+
+// ========================================================================
+// 💾 SALVAR REGISTRO RÁPIDO (FLUXO DIÁRIO)
+// ========================================================================
+async function salvarRegistroRapido(statusFinal = 'planejado') {
+    console.log('💾 [DIÁRIO] Salvando registro com status:', statusFinal);
+
+    const professorId = getUsuarioLogadoId();
+    if (!professorId) {
+        toast('Erro: usuário não identificado!', 'error');
+        return;
+    }
+
+    const regData = document.getElementById('regData')?.value;
+    const regTurma = parseInt(document.getElementById('regTurma')?.value);
+    const regNumeroAula = parseInt(document.getElementById('regNumeroAula')?.value) || 1;
+
+    if (!regData || !regTurma) {
+        toast('❌ Preencha a data e a turma!', 'error');
+        return;
+    }
+
+    const pegar = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : '';
+    };
+
+    // Coleta as AEs selecionadas
+    let aeIds = [];
+    try {
+        aeIds = JSON.parse(pegar('regAEsSelecionadas') || '[]');
+    } catch (e) {
+        console.warn('⚠️ [DIÁRIO] Erro ao parsear AEs:', e);
+    }
+
+    const dados = {
+        professor_id: professorId,
+        turma_id: regTurma,
+        data_aula: regData,
+        numero_aula: regNumeroAula,
+        ae_id: aeIds[0] || null,
+        ae_ids: aeIds,
+        titulo: `Aula ${regNumeroAula} - ${new Date(regData).toLocaleDateString('pt-BR')}`,
+        conteudo_trabalhado: pegar('regConteudo'),
+        objetivos: pegar('regObjetivos'),
+        recursos_utilizados: pegar('regRecursos'),
+        total_alunos: parseInt(pegar('regTotalAlunos')) || 0,
+        alunos_presentes: parseInt(pegar('regPresentes')) || 0,
+        alunos_ausentes: [],
+        dificuldades_observadas: pegar('regDificuldades'),
+        encaminhamentos: pegar('regEncaminhamentos'),
+        status: statusFinal
+    };
+
+    console.log('🔍 [DIÁRIO] Dados a salvar:', dados);
+
+    try {
+        // Verifica se já existe registro para esta data/turma/aula
+        const { data: existente, error: errorBusca } = await supabase
+            .from('registro_aula')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', regTurma)
+            .eq('data_aula', regData)
+            .eq('numero_aula', regNumeroAula)
+            .maybeSingle();
+
+        if (errorBusca) throw errorBusca;
+
+        let response;
+        if (existente) {
+            console.log('✏️ [DIÁRIO] Atualizando registro existente ID:', existente.id);
+            response = await supabase
+                .from('registro_aula')
+                .update(dados)
+                .eq('id', existente.id)
+                .select();
+        } else {
+            console.log('➕ [DIÁRIO] Criando novo registro');
+            response = await supabase
+                .from('registro_aula')
+                .insert([dados])
+                .select();
+        }
+
+        if (response.error) throw response.error;
+
+        const msg = statusFinal === 'registrado' 
+            ? '✅ Registro finalizado com sucesso!' 
+            : '💾 Registro salvo como rascunho!';
+        toast(msg, 'success');
+
+        // Recarrega a lista de últimos registros
+        if (typeof carregarUltimosRegistros === 'function') {
+            await carregarUltimosRegistros(professorId);
+        }
+
+    } catch (e) {
+        console.error('❌ [DIÁRIO] Erro ao salvar:', e);
+        toast('Erro ao salvar: ' + e.message, 'error');
+    }
+}
+
+// ========================================================================
+// 👁️ VISUALIZAR REGISTRO DE AULA (MODO LEITURA)
+// ========================================================================
+async function visualizarRegistroHoje(id) {
+    console.log('🔍 [DIÁRIO] Visualizando registro ID:', id);
+    
+    const { data: registro, error } = await supabase
+        .from('registro_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !registro) { 
+        console.error('❌ [DIÁRIO] Erro ao buscar:', error);
+        toast('Erro ao buscar registro', 'error'); 
+        return; 
+    }
+
+    // Esconde todas as views
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    
+    const viewVisualizar = document.getElementById('view-visualizar-registro');
+    if (viewVisualizar) {
+        viewVisualizar.classList.add('active');
+        viewVisualizar.style.display = 'block';
+    }
+    
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+
+    setTimeout(() => preencherTelaVisualizacaoRegistro(registro), 300);
+}
+
+// ========================================================================
+// 📂 PREENCHER TELA DE VISUALIZAÇÃO DO REGISTRO
+// ========================================================================
+async function preencherTelaVisualizacaoRegistro(registro) {
+    console.log('🔍 [DIÁRIO] Preenchendo tela de visualização...');
+    
+    document.getElementById('view_registro_id').value = registro.id;
+
+    // Carrega nome da turma
+    let nomeTurma = `Turma ${registro.turma_id}`;
+    try {
+        const email = localStorage.getItem('sb_email');
+        const res = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+        const data = await res.json();
+        if (data.turmas) {
+            const turma = data.turmas.find(t => t.id == registro.turma_id);
+            if (turma) nomeTurma = turma.nome;
+        }
+    } catch (e) { console.error('Erro ao carregar turma:', e); }
+
+    const setTexto = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = (valor && valor.toString().trim()) ? valor : '—';
+    };
+
+    setTexto('view_reg_data', registro.data_aula ? new Date(registro.data_aula).toLocaleDateString('pt-BR') : '-');
+    setTexto('view_reg_turma', nomeTurma);
+    setTexto('view_reg_numero', registro.numero_aula || '-');
+    setTexto('view_reg_total', registro.total_alunos || '0');
+    setTexto('view_reg_presentes', registro.alunos_presentes || '0');
+    setTexto('view_reg_ausentes', (registro.total_alunos - registro.alunos_presentes) || '0');
+    setTexto('view_reg_conteudo', registro.conteudo_trabalhado);
+    setTexto('view_reg_objetivos', registro.objetivos);
+    setTexto('view_reg_recursos', registro.recursos_utilizados);
+    setTexto('view_reg_avaliacao', registro.avaliacao || '-');
+    setTexto('view_reg_dificuldades', registro.dificuldades_observadas);
+    setTexto('view_reg_encaminhamentos', registro.encaminhamentos);
+    setTexto('view_reg_tarefas', registro.tarefas || '-');
+    
+    // Status com badge
+    const statusEl = document.getElementById('view_reg_status');
+    if (statusEl) {
+        if (registro.status === 'registrado') {
+            statusEl.innerHTML = '<span style="background: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">✅ Registrado</span>';
+        } else {
+            statusEl.innerHTML = '<span style="background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">📝 Rascunho</span>';
+        }
+    }
+
+    // Mostra botão "Reabrir" apenas se status for "registrado"
+    const btnReabrir = document.getElementById('btnReabrirRegistro');
+    if (btnReabrir) {
+        btnReabrir.style.display = registro.status === 'registrado' ? 'inline-block' : 'none';
+    }
+    
+    console.log('✅ [DIÁRIO] Tela de visualização preenchida');
+}
+
+// ========================================================================
+// ✏️ IR PARA EDIÇÃO DO REGISTRO
+// ========================================================================
+async function irParaEdicaoRegistro() {
+    const id = document.getElementById('view_registro_id').value;
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+    console.log('🔍 [DIÁRIO] Indo para edição do ID:', id);
+    
+    // Volta para a view-hoje e carrega os dados
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    const viewHoje = document.getElementById('view-hoje');
+    if (viewHoje) {
+        viewHoje.classList.add('active');
+        viewHoje.style.display = 'block';
+    }
+    
+    // Carrega os dados do registro nos campos
+    await carregarDadosRegistroParaEdicao(id);
+}
+
+// ========================================================================
+// 📂 CARREGAR DADOS DO REGISTRO PARA EDIÇÃO
+// ========================================================================
+async function carregarDadosRegistroParaEdicao(id) {
+    const { data: registro, error } = await supabase
+        .from('registro_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !registro) {
+        toast('Erro ao carregar registro', 'error');
+        return;
+    }
+
+    // Preenche os campos da view-hoje
+    const setCampo = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.value = valor || '';
+    };
+
+    setCampo('regData', registro.data_aula);
+    setCampo('regTurma', registro.turma_id);
+    setCampo('regNumeroAula', registro.numero_aula);
+    setCampo('regConteudo', registro.conteudo_trabalhado);
+    setCampo('regObjetivos', registro.objetivos);
+    setCampo('regRecursos', registro.recursos_utilizados);
+    setCampo('regTotalAlunos', registro.total_alunos);
+    setCampo('regPresentes', registro.alunos_presentes);
+    setCampo('regAusentes', registro.total_alunos - registro.alunos_presentes);
+    setCampo('regAvaliacao', registro.avaliacao);
+    setCampo('regTarefas', registro.tarefas);
+    setCampo('regDificuldades', registro.dificuldades_observadas);
+    setCampo('regEncaminhamentos', registro.encaminhamentos);
+    
+    // Status
+    const radioStatus = document.querySelector(`input[name="statusAula"][value="${registro.status}"]`);
+    if (radioStatus) radioStatus.checked = true;
+
+    // Guarda o ID para update
+    window.registroEmEdicaoId = id;
+    
+    console.log('✅ [DIÁRIO] Dados carregados para edição');
+}
+
+// ========================================================================
+// 🔄 REABRIR REGISTRO
+// ========================================================================
+async function reabrirRegistro() {
+    const id = document.getElementById('view_registro_id').value;
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+
+    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o registro voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este registro?');
+    if (!confirmar) return;
+
+    console.log('🔄 [DIÁRIO] Reabrindo registro ID:', id);
+
+    const { error } = await supabase
+        .from('registro_aula')
+        .update({ status: 'planejado' })
+        .eq('id', id);
+
+    if (error) {
+        console.error('❌ [DIÁRIO] Erro ao reabrir:', error);
+        toast('Erro ao reabrir: ' + error.message, 'error');
+    } else {
+        toast('🔄 Registro reaberto para edição!', 'success');
+        setTimeout(() => irParaEdicaoRegistro(), 500);
+    }
+}
+
+// ========================================================================
+// ← VOLTAR PARA TELA HOJE
+// ========================================================================
+function voltarTelaHoje() {
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    const viewHoje = document.getElementById('view-hoje');
+    if (viewHoje) {
+        viewHoje.classList.add('active');
+        viewHoje.style.display = 'block';
+    }
+    if (typeof carregarTelaHoje === 'function') carregarTelaHoje();
 }
 
 // ========================================================================
