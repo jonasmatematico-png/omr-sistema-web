@@ -915,23 +915,23 @@ async function buscarPlanoAulaSalvo() {
                 if (!errorAE && ae) {
                     console.log('🎯 [DIÁRIO] AE encontrada:', ae);
 
-                    // ✅ Cria o checkbox visual
+                    // ✅ Cria o checkbox visual (LAYOUT CORRIGIDO)
                     containerAEs.innerHTML = `
-                        <label style="display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-bottom: 1px solid #e5e7eb; cursor: pointer;">
-                            <input type="checkbox" class="chk-ae-diario" 
-                                value="${ae.id}" 
-                                data-codigo="${ae.codigo}" 
-                                data-bncc="${ae.habilidade_bncc || ''}"
-                                data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
-                                checked
-                                style="margin-top: 3px; transform: scale(1.2);">
-                            <div style="flex: 1;">
-                                <strong style="color: #4f46e5;">${ae.codigo}</strong>
-                                <div style="font-size: 12px; color: #374151; margin-top: 2px;">${ae.titulo || 'Sem título'}</div>
-                                ${ae.habilidade_bncc ? `<div style="font-size: 11px; color: #6b7280; font-style: italic; margin-top: 2px;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
-                            </div>
-                        </label>
-                    `;
+    <div style="display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-bottom: 1px solid #e5e7eb; width: 100%; box-sizing: border-box;">
+        <input type="checkbox" class="chk-ae-diario" 
+            value="${ae.id}" 
+            data-codigo="${ae.codigo}" 
+            data-bncc="${ae.habilidade_bncc || ''}"
+            data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
+            checked
+            style="margin-top: 3px; transform: scale(1.2); flex-shrink: 0;">
+        <div style="flex: 1; min-width: 0; word-wrap: break-word;">
+            <strong style="color: #4f46e5; font-size: 13px;">${ae.codigo}</strong>
+            <div style="font-size: 12px; color: #374151; margin-top: 2px; line-height: 1.4;">${ae.titulo || 'Sem título'}</div>
+            ${ae.habilidade_bncc ? `<div style="font-size: 11px; color: #6b7280; font-style: italic; margin-top: 2px;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
+        </div>
+    </div>
+`;
 
                     // ✅ Atualiza o campo hidden com o ID da AE
                     if (hiddenAEs) {
@@ -946,7 +946,7 @@ async function buscarPlanoAulaSalvo() {
                     // Liga evento para atualizar BNCC quando desmarcar
                     const chk = containerAEs.querySelector('.chk-ae-diario');
                     if (chk) {
-                        chk.addEventListener('change', function() {
+                        chk.addEventListener('change', function () {
                             if (this.checked) {
                                 if (hiddenAEs) hiddenAEs.value = JSON.stringify([parseInt(this.value)]);
                                 if (campoHabilidades) campoHabilidades.value = this.dataset.bncc || `${this.dataset.codigo} - ${this.dataset.titulo}`;
@@ -962,6 +962,21 @@ async function buscarPlanoAulaSalvo() {
                 containerAEs.innerHTML = '<p style="color: #888; text-align: center; font-size: 13px;">Nenhuma AE vinculada a este plano</p>';
                 if (hiddenAEs) hiddenAEs.value = '[]';
                 if (campoHabilidades) campoHabilidades.value = '';
+                containerAEs.innerHTML = `
+    <div class="ae-item-diario">
+        <input type="checkbox" class="chk-ae-diario" 
+            value="${ae.id}" 
+            data-codigo="${ae.codigo}" 
+            data-bncc="${ae.habilidade_bncc || ''}"
+            data-titulo="${(ae.titulo || '').replace(/"/g, '&quot;')}"
+            checked>
+        <div class="ae-conteudo">
+            <div class="ae-codigo">${ae.codigo}</div>
+            <div class="ae-titulo">${ae.titulo || 'Sem título'}</div>
+            ${ae.habilidade_bncc ? `<div class="ae-bncc">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
+        </div>
+    </div>
+`;
             }
 
             // =================================================================
@@ -5308,20 +5323,46 @@ function renderizarAlunosNEE(alunos) {
         `;
     }).join('');
 }
+
 // ========================================================================
-// ✅ FINALIZAR REGISTRO DE AULA
+// ✅ FINALIZAR REGISTRO (CORRIGIDA)
 // ========================================================================
 async function finalizarRegistroAula() {
-    const id = document.getElementById('edit_registro_id').value; // Ajuste o ID conforme sua view
+    // ✅ Usa window.registroEmEdicaoId OU busca o ID do registro atual
+    let id = window.registroEmEdicaoId;
+
     if (!id) {
-        toast('Erro: registro não identificado', 'error');
-        return;
+        // Busca o registro pela data/turma/aula atual
+        const professorId = getUsuarioLogadoId();
+        const regData = document.getElementById('regData')?.value;
+        const regTurma = parseInt(document.getElementById('regTurma')?.value);
+        const regNumeroAula = parseInt(document.getElementById('regNumeroAula')?.value) || 1;
+
+        if (!professorId || !regData || !regTurma) {
+            toast('❌ Preencha data e turma antes de finalizar!', 'error');
+            return;
+        }
+
+        const { data: existente } = await supabase
+            .from('registro_aula')
+            .select('id')
+            .eq('professor_id', professorId)
+            .eq('turma_id', regTurma)
+            .eq('data_aula', regData)
+            .eq('numero_aula', regNumeroAula)
+            .maybeSingle();
+
+        if (!existente) {
+            toast('❌ Nenhum registro para finalizar. Salve primeiro!', 'error');
+            return;
+        }
+        id = existente.id;
     }
 
     const confirmar = confirm('⚠️ ATENÇÃO: Ao finalizar, o registro ficará bloqueado para edição.\n\nDeseja realmente finalizar este registro?');
     if (!confirmar) return;
 
-    console.log('✅ [REGISTRO] Finalizando registro ID:', id);
+    console.log('✅ [DIÁRIO] Finalizando registro ID:', id);
 
     const { error } = await supabase
         .from('registro_aula')
@@ -5329,14 +5370,12 @@ async function finalizarRegistroAula() {
         .eq('id', id);
 
     if (error) {
-        console.error('❌ [REGISTRO] Erro ao finalizar:', error);
+        console.error('❌ [DIÁRIO] Erro ao finalizar:', error);
         toast('Erro ao finalizar: ' + error.message, 'error');
     } else {
         toast('✅ Registro finalizado com sucesso!', 'success');
-        setTimeout(() => {
-            // Volta para a tela hoje ou lista
-            window.location.reload();
-        }, 1000);
+        window.registroEmEdicaoId = null;
+        setTimeout(() => visualizarRegistroHoje(id), 500);
     }
 }
 
@@ -5370,7 +5409,7 @@ async function reabrirRegistroAula() {
 }
 
 // ========================================================================
-// 💾 SALVAR REGISTRO RÁPIDO (FLUXO DIÁRIO)
+// 💾 SALVAR REGISTRO RÁPIDO (CORRIGIDA - CAMPOS VÁLIDOS)
 // ========================================================================
 async function salvarRegistroRapido(statusFinal = 'planejado') {
     console.log('💾 [DIÁRIO] Salvando registro com status:', statusFinal);
@@ -5403,6 +5442,11 @@ async function salvarRegistroRapido(statusFinal = 'planejado') {
         console.warn('⚠️ [DIÁRIO] Erro ao parsear AEs:', e);
     }
 
+    const totalAlunos = parseInt(pegar('regTotalAlunos')) || 0;
+    const presentes = parseInt(pegar('regPresentes')) || 0;
+    const ausentes = totalAlunos - presentes;
+
+    // ✅ APENAS CAMPOS QUE EXISTEM NA TABELA registro_aula
     const dados = {
         professor_id: professorId,
         turma_id: regTurma,
@@ -5414,12 +5458,13 @@ async function salvarRegistroRapido(statusFinal = 'planejado') {
         conteudo_trabalhado: pegar('regConteudo'),
         objetivos: pegar('regObjetivos'),
         recursos_utilizados: pegar('regRecursos'),
-        total_alunos: parseInt(pegar('regTotalAlunos')) || 0,
-        alunos_presentes: parseInt(pegar('regPresentes')) || 0,
-        alunos_ausentes: [],
+        total_alunos: totalAlunos,
+        alunos_presentes: presentes,
+        alunos_ausentes: [],  // JSONB vazio (a tabela usa lista de IDs)
         dificuldades_observadas: pegar('regDificuldades'),
         encaminhamentos: pegar('regEncaminhamentos'),
-        status: statusFinal
+        status: statusFinal,
+        updated_at: new Date().toISOString()
     };
 
     console.log('🔍 [DIÁRIO] Dados a salvar:', dados);
@@ -5467,7 +5512,7 @@ async function salvarRegistroRapido(statusFinal = 'planejado') {
 
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro ao salvar:', e);
-        toast('Erro ao salvar: ' + e.message, 'error');
+        toast('Erro ao salvar: ' + (e.message || 'Erro desconhecido'), 'error');
     }
 }
 
