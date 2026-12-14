@@ -6393,6 +6393,36 @@ function recarregarDashboard() {
 console.log('✅ [DASH] Funções de renderização carregadas!');
 
 // ========================================================================
+// 🎨 FORÇAR DASHBOARD ISOLADO (CORREÇÃO DEFINITIVA)
+// ========================================================================
+function isolarDashboard() {
+    const dash = document.getElementById('view-dashboard');
+    if (!dash) return;
+    
+    // Esconde TODAS as outras views de forma agressiva
+    document.querySelectorAll('.view').forEach(v => {
+        if (v.id !== 'view-dashboard') {
+            v.style.cssText = 'display:none!important; opacity:0!important; visibility:hidden!important; pointer-events:none!important;';
+        }
+    });
+    
+    // Mostra só o dashboard
+    dash.style.cssText = 'display:block!important; opacity:1!important; visibility:visible!important; pointer-events:auto!important; position:relative!important; z-index:1000!important;';
+    
+    console.log('✅ [DASH] Dashboard isolado com sucesso!');
+}
+
+// Roda a correção quando o dashboard é carregado
+const carregarDashboardOriginal = carregarDashboard;
+carregarDashboard = async function() {
+    await carregarDashboardOriginal();
+    setTimeout(isolarDashboard, 100);
+    setTimeout(isolarDashboard, 500);
+};
+
+console.log('✅ [DASH] Correção de isolamento ativada!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
