@@ -6319,6 +6319,80 @@ async function irParaEdicaoRegistro() {
 console.log('✅ [NAV] Sistema único de views carregado!');
 
 // ========================================================================
+// ✏️ SOBRESCREVER: carregarDashboard (USANDO SISTEMA ÚNICO DE VIEWS)
+// ========================================================================
+async function carregarDashboard() {
+    console.log('📊 [DASH] === INÍCIO carregarDashboard ===');
+    
+    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
+    mostrarApenasUmaView('view-dashboard');
+    
+    const professorId = getUsuarioLogadoId();
+    if (!professorId) {
+        console.error('❌ [DASH] Professor não logado');
+        return;
+    }
+
+    try {
+        // 1. Buscar todos os dados em paralelo
+        const [
+            { data: anuais },
+            { data: bimestrais },
+            { data: aulas },
+            { data: registros },
+            { data: nee }
+        ] = await Promise.all([
+            supabase.from('planejamento_anual').select('*').eq('professor_id', professorId),
+            supabase.from('planejamentos').select('*').eq('professor_id', professorId),
+            supabase.from('plano_aula').select('*').eq('professor_id', professorId),
+            supabase.from('registro_aula').select('*').eq('professor_id', professorId),
+            supabase.from('perfis_nee').select('*').eq('professor_id', professorId)
+        ]);
+
+        // 2. Atualizar cards de estatísticas
+        document.getElementById('dashTotalAnual').textContent = anuais?.length || 0;
+        document.getElementById('dashTotalBimestral').textContent = bimestrais?.length || 0;
+        document.getElementById('dashTotalAula').textContent = aulas?.length || 0;
+        document.getElementById('dashTotalRegistro').textContent = registros?.length || 0;
+        document.getElementById('dashTotalNEE').textContent = nee?.length || 0;
+
+        // 3. Progresso por bimestre
+        if (typeof renderizarProgressoBimestral === 'function') {
+            renderizarProgressoBimestral(bimestrais || []);
+        }
+
+        // 4. Últimas aulas registradas
+        if (typeof renderizarUltimasAulas === 'function') {
+            renderizarUltimasAulas(registros || []);
+        }
+
+        // 5. Alunos com NEE
+        if (typeof renderizarAlunosNEE === 'function') {
+            renderizarAlunosNEE(nee || []);
+        }
+
+        // 6. Status geral
+        const todosPlanejamentos = [...(anuais || []), ...(bimestrais || [])];
+        const rascunhos = todosPlanejamentos.filter(p => p.status === 'rascunho').length;
+        const finalizados = todosPlanejamentos.filter(p => p.status === 'finalizado').length;
+        const total = todosPlanejamentos.length || 1;
+
+        document.getElementById('dashRascunhos').textContent = rascunhos;
+        document.getElementById('dashFinalizados').textContent = finalizados;
+        document.getElementById('dashBarraRascunhos').style.width = `${(rascunhos / total) * 100}%`;
+        document.getElementById('dashBarraFinalizados').style.width = `${(finalizados / total) * 100}%`;
+
+        console.log('✅ [DASH] Painel carregado com sucesso!');
+
+    } catch (e) {
+        console.error('❌ [DASH] Erro ao carregar dashboard:', e);
+        toast('Erro ao carregar painel', 'error');
+    }
+}
+
+console.log('✅ [DASH] Função carregarDashboard (com sistema único) carregada!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
