@@ -6423,6 +6423,68 @@ carregarDashboard = async function() {
 console.log('✅ [DASH] Correção de isolamento ativada!');
 
 // ========================================================================
+// 🎨 FORÇAR CORES NOS CARDS DO DASHBOARD (CORREÇÃO DEFINITIVA)
+// ========================================================================
+function aplicarCoresDashboard() {
+    const view = document.getElementById('view-dashboard');
+    if (!view) return;
+
+    // ✅ 1. Cards de estatísticas (primeiros 5 cards)
+    const cards = view.querySelectorAll('.card');
+    const coresCards = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+    
+    // Pega os primeiros 5 cards (os de estatística)
+    let cardIndex = 0;
+    cards.forEach((card, i) => {
+        if (cardIndex < 5) {
+            // Força a cor na borda esquerda
+            card.style.cssText = `
+                text-align: center !important;
+                padding: 15px !important;
+                border-left: 4px solid ${coresCards[cardIndex]} !important;
+                background: white !important;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+            `;
+            
+            // Força a cor no número grande
+            const numero = card.querySelector('div[style*="font-size: 32px"]') || card.querySelector('h3');
+            if (numero) {
+                numero.style.color = coresCards[cardIndex] + ' !important';
+            }
+            
+            cardIndex++;
+        }
+    });
+
+    // ✅ 2. Título "Progresso Anual" - forçar cor azul
+    const titulos = view.querySelectorAll('h3');
+    titulos.forEach(t => {
+        if (t.textContent.includes('Progresso Anual')) {
+            t.style.color = '#4f46e5 !important';
+        } else if (t.textContent.includes('Últimas Aulas')) {
+            t.style.color = '#ef4444 !important';
+        } else if (t.textContent.includes('Alunos com NEE')) {
+            t.style.color = '#8b5cf6 !important';
+        } else if (t.textContent.includes('Status Geral')) {
+            t.style.color = '#10b981 !important';
+        }
+    });
+
+    console.log('✅ [DASH] Cores aplicadas nos cards!');
+}
+
+// ✅ Roda a função sempre que o dashboard é carregado
+const carregarDashboardOrig = carregarDashboard;
+carregarDashboard = async function() {
+    await carregarDashboardOrig();
+    setTimeout(aplicarCoresDashboard, 200);
+    setTimeout(aplicarCoresDashboard, 600);
+    setTimeout(aplicarCoresDashboard, 1200);
+};
+
+console.log('✅ [DASH] Correção de cores ativada!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
