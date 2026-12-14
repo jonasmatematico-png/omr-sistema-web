@@ -6088,6 +6088,237 @@ async function irParaEdicaoRegistro() {
 console.log('✅ [DIÁRIO] Função irParaEdicaoRegistro (com bloqueio) carregada!');
 
 // ========================================================================
+// 🎯 SISTEMA ÚNICO DE NAVEGAÇÃO DE VIEWS (IMPEDE 2 VIEWS JUNTAS)
+// ========================================================================
+function mostrarApenasUmaView(viewId) {
+    console.log('🎯 [NAV] Mostrando apenas:', viewId);
+    
+    // ✅ Esconde TODAS as views (classe + style inline)
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+        v.setAttribute('hidden', '');
+    });
+    
+    // ✅ Mostra só a desejada
+    const alvo = document.getElementById(viewId);
+    if (alvo) {
+        alvo.classList.add('active');
+        alvo.style.display = 'block';
+        alvo.removeAttribute('hidden');
+        console.log('✅ [NAV] View ativada:', viewId);
+    } else {
+        console.warn('⚠️ [NAV] View não encontrada:', viewId);
+    }
+    
+    // Remove destaque do menu
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
+}
+
+// ========================================================================
+// 🔒 GUARD: Roda a cada 800ms e garante que só 1 view está visível
+// ========================================================================
+(function guardarViews() {
+    setInterval(() => {
+        const visiveis = Array.from(document.querySelectorAll('.view')).filter(v => {
+            const st = window.getComputedStyle(v);
+            return st.display !== 'none' && v.hasAttribute('hidden') === false;
+        });
+        
+        if (visiveis.length > 1) {
+            console.warn('⚠️ [GUARD] Múltiplas views visíveis:', visiveis.map(v => v.id));
+            // Mantém só a ÚLTIMA que foi ativada (mais recente)
+            visiveis.slice(0, -1).forEach(v => {
+                v.classList.remove('active');
+                v.style.display = 'none';
+                v.setAttribute('hidden', '');
+            });
+            console.log('✅ [GUARD] Corrigido! Mantida:', visiveis[visiveis.length - 1].id);
+        }
+    }, 800);
+    console.log('🔒 [GUARD] Monitor de views ativado!');
+})();
+
+// ========================================================================
+// ✏️ SOBRESCREVER: visualizarPlanejamentoAula (USANDO SISTEMA ÚNICO)
+// ========================================================================
+async function visualizarPlanejamentoAula(id) {
+    console.log('🔍 [AULA] Visualizando planejamento ID:', id);
+    
+    const { data: plano, error } = await supabase
+        .from('plano_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { 
+        console.error('❌ [AULA] Erro ao buscar:', error);
+        toast('Erro ao buscar planejamento de aula', 'error'); 
+        return; 
+    }
+
+    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
+    mostrarApenasUmaView('view-visualizar-aula');
+
+    setTimeout(() => preencherTelaVisualizacaoAula(plano), 300);
+}
+
+// ========================================================================
+// ✏️ SOBRESCREVER: visualizarRegistroHoje (USANDO SISTEMA ÚNICO)
+// ========================================================================
+async function visualizarRegistroHoje(id) {
+    console.log('🔍 [DIÁRIO] Visualizando registro ID:', id);
+    
+    const { data: registro, error } = await supabase
+        .from('registro_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !registro) { 
+        console.error('❌ [DIÁRIO] Erro ao buscar:', error);
+        toast('Erro ao buscar registro', 'error'); 
+        return; 
+    }
+
+    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
+    mostrarApenasUmaView('view-visualizar-registro');
+
+    setTimeout(() => preencherTelaVisualizacaoRegistro(registro), 300);
+}
+
+// ========================================================================
+// ✏️ SOBRESCREVER: carregarTelaHoje (USANDO SISTEMA ÚNICO)
+// ========================================================================
+async function carregarTelaHoje() {
+    console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
+    
+    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
+    mostrarApenasUmaView('view-hoje');
+
+    // ✅ APLICA CORREÇÃO DO LAYOUT
+    if (typeof aplicarCorrecaoDiario === 'function') {
+        aplicarCorrecaoDiario();
+    }
+
+    const regData = document.getElementById('regData');
+    const regTurma = document.getElementById('regTurma');
+    const professorId = getUsuarioLogadoId();
+
+    if (regData) {
+        regData.value = new Date().toISOString().split('T')[0];
+    }
+
+    if (regTurma) {
+        regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
+
+        let turmasCarregadas = false;
+
+        if (typeof carregarTurmasPermitidas === 'function') {
+            try {
+                await carregarTurmasPermitidas('regTurma');
+                const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
+                if (totalOptions > 0) turmasCarregadas = true;
+            } catch (e) {
+                console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas falhou:', e);
+            }
+        }
+
+        if (!turmasCarregadas) {
+            const email = localStorage.getItem('sb_email');
+            if (email) {
+                try {
+                    const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
+                    const resultado = await response.json();
+
+                    regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
+
+                    if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
+                        resultado.turmas.forEach(turma => {
+                            const option = document.createElement('option');
+                            option.value = turma.id;
+                            option.textContent = turma.nome;
+                            regTurma.appendChild(option);
+                        });
+                    }
+                } catch (e) {
+                    console.error('❌ [DIÁRIO] Erro no fetch:', e);
+                }
+            }
+        }
+
+        const total = Array.from(regTurma.options).filter(o => o.value).length;
+        const stat = document.getElementById('statTurmasAtivas');
+        if (stat) stat.textContent = total;
+
+        regTurma.onchange = () => {
+            if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
+            if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
+        };
+
+        if (regData) {
+            regData.onchange = () => {
+                if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
+            };
+        }
+    }
+
+    if (professorId) {
+        if (typeof carregarResumoSemana === 'function') {
+            try { await carregarResumoSemana(professorId); } catch (e) {}
+        }
+        if (typeof carregarUltimosRegistros === 'function') {
+            try { await carregarUltimosRegistros(professorId); } catch (e) {}
+        }
+    }
+
+    console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
+}
+
+// ========================================================================
+// ✏️ SOBRESCREVER: voltarTelaHoje (USANDO SISTEMA ÚNICO)
+// ========================================================================
+function voltarTelaHoje() {
+    carregarTelaHoje();
+}
+
+// ========================================================================
+// ✏️ SOBRESCREVER: irParaEdicaoRegistro (USANDO SISTEMA ÚNICO)
+// ========================================================================
+async function irParaEdicaoRegistro() {
+    const id = document.getElementById('view_registro_id').value;
+    if (!id) {
+        toast('Erro: registro não identificado', 'error');
+        return;
+    }
+
+    const { data: registro, error } = await supabase
+        .from('registro_aula')
+        .select('status')
+        .eq('id', id)
+        .single();
+
+    if (error) {
+        toast('Erro ao verificar status: ' + error.message, 'error');
+        return;
+    }
+
+    if (registro.status === 'registrado') {
+        toast('⚠️ Este registro está finalizado. Use "🔄 Reabrir" para editar.', 'warning');
+        return;
+    }
+
+    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
+    mostrarApenasUmaView('view-hoje');
+    if (typeof aplicarCorrecaoDiario === 'function') aplicarCorrecaoDiario();
+    await carregarDadosRegistroParaEdicao(id);
+}
+
+console.log('✅ [NAV] Sistema único de views carregado!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
