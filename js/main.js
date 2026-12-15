@@ -5699,37 +5699,40 @@ async function carregarDashboard() {
 }
 
 // ========================================================================
-// 🏗️ CORREÇÃO ESTRUTURAL: DASHBOARD NÃO PODE SER FILHO DO VIEW-HOJE
+// 🏗️ CORREÇÃO ESTRUTURAL (VERSÃO CORRIGIDA - SEM LOOP FALSO)
 // ========================================================================
 function corrigirEstruturaViews() {
-    const dash = document.getElementById('view-dashboard');
-    const hoje = document.getElementById('view-hoje');
     const content = document.querySelector('.content');
+    if (!content) return;
 
-    if (!dash || !content) return;
+    let corrigido = false;
 
-    // Se o dashboard está DENTRO do view-hoje → mover para fora
-    if (hoje && hoje.contains(dash)) {
-        content.appendChild(dash);
-        console.log('✅ [ESTRUTURA] Dashboard movido para fora do view-hoje!');
-    }
-
-    // Verificar se outras views também estão aninhadas erradas
     document.querySelectorAll('.view').forEach(v => {
-        const paiView = v.closest('.view');
-        if (paiView) {
+        // Pega o pai mais próximo que também é uma view (excluindo a própria)
+        const paiView = v.parentElement ? v.parentElement.closest('.view') : null;
+        
+        // Se tem um pai que é view → mover para o .content
+        if (paiView && content && !content.contains(v)) {
             content.appendChild(v);
-            console.log(`✅ [ESTRUTURA] View ${v.id} estava dentro de ${paiView.id} - corrigido!`);
+            console.log(`✅ [ESTRUTURA] ${v.id} estava dentro de ${paiView.id} → movido!`);
+            corrigido = true;
         }
     });
+
+    if (!corrigido) {
+        // Só loga na primeira vez para não poluir
+        if (!window.__estruturaOk) {
+            console.log('✅ [ESTRUTURA] Todas as views estão no lugar certo!');
+            window.__estruturaOk = true;
+        }
+    }
 }
 
-// Roda ao carregar e a cada 2 segundos (até estabilizar)
+// Roda apenas 2 vezes (não mais em loop infinito!)
 corrigirEstruturaViews();
-setTimeout(corrigirEstruturaViews, 1000);
-setTimeout(corrigirEstruturaViews, 3000);
+setTimeout(corrigirEstruturaViews, 1500);
 
-console.log('🏗️ [ESTRUTURA] Monitor de estrutura ativado!');
+console.log('🏗️ [ESTRUTURA] Correção estrutural ativada!');
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
