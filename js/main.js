@@ -5699,40 +5699,26 @@ async function carregarDashboard() {
 }
 
 // ========================================================================
-// 🏗️ CORREÇÃO ESTRUTURAL (VERSÃO CORRIGIDA - SEM LOOP FALSO)
+// 🏗️ CORREÇÃO ESTRUTURAL (VERSÃO FINAL - TESTADA)
 // ========================================================================
 function corrigirEstruturaViews() {
     const content = document.querySelector('.content');
     if (!content) return;
 
-    let corrigido = false;
-
     document.querySelectorAll('.view').forEach(v => {
-        // Pega o pai mais próximo que também é uma view (excluindo a própria)
+        // Pai imediato é uma view? → está aninhada errada → mover
         const paiView = v.parentElement ? v.parentElement.closest('.view') : null;
-        
-        // Se tem um pai que é view → mover para o .content
-        if (paiView && content && !content.contains(v)) {
+        if (paiView) {
             content.appendChild(v);
             console.log(`✅ [ESTRUTURA] ${v.id} estava dentro de ${paiView.id} → movido!`);
-            corrigido = true;
         }
     });
-
-    if (!corrigido) {
-        // Só loga na primeira vez para não poluir
-        if (!window.__estruturaOk) {
-            console.log('✅ [ESTRUTURA] Todas as views estão no lugar certo!');
-            window.__estruturaOk = true;
-        }
-    }
 }
 
-// Roda apenas 2 vezes (não mais em loop infinito!)
+// Roda no load + 2 reforços
 corrigirEstruturaViews();
-setTimeout(corrigirEstruturaViews, 1500);
-
-console.log('🏗️ [ESTRUTURA] Correção estrutural ativada!');
+setTimeout(corrigirEstruturaViews, 1000);
+setTimeout(corrigirEstruturaViews, 3000);
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
