@@ -5721,6 +5721,41 @@ setTimeout(corrigirEstruturaViews, 1000);
 setTimeout(corrigirEstruturaViews, 3000);
 
 // ========================================================================
+// 🔗 WRAPPER DO NAVEGARPARA: garante que só 1 view fique visível
+// (resolve o dashboard/inclusão/qualquer-tela aparecendo junto)
+// ========================================================================
+(function envolverNavegarPara() {
+    const original = window.navegarPara;
+    if (!original) {
+        console.warn('⚠️ [NAV] navegarPara não encontrado para envolver');
+        return;
+    }
+
+    window.navegarPara = function(viewId, ...args) {
+        // 1. Chama o original (lógica de dados + menu continuam funcionando)
+        const resultado = original.apply(this, arguments);
+
+        // 2. Depois, força visual: esconde TODAS (classe + style inline) e mostra só a destino
+        setTimeout(() => {
+            document.querySelectorAll('.view').forEach(v => {
+                v.classList.remove('active');
+                v.style.display = 'none';
+            });
+            const alvo = document.getElementById(viewId);
+            if (alvo) {
+                alvo.classList.add('active');
+                alvo.style.display = 'block';
+            }
+            console.log(`✅ [NAV] Isolou apenas: ${viewId}`);
+        }, 50);
+
+        return resultado;
+    };
+
+    console.log('🔗 [NAV] navegarPara envolvido com isolamento!');
+})();
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
