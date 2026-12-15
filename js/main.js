@@ -5368,363 +5368,36 @@ function voltarTelaHoje() {
 }
 
 // ========================================================================
-// 🔧 CORREÇÃO AUTOMÁTICA DO LAYOUT DO DIÁRIO (RODA AO CARREGAR)
+// 🎯 SISTEMA ÚNICO DE NAVEGAÇÃO DE VIEWS
 // ========================================================================
-(function corrigirLayoutDiario() {
-    console.log('🔧 [LAYOUT] Corrigindo visual do diário...');
-
-    // ✅ 1. INJETAR O CSS NECESSÁRIO (não precisa achar <style>)
-    const cssCorrecao = document.createElement('style');
-    cssCorrecao.textContent = `
-        /* Container de AEs do Diário */
-        #regAEContainer {
-            max-height: 200px !important;
-            overflow-y: auto !important;
-            overflow-x: hidden !important;
-            border: 1px solid #ddd !important;
-            padding: 8px !important;
-            border-radius: 6px !important;
-            background: #f9fafb !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
-        }
-        #regAEContainer .ae-item-diario {
-            display: flex !important;
-            align-items: flex-start !important;
-            gap: 8px !important;
-            padding: 8px !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
-            overflow: hidden !important;
-        }
-        #regAEContainer .ae-item-diario:last-child {
-            border-bottom: none !important;
-        }
-        #regAEContainer .ae-item-diario input[type="checkbox"] {
-            margin-top: 3px !important;
-            transform: scale(1.2) !important;
-            flex-shrink: 0 !important;
-            cursor: pointer !important;
-        }
-        #regAEContainer .ae-item-diario .ae-conteudo {
-            flex: 1 !important;
-            min-width: 0 !important;
-            word-wrap: break-word !important;
-            overflow-wrap: break-word !important;
-        }
-        #regAEContainer .ae-item-diario .ae-codigo {
-            color: #4f46e5 !important;
-            font-size: 13px !important;
-            font-weight: 700 !important;
-        }
-        #regAEContainer .ae-item-diario .ae-titulo {
-            font-size: 12px !important;
-            color: #374151 !important;
-            margin-top: 2px !important;
-            line-height: 1.4 !important;
-        }
-        #regAEContainer .ae-item-diario .ae-bncc {
-            font-size: 11px !important;
-            color: #6b7280 !important;
-            font-style: italic !important;
-            margin-top: 2px !important;
-        }
-    `;
-    document.head.appendChild(cssCorrecao);
-    console.log('✅ [LAYOUT] CSS injetado!');
-
-    // ✅ 2. MOVER A VIEW PARA DENTRO DE .content (se estiver no lugar errado)
-    function moverViewParaContent() {
-        const view = document.getElementById('view-visualizar-registro');
-        const content = document.querySelector('.content') || document.querySelector('.conteudo') || document.querySelector('main');
-
-        if (!view) {
-            console.warn('⚠️ [LAYOUT] View view-visualizar-registro não encontrada');
-            return;
-        }
-        if (!content) {
-            console.warn('⚠️ [LAYOUT] Container .content não encontrado');
-            return;
-        }
-
-        // Verifica se já está dentro do .content
-        if (content.contains(view)) {
-            console.log('✅ [LAYOUT] View já está no lugar certo');
-            return;
-        }
-
-        // Move a view para dentro do .content
-        content.appendChild(view);
-        console.log('✅ [LAYOUT] View movida para .content!');
+function mostrarApenasUmaView(viewId) {
+    document.querySelectorAll('.view').forEach(v => {
+        v.classList.remove('active');
+        v.style.display = 'none';
+    });
+    
+    const alvo = document.getElementById(viewId);
+    if (alvo) {
+        alvo.classList.add('active');
+        alvo.style.display = 'block';
     }
-
-    // Executa imediatamente e depois de 500ms (para garantir que o DOM está pronto)
-    moverViewParaContent();
-    setTimeout(moverViewParaContent, 500);
-    setTimeout(moverViewParaContent, 1500);
-
-    console.log('🔧 [LAYOUT] Correção concluída!');
-})();
-
-// ========================================================================
-// 🔧 APLICAR CORREÇÃO DO DIÁRIO (VERSÃO DEFINITIVA - COM MUTATION OBSERVER)
-// ========================================================================
-function aplicarCorrecaoDiario() {
-    // ✅ 1. Injeta o CSS (só uma vez)
-    if (!document.getElementById('css-correcao-diario')) {
-        const css = document.createElement('style');
-        css.id = 'css-correcao-diario';
-        css.textContent = `
-            /* Container principal - FORÇA largura total */
-            #regAEContainer {
-                display: block !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                max-height: 200px !important;
-                overflow-y: auto !important;
-                overflow-x: hidden !important;
-                border: 1px solid #ddd !important;
-                padding: 8px !important;
-                border-radius: 6px !important;
-                background: #f9fafb !important;
-                box-sizing: border-box !important;
-                word-break: break-word !important;
-                overflow-wrap: anywhere !important;
-            }
-
-            /* Cada item de AE - usa FLEX com min-width:0 */
-            #regAEContainer .ae-item-diario {
-                display: flex !important;
-                align-items: flex-start !important;
-                gap: 10px !important;
-                padding: 10px !important;
-                border-bottom: 1px solid #e5e7eb !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
-                overflow: hidden !important;
-            }
-
-            #regAEContainer .ae-item-diario:last-child {
-                border-bottom: none !important;
-            }
-
-            /* Checkbox - tamanho fixo, não encolhe */
-            #regAEContainer .ae-item-diario input[type="checkbox"] {
-                margin-top: 3px !important;
-                transform: scale(1.3) !important;
-                flex-shrink: 0 !important;
-                width: 16px !important;
-                height: 16px !important;
-                cursor: pointer !important;
-            }
-
-            /* Conteúdo da AE - QUEBRA TEXTO CORRETAMENTE */
-            #regAEContainer .ae-item-diario .ae-conteudo {
-                flex: 1 1 auto !important;
-                min-width: 0 !important;  /* ✅ CHAVE: permite quebrar texto */
-                max-width: 100% !important;
-                word-wrap: break-word !important;
-                word-break: break-word !important;
-                overflow-wrap: anywhere !important;
-                overflow: hidden !important;
-            }
-
-            #regAEContainer .ae-item-diario .ae-codigo {
-                color: #4f46e5 !important;
-                font-size: 13px !important;
-                font-weight: 700 !important;
-                display: block !important;
-                white-space: nowrap !important;
-            }
-
-            #regAEContainer .ae-item-diario .ae-titulo {
-                font-size: 12px !important;
-                color: #374151 !important;
-                margin-top: 4px !important;
-                line-height: 1.5 !important;
-                display: block !important;
-                white-space: normal !important;
-                word-break: break-word !important;
-                overflow-wrap: anywhere !important;
-            }
-
-            #regAEContainer .ae-item-diario .ae-bncc {
-                font-size: 11px !important;
-                color: #6b7280 !important;
-                font-style: italic !important;
-                margin-top: 4px !important;
-                display: block !important;
-                white-space: normal !important;
-                word-break: break-word !important;
-            }
-
-            /* Pai do container - garante largura total */
-            #regAEContainer .form-group {
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-        `;
-        document.head.appendChild(css);
-        console.log('✅ [DIÁRIO] CSS injetado permanentemente');
-    }
-
-    // ✅ 2. Move a view para dentro do .content (se estiver fora)
-    const view = document.getElementById('view-visualizar-registro');
-    const content = document.querySelector('.content') || document.querySelector('.main-content') || document.querySelector('main');
-
-    if (view && content && !content.contains(view)) {
-        content.appendChild(view);
-        console.log('✅ [DIÁRIO] View movida para .content');
-    }
-
-    // ✅ 3. APLICA ESTILO INLINE DIRETO (força mesmo se CSS não pegar)
-    function aplicarEstiloInline() {
-        const container = document.getElementById('regAEContainer');
-        if (!container) return;
-
-        // Aplica estilo no container
-        container.style.cssText = 'display:block;width:100%;max-width:100%;max-height:200px;overflow-y:auto;overflow-x:hidden;border:1px solid #ddd;padding:8px;border-radius:6px;background:#f9fafb;box-sizing:border-box;word-break:break-word;';
-
-        // Aplica estilo em cada item
-        container.querySelectorAll('.ae-item-diario').forEach(item => {
-            item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;padding:10px;border-bottom:1px solid #e5e7eb;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;';
-
-            const chk = item.querySelector('input[type="checkbox"]');
-            if (chk) chk.style.cssText = 'margin-top:3px;transform:scale(1.3);flex-shrink:0;width:16px;height:16px;cursor:pointer;';
-
-            const conteudo = item.querySelector('.ae-conteudo');
-            if (conteudo) conteudo.style.cssText = 'flex:1 1 auto;min-width:0;max-width:100%;word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere;overflow:hidden;';
-
-            const titulo = item.querySelector('.ae-titulo');
-            if (titulo) titulo.style.cssText = 'font-size:12px;color:#374151;margin-top:4px;line-height:1.5;white-space:normal;word-break:break-word;overflow-wrap:anywhere;';
-        });
-    }
-
-    // ✅ 4. MUTATION OBSERVER - aplica estilo sempre que o container muda
-    const container = document.getElementById('regAEContainer');
-    if (container && !container.dataset.observado) {
-        container.dataset.observado = 'true';
-
-        const observer = new MutationObserver(() => {
-            aplicarEstiloInline();
-        });
-
-        observer.observe(container, {
-            childList: true,
-            subtree: true
-        });
-
-        console.log('✅ [DIÁRIO] MutationObserver ativado no container de AEs');
-    }
-
-    // Aplica imediatamente
-    aplicarEstiloInline();
+    
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.classList.remove('active', 'omr-ativo');
+    });
 }
 
 // ========================================================================
-// 🔧 FORÇAR CARREGAMENTO DE TURMAS NO WIZARD (RODA QUANDO PRECISAR)
-// ========================================================================
-async function forcarTurmasNoWizard() {
-    const sel = document.getElementById('w_turma');
-    if (!sel) {
-        console.warn('⚠️ [WIZARD] Select w_turma não encontrado');
-        return false;
-    }
-
-    // Verifica se já está carregado
-    const totalOptions = Array.from(sel.options).filter(o => o.value).length;
-    if (totalOptions > 1) {
-        console.log(`✅ [WIZARD] Turmas já carregadas (${totalOptions} opções)`);
-        return true;
-    }
-
-    console.log('🔄 [WIZARD] Forçando carregamento de turmas...');
-    sel.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
-
-    try {
-        const email = localStorage.getItem('sb_email');
-        if (!email) {
-            sel.innerHTML = '<option value="">❌ Usuário não identificado</option>';
-            return false;
-        }
-
-        const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
-        const resultado = await response.json();
-
-        sel.innerHTML = '<option value="">-- Selecione a turma --</option>';
-
-        if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
-            resultado.turmas.forEach(turma => {
-                const option = document.createElement('option');
-                option.value = turma.id;
-                option.textContent = turma.nome;
-                sel.appendChild(option);
-            });
-            console.log(`✅ [WIZARD] ${resultado.turmas.length} turmas carregadas!`);
-            return true;
-        } else {
-            console.warn('⚠️ [WIZARD] API retornou sem turmas:', resultado);
-            sel.innerHTML = '<option value="">Nenhuma turma encontrada</option>';
-            return false;
-        }
-    } catch (e) {
-        console.error('❌ [WIZARD] Erro no fetch:', e);
-        sel.innerHTML = '<option value="">Erro de conexão</option>';
-        return false;
-    }
-}
-
-// ========================================================================
-// 🔧 OBSERVER: Detecta quando o Wizard abre e força o carregamento
-// ========================================================================
-(function monitorarWizard() {
-    let ultimaTentativa = 0;
-
-    function tentarCarregar() {
-        const agora = Date.now();
-        // Evita spam (máx 1 tentativa a cada 2 segundos)
-        if (agora - ultimaTentativa < 2000) return;
-        ultimaTentativa = agora;
-
-        const view = document.getElementById('view-planejamento-aula');
-        const sel = document.getElementById('w_turma');
-
-        // Só age se a view está ativa E o select está vazio
-        if (view && view.classList.contains('active') && sel) {
-            const totalOptions = Array.from(sel.options).filter(o => o.value).length;
-            if (totalOptions <= 1) {
-                console.log('🔍 [OBSERVER] Wizard aberto com turmas vazias - forçando...');
-                forcarTurmasNoWizard();
-            }
-        }
-    }
-
-    // Roda a cada 1 segundo (leve, não pesa no sistema)
-    setInterval(tentarCarregar, 1000);
-
-    // Roda imediatamente também
-    setTimeout(tentarCarregar, 500);
-
-    console.log('🔧 [OBSERVER] Monitor do Wizard ativado!');
-})();
-
-// ========================================================================
-// 🔍 BUSCAR PLANO DE AULA SALVO (VERSÃO DEFINITIVA - COM TABLE)
-// ⚠️ Esta definição SUBSTITUI a função anterior automaticamente
+// 🔍 BUSCAR PLANO DE AULA SALVO (VERSÃO TABLE - FUNCIONA!)
 // ========================================================================
 async function buscarPlanoAulaSalvo() {
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
-
     const data = regData?.value;
     const turmaId = parseInt(regTurma?.value);
     const professorId = getUsuarioLogadoId();
 
     if (!data || !turmaId || !professorId) return;
-
-    console.log('🔍 [DIÁRIO] Buscando plano salvo para:', { data, turmaId });
 
     try {
         const { data: plano, error } = await supabase
@@ -5744,16 +5417,11 @@ async function buscarPlanoAulaSalvo() {
 
         if (plano && plano.length > 0) {
             const p = plano[0];
-            console.log('✅ [DIÁRIO] Plano encontrado:', p);
-
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el && val) el.value = val;
             };
 
-            // =================================================================
-            // ✅ PREENCHER AEs COM TABLE (IMPOSSÍVEL QUEBRAR!)
-            // =================================================================
             if (p.ae_id && containerAEs) {
                 const { data: ae, error: errorAE } = await supabase
                     .from('aprendizagens_essenciais')
@@ -5762,13 +5430,11 @@ async function buscarPlanoAulaSalvo() {
                     .single();
 
                 if (!errorAE && ae) {
-                    console.log('🎯 [DIÁRIO] AE encontrada:', ae);
-
                     const tituloSeguro = (ae.titulo || 'Sem título').replace(/"/g, '&quot;');
                     const bnccSeguro = (ae.habilidade_bncc || '').replace(/"/g, '&quot;');
 
                     containerAEs.innerHTML = `
-<table style="width:100%; table-layout:fixed; border-collapse:collapse; font-family:inherit; margin:0; padding:0;">
+<table style="width:100%; table-layout:fixed; border-collapse:collapse;">
     <tbody>
         <tr style="border-bottom:1px solid #e5e7eb;">
             <td style="width:30px; vertical-align:top; padding:10px 6px; text-align:center;">
@@ -5780,7 +5446,7 @@ async function buscarPlanoAulaSalvo() {
                     checked 
                     style="transform:scale(1.3); cursor:pointer; margin:0;">
             </td>
-            <td style="vertical-align:top; padding:10px 6px; word-break:break-word; overflow-wrap:anywhere; text-align:left;">
+            <td style="vertical-align:top; padding:10px 6px; word-break:break-word; overflow-wrap:anywhere;">
                 <div style="color:#4f46e5; font-size:13px; font-weight:700; margin-bottom:4px;">${ae.codigo}</div>
                 <div style="color:#374151; font-size:12px; line-height:1.5; margin-bottom:4px;">${ae.titulo || 'Sem título'}</div>
                 ${ae.habilidade_bncc ? `<div style="color:#6b7280; font-size:11px; font-style:italic;">📘 BNCC: ${ae.habilidade_bncc}</div>` : ''}
@@ -5796,230 +5462,89 @@ async function buscarPlanoAulaSalvo() {
                     if (chk) {
                         chk.addEventListener('change', function () {
                             if (hiddenAEs) hiddenAEs.value = this.checked ? JSON.stringify([parseInt(this.value)]) : '[]';
-                            if (campoHabilidades) campoHabilidades.value = this.checked ? (this.dataset.bncc || `${this.dataset.codigo} - ${this.dataset.titulo}`) : '';
+                            if (campoHabilidades) campoHabilidades.value = this.checked ? (this.dataset.bncc || '') : '';
                         });
                     }
                 }
-            } else if (containerAEs) {
-                containerAEs.innerHTML = '<p style="color:#888; text-align:center; font-size:13px; padding:8px;">Nenhuma AE vinculada a este plano</p>';
-                if (hiddenAEs) hiddenAEs.value = '[]';
-                if (campoHabilidades) campoHabilidades.value = '';
             }
 
-            if (p.habilidades && campoHabilidades && !p.ae_id) {
-                campoHabilidades.value = p.habilidades;
-            }
-
-            // =================================================================
-            // PREENCHER DEMAIS CAMPOS
-            // =================================================================
             setVal('regConteudo', p.conteudo || '');
             setVal('regObjetivos', p.objetivos_aprendizagem || p.objetivos || '');
             setVal('regMetodologia', p.estrategias_recursos || '');
             setVal('regRecursos', p.material_didatico || '');
             setVal('regAvaliacao', p.atividade_avaliativa || '');
-
-            const tarefasEl = document.getElementById('regTarefas');
-            if (tarefasEl && p.tarefas_casa) tarefasEl.value = p.tarefas_casa;
-
+            setVal('regTarefas', p.tarefas_casa || '');
             setVal('regDificuldades', p.dificuldades_observadas || '');
             setVal('regEncaminhamentos', p.encaminhamentos || '');
 
-            if (p.adaptacao_nee) {
-                const obsEl = document.getElementById('regDificuldades');
-                if (obsEl && obsEl.value) {
-                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}\n\n${obsEl.value}`;
-                } else if (obsEl) {
-                    obsEl.value = `🧩 Adaptação NEE: ${p.adaptacao_nee}`;
-                }
-            }
-
-            toast('📂 Plano de aula carregado! Só falta marcar a presença dos alunos.', 'success');
-
-        } else {
-            console.log('ℹ️ [DIÁRIO] Nenhum plano salvo para esta data/turma');
-            if (containerAEs) {
-                containerAEs.innerHTML = '<p style="color:#888; text-align:center; font-size:13px; padding:8px;">Selecione a turma acima para carregar as AEs do planejamento...</p>';
-            }
-            if (hiddenAEs) hiddenAEs.value = '[]';
-            if (campoHabilidades) campoHabilidades.value = '';
+            toast('📂 Plano de aula carregado!', 'success');
         }
-
     } catch (e) {
         console.error('❌ [DIÁRIO] Erro ao buscar plano:', e);
     }
 }
 
-console.log('✅ [DIÁRIO] Função buscarPlanoAulaSalvo (TABLE) carregada!');
-
 // ========================================================================
-// ✏️ IR PARA EDIÇÃO DO REGISTRO (COM BLOQUEIO SE FINALIZADO)
+// ✏️ IR PARA EDIÇÃO DO REGISTRO (COM BLOQUEIO)
 // ========================================================================
 async function irParaEdicaoRegistro() {
     const id = document.getElementById('view_registro_id').value;
-    if (!id) {
-        toast('Erro: registro não identificado', 'error');
-        return;
-    }
+    if (!id) { toast('Erro: registro não identificado', 'error'); return; }
 
-    // ✅ VERIFICA O STATUS ANTES DE PERMITIR EDIÇÃO
     const { data: registro, error } = await supabase
         .from('registro_aula')
         .select('status')
         .eq('id', id)
         .single();
 
-    if (error) {
-        console.error('❌ [DIÁRIO] Erro ao verificar status:', error);
-        toast('Erro ao verificar status: ' + error.message, 'error');
-        return;
-    }
+    if (error) { toast('Erro ao verificar status', 'error'); return; }
 
-    console.log('🔍 [DIÁRIO] Status do registro:', registro.status);
-
-    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "REGISTRADO"
     if (registro.status === 'registrado') {
-        console.log('⚠️ [DIÁRIO] Registro finalizado - bloqueando edição');
-        toast('⚠️ Este registro está finalizado. Use o botão "🔄 Reabrir" para editar.', 'warning');
+        toast('⚠️ Registro finalizado. Use "🔄 Reabrir" para editar.', 'warning');
         return;
     }
 
-    console.log('🔍 [DIÁRIO] Indo para edição do ID:', id);
-
-    // Esconde todas as views
-    document.querySelectorAll('.view').forEach(v => {
-        v.classList.remove('active');
-        v.style.display = 'none';
-    });
-
-    // Mostra a view-hoje
-    const viewHoje = document.getElementById('view-hoje');
-    if (viewHoje) {
-        viewHoje.classList.add('active');
-        viewHoje.style.display = 'block';
-    }
-
-    // Carrega os dados do registro para edição
+    mostrarApenasUmaView('view-hoje');
     await carregarDadosRegistroParaEdicao(id);
 }
 
-console.log('✅ [DIÁRIO] Função irParaEdicaoRegistro (com bloqueio) carregada!');
-
 // ========================================================================
-// 🎯 SISTEMA ÚNICO DE NAVEGAÇÃO DE VIEWS (IMPEDE 2 VIEWS JUNTAS)
-// ========================================================================
-function mostrarApenasUmaView(viewId) {
-    console.log('🎯 [NAV] Mostrando apenas:', viewId);
-    
-    // ✅ Esconde TODAS as views (classe + style inline)
-    document.querySelectorAll('.view').forEach(v => {
-        v.classList.remove('active');
-        v.style.display = 'none';
-        v.setAttribute('hidden', '');
-    });
-    
-    // ✅ Mostra só a desejada
-    const alvo = document.getElementById(viewId);
-    if (alvo) {
-        alvo.classList.add('active');
-        alvo.style.display = 'block';
-        alvo.removeAttribute('hidden');
-        console.log('✅ [NAV] View ativada:', viewId);
-    } else {
-        console.warn('⚠️ [NAV] View não encontrada:', viewId);
-    }
-    
-    // Remove destaque do menu
-    document.querySelectorAll('.menu-item').forEach(item => {
-        item.classList.remove('active', 'omr-ativo');
-    });
-}
-
-// ========================================================================
-// 🔒 GUARD: Roda a cada 800ms e garante que só 1 view está visível
-// ========================================================================
-(function guardarViews() {
-    setInterval(() => {
-        const visiveis = Array.from(document.querySelectorAll('.view')).filter(v => {
-            const st = window.getComputedStyle(v);
-            return st.display !== 'none' && v.hasAttribute('hidden') === false;
-        });
-        
-        if (visiveis.length > 1) {
-            console.warn('⚠️ [GUARD] Múltiplas views visíveis:', visiveis.map(v => v.id));
-            // Mantém só a ÚLTIMA que foi ativada (mais recente)
-            visiveis.slice(0, -1).forEach(v => {
-                v.classList.remove('active');
-                v.style.display = 'none';
-                v.setAttribute('hidden', '');
-            });
-            console.log('✅ [GUARD] Corrigido! Mantida:', visiveis[visiveis.length - 1].id);
-        }
-    }, 800);
-    console.log('🔒 [GUARD] Monitor de views ativado!');
-})();
-
-// ========================================================================
-// ✏️ SOBRESCREVER: visualizarPlanejamentoAula (USANDO SISTEMA ÚNICO)
-// ========================================================================
-async function visualizarPlanejamentoAula(id) {
-    console.log('🔍 [AULA] Visualizando planejamento ID:', id);
-    
-    const { data: plano, error } = await supabase
-        .from('plano_aula')
-        .select('*')
-        .eq('id', id)
-        .single();
-    
-    if (error || !plano) { 
-        console.error('❌ [AULA] Erro ao buscar:', error);
-        toast('Erro ao buscar planejamento de aula', 'error'); 
-        return; 
-    }
-
-    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
-    mostrarApenasUmaView('view-visualizar-aula');
-
-    setTimeout(() => preencherTelaVisualizacaoAula(plano), 300);
-}
-
-// ========================================================================
-// ✏️ SOBRESCREVER: visualizarRegistroHoje (USANDO SISTEMA ÚNICO)
+// 👁️ VISUALIZAR REGISTRO DE AULA
 // ========================================================================
 async function visualizarRegistroHoje(id) {
-    console.log('🔍 [DIÁRIO] Visualizando registro ID:', id);
-    
     const { data: registro, error } = await supabase
         .from('registro_aula')
         .select('*')
         .eq('id', id)
         .single();
     
-    if (error || !registro) { 
-        console.error('❌ [DIÁRIO] Erro ao buscar:', error);
-        toast('Erro ao buscar registro', 'error'); 
-        return; 
-    }
+    if (error || !registro) { toast('Erro ao buscar registro', 'error'); return; }
 
-    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
     mostrarApenasUmaView('view-visualizar-registro');
-
     setTimeout(() => preencherTelaVisualizacaoRegistro(registro), 300);
 }
 
 // ========================================================================
-// ✏️ SOBRESCREVER: carregarTelaHoje (USANDO SISTEMA ÚNICO)
+// 👁️ VISUALIZAR PLANEJAMENTO DE AULA
+// ========================================================================
+async function visualizarPlanejamentoAula(id) {
+    const { data: plano, error } = await supabase
+        .from('plano_aula')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !plano) { toast('Erro ao buscar planejamento', 'error'); return; }
+
+    mostrarApenasUmaView('view-visualizar-aula');
+    setTimeout(() => preencherTelaVisualizacaoAula(plano), 300);
+}
+
+// ========================================================================
+// 📅 CARREGAR TELA HOJE (VERSÃO LIMPA)
 // ========================================================================
 async function carregarTelaHoje() {
-    console.log('📅 [DIÁRIO] === INÍCIO carregarTelaHoje ===');
-    
-    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
     mostrarApenasUmaView('view-hoje');
-
-    // ✅ APLICA CORREÇÃO DO LAYOUT
-    if (typeof aplicarCorrecaoDiario === 'function') {
-        aplicarCorrecaoDiario();
-    }
 
     const regData = document.getElementById('regData');
     const regTurma = document.getElementById('regTurma');
@@ -6031,7 +5556,6 @@ async function carregarTelaHoje() {
 
     if (regTurma) {
         regTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
-
         let turmasCarregadas = false;
 
         if (typeof carregarTurmasPermitidas === 'function') {
@@ -6040,7 +5564,7 @@ async function carregarTelaHoje() {
                 const totalOptions = Array.from(regTurma.options).filter(o => o.value).length;
                 if (totalOptions > 0) turmasCarregadas = true;
             } catch (e) {
-                console.warn('⚠️ [DIÁRIO] carregarTurmasPermitidas falhou:', e);
+                console.warn('⚠️ carregarTurmasPermitidas falhou:', e);
             }
         }
 
@@ -6050,10 +5574,8 @@ async function carregarTelaHoje() {
                 try {
                     const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
                     const resultado = await response.json();
-
                     regTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
-
-                    if (resultado.sucesso && resultado.turmas && resultado.turmas.length > 0) {
+                    if (resultado.sucesso && resultado.turmas) {
                         resultado.turmas.forEach(turma => {
                             const option = document.createElement('option');
                             option.value = turma.id;
@@ -6062,7 +5584,7 @@ async function carregarTelaHoje() {
                         });
                     }
                 } catch (e) {
-                    console.error('❌ [DIÁRIO] Erro no fetch:', e);
+                    console.error('❌ Erro no fetch:', e);
                 }
             }
         }
@@ -6072,7 +5594,6 @@ async function carregarTelaHoje() {
         if (stat) stat.textContent = total;
 
         regTurma.onchange = () => {
-            if (typeof carregarAEsDiarioPorTurma === 'function') carregarAEsDiarioPorTurma();
             if (typeof buscarPlanoAulaSalvo === 'function') buscarPlanoAulaSalvo();
         };
 
@@ -6091,69 +5612,48 @@ async function carregarTelaHoje() {
             try { await carregarUltimosRegistros(professorId); } catch (e) {}
         }
     }
-
-    console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
 }
 
 // ========================================================================
-// ✏️ SOBRESCREVER: voltarTelaHoje (USANDO SISTEMA ÚNICO)
+// ← VOLTAR PARA TELA HOJE
 // ========================================================================
 function voltarTelaHoje() {
     carregarTelaHoje();
 }
 
 // ========================================================================
-// ✏️ SOBRESCREVER: irParaEdicaoRegistro (USANDO SISTEMA ÚNICO)
+// 🎨 APLICAR CORES NOS CARDS DO DASHBOARD (VERSÃO SIMPLES)
 // ========================================================================
-async function irParaEdicaoRegistro() {
-    const id = document.getElementById('view_registro_id').value;
-    if (!id) {
-        toast('Erro: registro não identificado', 'error');
-        return;
-    }
+function aplicarCoresDashboard() {
+    const dash = document.getElementById('view-dashboard');
+    if (!dash) return;
 
-    const { data: registro, error } = await supabase
-        .from('registro_aula')
-        .select('status')
-        .eq('id', id)
-        .single();
+    const cards = dash.querySelectorAll('.card');
+    const cores = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
-    if (error) {
-        toast('Erro ao verificar status: ' + error.message, 'error');
-        return;
-    }
-
-    if (registro.status === 'registrado') {
-        toast('⚠️ Este registro está finalizado. Use "🔄 Reabrir" para editar.', 'warning');
-        return;
-    }
-
-    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
-    mostrarApenasUmaView('view-hoje');
-    if (typeof aplicarCorrecaoDiario === 'function') aplicarCorrecaoDiario();
-    await carregarDadosRegistroParaEdicao(id);
+    cards.forEach((card, i) => {
+        if (i < 5) {
+            card.style.borderLeft = `4px solid ${cores[i]}`;
+            const numeros = card.querySelectorAll('div, h3');
+            numeros.forEach(num => {
+                if (num.style.fontSize && num.style.fontSize.includes('32')) {
+                    num.style.color = cores[i];
+                }
+            });
+        }
+    });
 }
 
-console.log('✅ [NAV] Sistema único de views carregado!');
-
 // ========================================================================
-// ✏️ SOBRESCREVER: carregarDashboard (USANDO SISTEMA ÚNICO DE VIEWS)
+// 📊 CARREGAR DASHBOARD (VERSÃO ÚNICA E LIMPA)
 // ========================================================================
 async function carregarDashboard() {
-    console.log('📊 [DASH] === INÍCIO carregarDashboard ===');
-    
-    
-    // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
     mostrarApenasUmaView('view-dashboard');
-    
+
     const professorId = getUsuarioLogadoId();
-    if (!professorId) {
-        console.error('❌ [DASH] Professor não logado');
-        return;
-    }
+    if (!professorId) return;
 
     try {
-        // 1. Buscar todos os dados em paralelo
         const [
             { data: anuais },
             { data: bimestrais },
@@ -6168,29 +5668,16 @@ async function carregarDashboard() {
             supabase.from('perfis_nee').select('*').eq('professor_id', professorId)
         ]);
 
-        // 2. Atualizar cards de estatísticas
         document.getElementById('dashTotalAnual').textContent = anuais?.length || 0;
         document.getElementById('dashTotalBimestral').textContent = bimestrais?.length || 0;
         document.getElementById('dashTotalAula').textContent = aulas?.length || 0;
         document.getElementById('dashTotalRegistro').textContent = registros?.length || 0;
         document.getElementById('dashTotalNEE').textContent = nee?.length || 0;
 
-        // 3. Progresso por bimestre
-        if (typeof renderizarProgressoBimestral === 'function') {
-            renderizarProgressoBimestral(bimestrais || []);
-        }
+        if (typeof renderizarProgressoBimestral === 'function') renderizarProgressoBimestral(bimestrais || []);
+        if (typeof renderizarUltimasAulas === 'function') renderizarUltimasAulas(registros || []);
+        if (typeof renderizarAlunosNEE === 'function') renderizarAlunosNEE(nee || []);
 
-        // 4. Últimas aulas registradas
-        if (typeof renderizarUltimasAulas === 'function') {
-            renderizarUltimasAulas(registros || []);
-        }
-
-        // 5. Alunos com NEE
-        if (typeof renderizarAlunosNEE === 'function') {
-            renderizarAlunosNEE(nee || []);
-        }
-
-        // 6. Status geral
         const todosPlanejamentos = [...(anuais || []), ...(bimestrais || [])];
         const rascunhos = todosPlanejamentos.filter(p => p.status === 'rascunho').length;
         const finalizados = todosPlanejamentos.filter(p => p.status === 'finalizado').length;
@@ -6201,253 +5688,14 @@ async function carregarDashboard() {
         document.getElementById('dashBarraRascunhos').style.width = `${(rascunhos / total) * 100}%`;
         document.getElementById('dashBarraFinalizados').style.width = `${(finalizados / total) * 100}%`;
 
-        console.log('✅ [DASH] Painel carregado com sucesso!');
-            aplicarEstilosDashboard();
+        // ✅ Aplica cores DEPOIS de renderizar
+        setTimeout(aplicarCoresDashboard, 100);
 
+        console.log('✅ [DASH] Painel carregado!');
     } catch (e) {
-        console.error('❌ [DASH] Erro ao carregar dashboard:', e);
+        console.error('❌ [DASH] Erro:', e);
         toast('Erro ao carregar painel', 'error');
     }
-}
-
-console.log('✅ [DASH] Função carregarDashboard (com sistema único) carregada!');
-
-// ========================================================================
-// 🎨 RENDERIZAR PROGRESSO BIMESTRAL (VERSÃO BLINDADA)
-// ========================================================================
-function renderizarProgressoBimestral(bimestrais) {
-    const container = document.getElementById('dashProgressoBimestres');
-    if (!container) { console.warn('⚠️ [DASH] Container dashProgressoBimestres não encontrado'); return; }
-
-    const bimestres = [1, 2, 3, 4];
-    const nomes = ['1º Bimestre', '2º Bimestre', '3º Bimestre', '4º Bimestre'];
-    const cores = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6'];
-
-    let html = '';
-    bimestres.forEach((num, i) => {
-        const bim = bimestrais.find(b => b.bimestre === num);
-        let status, cor, percentual, icone;
-
-        if (!bim) {
-            status = 'Pendente'; cor = '#e5e7eb'; percentual = 0; icone = '⬜';
-        } else if (bim.status === 'finalizado') {
-            status = 'Finalizado'; cor = '#10b981'; percentual = 100; icone = '✅';
-        } else {
-            status = 'Rascunho'; cor = '#f59e0b'; percentual = 50; icone = '📝';
-        }
-
-        html += `
-            <div style="margin-bottom: 12px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
-                    <span style="font-size: 13px; font-weight: 600;">${icone} ${nomes[i]}</span>
-                    <span style="font-size: 12px; color: ${cor === '#e5e7eb' ? '#6b7280' : cor}; font-weight: bold;">${status}</span>
-                </div>
-                <div style="background: #e5e7eb; border-radius: 10px; height: 12px; overflow: hidden;">
-                    <div style="background: ${cor}; height: 100%; width: ${percentual}%; transition: width 0.5s;"></div>
-                </div>
-            </div>
-        `;
-    });
-
-    container.innerHTML = html;
-}
-
-// ========================================================================
-// ⚡ RENDERIZAR ÚLTIMAS AULAS REGISTRADAS (VERSÃO BLINDADA)
-// ========================================================================
-function renderizarUltimasAulas(registros) {
-    const container = document.getElementById('dashUltimasAulas');
-    if (!container) { console.warn('⚠️ [DASH] Container dashUltimasAulas não encontrado'); return; }
-
-    const ultimas = registros
-        .sort((a, b) => new Date(b.data_aula) - new Date(a.data_aula))
-        .slice(0, 5);
-
-    if (ultimas.length === 0) {
-        container.innerHTML = '<p style="color: #6b7280; text-align: center; padding: 20px;">Nenhuma aula registrada ainda.</p>';
-        return;
-    }
-
-    container.innerHTML = ultimas.map(reg => {
-        const data = new Date(reg.data_aula).toLocaleDateString('pt-BR');
-        const titulo = reg.titulo || reg.conteudo_trabalhado || 'Sem título';
-        const statusBadge = reg.status === 'registrado' 
-            ? '<span style="background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 4px; font-size: 10px;">✅ Registrada</span>'
-            : '<span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 4px; font-size: 10px;">📝 Rascunho</span>';
-
-        return `
-            <div style="padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <strong style="color: #1f2937;">${data}</strong>
-                    ${statusBadge}
-                </div>
-                <div style="color: #6b7280; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                    ${titulo}
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-
-// ========================================================================
-// 🧩 RENDERIZAR ALUNOS COM NEE (VERSÃO BLINDADA)
-// ========================================================================
-function renderizarAlunosNEE(alunos) {
-    const container = document.getElementById('dashAlunosNEE');
-    if (!container) { console.warn('⚠️ [DASH] Container dashAlunosNEE não encontrado'); return; }
-
-    if (!alunos || alunos.length === 0) {
-        container.innerHTML = '<p style="color: #6b7280; text-align: center; padding: 20px;">Nenhum aluno com NEE cadastrado.</p>';
-        return;
-    }
-
-    container.innerHTML = alunos.map(aluno => {
-        const tipo = aluno.tipo_nee || 'NEE';
-        const corBadge = tipo === 'TEA' ? '#dbeafe;color:#1e40af' 
-                       : tipo === 'TDAH' ? '#fef3c7;color:#92400e'
-                       : '#fce7f3;color:#9d174d';
-
-        return `
-            <div style="padding: 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <strong style="color: #1f2937;">${aluno.nome_aluno || 'Aluno ' + (aluno.aluno_id || '').substring(0, 8)}</strong>
-                    <span style="background: ${corBadge.split(';')[0]}; color: ${corBadge.split(';')[1]}; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;">${tipo}</span>
-                </div>
-                <div style="color: #6b7280; font-size: 12px;">
-                    Nível de suporte: ${aluno.nivel_suporte || '-'}
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-
-// ========================================================================
-// 🔄 RECARREGAR DASHBOARD (CHAMA AS 3 FUNÇÕES NOVAMENTE)
-// ========================================================================
-function recarregarDashboard() {
-    console.log('🔄 [DASH] Recarregando painel...');
-    if (typeof carregarDashboard === 'function') carregarDashboard();
-}
-
-console.log('✅ [DASH] Funções de renderização carregadas!');
-
-// ========================================================================
-// 🎨 FORÇAR DASHBOARD ISOLADO (CORREÇÃO DEFINITIVA)
-// ========================================================================
-function isolarDashboard() {
-    const dash = document.getElementById('view-dashboard');
-    if (!dash) return;
-    
-    // Esconde TODAS as outras views de forma agressiva
-    document.querySelectorAll('.view').forEach(v => {
-        if (v.id !== 'view-dashboard') {
-            v.style.cssText = 'display:none!important; opacity:0!important; visibility:hidden!important; pointer-events:none!important;';
-        }
-    });
-    
-    // Mostra só o dashboard
-    dash.style.cssText = 'display:block!important; opacity:1!important; visibility:visible!important; pointer-events:auto!important; position:relative!important; z-index:1000!important;';
-    
-    console.log('✅ [DASH] Dashboard isolado com sucesso!');
-}
-
-// Roda a correção quando o dashboard é carregado
-const carregarDashboardOriginal = carregarDashboard;
-carregarDashboard = async function() {
-    await carregarDashboardOriginal();
-    setTimeout(isolarDashboard, 100);
-    setTimeout(isolarDashboard, 500);
-};
-
-console.log('✅ [DASH] Correção de isolamento ativada!');
-
-// ========================================================================
-// 🎨 FORÇAR CORES NOS CARDS DO DASHBOARD (CORREÇÃO DEFINITIVA)
-// ========================================================================
-function aplicarCoresDashboard() {
-    const view = document.getElementById('view-dashboard');
-    if (!view) return;
-
-    // ✅ 1. Cards de estatísticas (primeiros 5 cards)
-    const cards = view.querySelectorAll('.card');
-    const coresCards = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-    
-    // Pega os primeiros 5 cards (os de estatística)
-    let cardIndex = 0;
-    cards.forEach((card, i) => {
-        if (cardIndex < 5) {
-            // Força a cor na borda esquerda
-            card.style.cssText = `
-                text-align: center !important;
-                padding: 15px !important;
-                border-left: 4px solid ${coresCards[cardIndex]} !important;
-                background: white !important;
-                box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-            `;
-            
-            // Força a cor no número grande
-            const numero = card.querySelector('div[style*="font-size: 32px"]') || card.querySelector('h3');
-            if (numero) {
-                numero.style.color = coresCards[cardIndex] + ' !important';
-            }
-            
-            cardIndex++;
-        }
-    });
-
-    // ✅ 2. Título "Progresso Anual" - forçar cor azul
-    const titulos = view.querySelectorAll('h3');
-    titulos.forEach(t => {
-        if (t.textContent.includes('Progresso Anual')) {
-            t.style.color = '#4f46e5 !important';
-        } else if (t.textContent.includes('Últimas Aulas')) {
-            t.style.color = '#ef4444 !important';
-        } else if (t.textContent.includes('Alunos com NEE')) {
-            t.style.color = '#8b5cf6 !important';
-        } else if (t.textContent.includes('Status Geral')) {
-            t.style.color = '#10b981 !important';
-        }
-    });
-
-    console.log('✅ [DASH] Cores aplicadas nos cards!');
-}
-
-// ✅ Roda a função sempre que o dashboard é carregado
-const carregarDashboardOrig = carregarDashboard;
-carregarDashboard = async function() {
-    await carregarDashboardOrig();
-    setTimeout(aplicarCoresDashboard, 200);
-    setTimeout(aplicarCoresDashboard, 600);
-    setTimeout(aplicarCoresDashboard, 1200);
-};
-
-console.log('✅ [DASH] Correção de cores ativada!');
-
-// ========================================================================
-// 🎨 APLICAR ESTILOS NO DASHBOARD (CORES DOS CARDS)
-// ========================================================================
-function aplicarEstilosDashboard() {
-    const dash = document.getElementById('view-dashboard');
-    if (!dash) return;
-
-    const cards = dash.querySelectorAll('.card');
-    const cores = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-
-    cards.forEach((card, i) => {
-        if (i < 5) {
-            card.style.borderLeft = `4px solid ${cores[i]}`;
-            
-            // Aplica cor no número grande
-            const numeros = card.querySelectorAll('div, h3');
-            numeros.forEach(num => {
-                if (num.style.fontSize && num.style.fontSize.includes('32')) {
-                    num.style.color = cores[i];
-                }
-            });
-        }
-    });
-
-    console.log('✅ [DASH] Estilos aplicados nos cards');
 }
 
 // ========================================================================
