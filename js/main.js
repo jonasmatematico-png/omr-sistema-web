@@ -6142,6 +6142,7 @@ console.log('✅ [NAV] Sistema único de views carregado!');
 async function carregarDashboard() {
     console.log('📊 [DASH] === INÍCIO carregarDashboard ===');
     
+    
     // ✅ USA O SISTEMA ÚNICO DE NAVEGAÇÃO
     mostrarApenasUmaView('view-dashboard');
     
@@ -6201,6 +6202,7 @@ async function carregarDashboard() {
         document.getElementById('dashBarraFinalizados').style.width = `${(finalizados / total) * 100}%`;
 
         console.log('✅ [DASH] Painel carregado com sucesso!');
+            aplicarEstilosDashboard();
 
     } catch (e) {
         console.error('❌ [DASH] Erro ao carregar dashboard:', e);
@@ -6420,6 +6422,33 @@ carregarDashboard = async function() {
 };
 
 console.log('✅ [DASH] Correção de cores ativada!');
+
+// ========================================================================
+// 🎨 APLICAR ESTILOS NO DASHBOARD (CORES DOS CARDS)
+// ========================================================================
+function aplicarEstilosDashboard() {
+    const dash = document.getElementById('view-dashboard');
+    if (!dash) return;
+
+    const cards = dash.querySelectorAll('.card');
+    const cores = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+    cards.forEach((card, i) => {
+        if (i < 5) {
+            card.style.borderLeft = `4px solid ${cores[i]}`;
+            
+            // Aplica cor no número grande
+            const numeros = card.querySelectorAll('div, h3');
+            numeros.forEach(num => {
+                if (num.style.fontSize && num.style.fontSize.includes('32')) {
+                    num.style.color = cores[i];
+                }
+            });
+        }
+    });
+
+    console.log('✅ [DASH] Estilos aplicados nos cards');
+}
 
 // ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
