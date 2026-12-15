@@ -5699,6 +5699,39 @@ async function carregarDashboard() {
 }
 
 // ========================================================================
+// 🏗️ CORREÇÃO ESTRUTURAL: DASHBOARD NÃO PODE SER FILHO DO VIEW-HOJE
+// ========================================================================
+function corrigirEstruturaViews() {
+    const dash = document.getElementById('view-dashboard');
+    const hoje = document.getElementById('view-hoje');
+    const content = document.querySelector('.content');
+
+    if (!dash || !content) return;
+
+    // Se o dashboard está DENTRO do view-hoje → mover para fora
+    if (hoje && hoje.contains(dash)) {
+        content.appendChild(dash);
+        console.log('✅ [ESTRUTURA] Dashboard movido para fora do view-hoje!');
+    }
+
+    // Verificar se outras views também estão aninhadas erradas
+    document.querySelectorAll('.view').forEach(v => {
+        const paiView = v.closest('.view');
+        if (paiView) {
+            content.appendChild(v);
+            console.log(`✅ [ESTRUTURA] View ${v.id} estava dentro de ${paiView.id} - corrigido!`);
+        }
+    });
+}
+
+// Roda ao carregar e a cada 2 segundos (até estabilizar)
+corrigirEstruturaViews();
+setTimeout(corrigirEstruturaViews, 1000);
+setTimeout(corrigirEstruturaViews, 3000);
+
+console.log('🏗️ [ESTRUTURA] Monitor de estrutura ativado!');
+
+// ========================================================================
 // 🚀 INICIALIZAÇÃO SEGURA
 // ========================================================================
 document.addEventListener('DOMContentLoaded', function () {
