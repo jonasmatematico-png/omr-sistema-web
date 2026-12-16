@@ -145,6 +145,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .cartao img { width: 100%; max-width: 150px; margin-bottom: 8px; }
 .cartao-nome { font-size: 14px; font-weight: 600; color: #333; }
 .cartao-turma { font-size: 12px; color: #666; margin-top: 4px; }
+/* 🏠 CARDS DE ACESSO RÁPIDO */
+.card-acesso-rapido { ... }
+.card-acesso-rapido:hover { ... }
+.card-icone { ... }
+.card-titulo { ... }
+.card-desc { ... }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -197,52 +203,85 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 </div>
 </div>
 <div class="content">
-<!-- VIEW: BOAS-VINDAS -->
+<!-- ====================================================================
+     VIEW: BOAS-VINDAS (TELA INICIAL)
+     ==================================================================== -->
 <div id="view-boas-vindas" class="view active">
-<div class="welcome-hero">
-<h1>👋 Bem-vindo(a), Professor(a)!</h1>
-<p>Sistema de Gestão Pedagógica OMR 2.0 - Sua plataforma completa para criar provas, acompanhar desempenho e personalizar o ensino.</p>
-</div>
-<div class="stats-grid">
-<div class="stat-card blue">
-<div class="stat-number" id="statTurmas">0</div>
-<div class="stat-label">Turmas Ativas</div>
-</div>
-<div class="stat-card green">
-<div class="stat-number" id="statProvas">0</div>
-<div class="stat-label">Provas Criadas</div>
-</div>
-<div class="stat-card orange">
-<div class="stat-number" id="statAlunos">0</div>
-<div class="stat-label">Alunos Cadastrados</div>
-</div>
-<div class="stat-card red">
-<div class="stat-number" id="statCorrigidas">0</div>
-<div class="stat-label">Provas Corrigidas</div>
-</div>
-</div>
-<div class="quick-actions">
-<div class="action-card" onclick="navegarPara('view-provas', document.querySelectorAll('.menu-item')[1])">
-<div class="action-icon">📝</div>
-<div class="action-title">Criar Prova Aberta</div>
-<div class="action-desc">Provas dissertativas com correção por IA</div>
-</div>
-<div class="action-card" onclick="navegarPara('view-objetivas', document.querySelectorAll('.menu-item')[2])">
-<div class="action-icon">✅</div>
-<div class="action-title">Criar Prova Objetiva</div>
-<div class="action-desc">Múltipla escolha com gabarito automático</div>
-</div>
-<div class="action-card" onclick="navegarPara('view-diagnostico', document.querySelectorAll('.menu-item')[3])">
-<div class="action-icon">📊</div>
-<div class="action-title">Ver Diagnóstico</div>
-<div class="action-desc">Análise de desempenho da turma</div>
-</div>
-<div class="action-card" onclick="navegarPara('view-qr', document.querySelectorAll('.menu-item')[6])">
-<div class="action-icon">🔲</div>
-<div class="action-title">Gerar QR Codes</div>
-<div class="action-desc">QR codes para provas e alunos</div>
-</div>
-</div>
+    <div style="background: linear-gradient(135deg, #008080 0%, #006666 100%); color: white; padding: 40px; border-radius: 16px; margin-bottom: 30px; box-shadow: 0 4px 20px rgba(0,128,128,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+            <div style="flex: 1; min-width: 280px;">
+                <h1 style="margin: 0 0 12px 0; font-size: 32px;">👋 Bem-vindo(a), Professor(a)!</h1>
+                <p style="margin: 0; font-size: 16px; opacity: 0.95; line-height: 1.6;">
+                    Sistema de Gestão Pedagógica OMR 2.0<br>
+                    Planeje, registre, avalie e recupere — tudo em um só lugar.
+                </p>
+            </div>
+            <div style="font-size: 80px; opacity: 0.3;">📚</div>
+        </div>
+    </div>
+
+    <!-- ESTATÍSTICAS -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 30px;">
+        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #4f46e5;">
+            <div style="font-size: 32px; font-weight: 700; color: #4f46e5;" id="statTurmas">0</div>
+            <div style="font-size: 13px; color: #666; margin-top: 4px;">🏫 Turmas Ativas</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #10b981;">
+            <div style="font-size: 32px; font-weight: 700; color: #10b981;" id="statProvas">0</div>
+            <div style="font-size: 13px; color: #666; margin-top: 4px;">📝 Provas Criadas</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #f59e0b;">
+            <div style="font-size: 32px; font-weight: 700; color: #f59e0b;" id="statPlanejamentos">0</div>
+            <div style="font-size: 13px; color: #666; margin-top: 4px;">📋 Planejamentos</div>
+        </div>
+        <div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #ef4444;">
+            <div style="font-size: 32px; font-weight: 700; color: #ef4444;" id="statRegistros">0</div>
+            <div style="font-size: 13px; color: #666; margin-top: 4px;">⚡ Aulas Registradas</div>
+        </div>
+    </div>
+
+    <!-- ACESSO RÁPIDO -->
+    <h3 style="color: #333; margin-bottom: 16px; font-size: 18px;">⚡ Acesso Rápido</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 30px;">
+        <div class="card-acesso-rapido" onclick="navegarPara('view-planejamento-anual', document.querySelectorAll('.menu-item')[3])">
+            <div class="card-icone">🗓️</div>
+            <div class="card-titulo">Planejamento Anual</div>
+            <div class="card-desc">Organize todo o ano letivo</div>
+        </div>
+        <div class="card-acesso-rapido" onclick="navegarPara('view-planejamento-aula', document.querySelectorAll('.menu-item')[6])">
+            <div class="card-icone">📝</div>
+            <div class="card-titulo">Planejar Aula</div>
+            <div class="card-desc">Wizard guiado em 5 passos</div>
+        </div>
+        <div class="card-acesso-rapido" onclick="navegarPara('view-hoje', document.querySelectorAll('.menu-item')[8])">
+            <div class="card-icone">⚡</div>
+            <div class="card-titulo">Tela "Hoje"</div>
+            <div class="card-desc">Registro rápido da aula</div>
+        </div>
+        <div class="card-acesso-rapido" onclick="navegarPara('view-provas', document.querySelectorAll('.menu-item')[1])">
+            <div class="card-icone">📊</div>
+            <div class="card-titulo">Criar Prova</div>
+            <div class="card-desc">Aberta ou objetiva com IA</div>
+        </div>
+        <div class="card-acesso-rapido" onclick="navegarPara('view-inclusao-perfis', document.querySelectorAll('.menu-item')[10])">
+            <div class="card-icone">🧩</div>
+            <div class="card-titulo">Inclusão</div>
+            <div class="card-desc">Atividades para NEE</div>
+        </div>
+        <div class="card-acesso-rapido" onclick="navegarPara('view-apoio-alunos', document.querySelectorAll('.menu-item')[11])">
+            <div class="card-icone">📚</div>
+            <div class="card-titulo">Apoio Pedagógico</div>
+            <div class="card-desc">Recuperação de aprendizagem</div>
+        </div>
+    </div>
+
+    <!-- DICA DO DIA -->
+    <div style="background: #fff8e1; padding: 16px; border-radius: 12px; border-left: 4px solid #ffc107;">
+        <h4 style="color: #e65100; margin: 0 0 8px 0; font-size: 15px;">💡 Dica do Dia</h4>
+        <p style="margin: 0; font-size: 13px; color: #555; line-height: 1.6;" id="dicaDia">
+            Comece planejando o ano! Use o botão "🔄 Gerar Bimestres" no Planejamento Anual para criar os 4 bimestres automaticamente.
+        </p>
+    </div>
 </div>
 <!-- VIEW: PROVAS ABERTAS -->
 <div id="view-provas" class="view">
@@ -1016,39 +1055,60 @@ btnGestao.style.display = 'flex';
 btnGestao.style.display = 'none';
 }
 }
-navegarPara('view-boas-vindas', document.querySelector('.menu-item'));
+navegarPara('view-provas', document.querySelector('.menu-item'));
+novoForm();
+carregarProvas();
 carregarEstatisticasBoasVindas();
 }
 
 // ========================================================================
-// 📊 ESTATÍSTICAS DA TELA DE BOAS-VINDAS
+// 🏠 ESTATÍSTICAS DA TELA DE BOAS-VINDAS
 // ========================================================================
 async function carregarEstatisticasBoasVindas() {
-try {
-// Turmas
-var rTurmas = await sbFetch('GET', '/rest/v1/turmas?select=id');
-var turmas = await rTurmas.json();
-document.getElementById('statTurmas').textContent = turmas.length || 0;
+    try {
+        const professorId = getUsuarioLogadoId();
+        if (!professorId) return;
 
-// Provas
-var rProvas = await sbFetch('GET', '/rest/v1/avaliacoes?select=id');
-var provas = await rProvas.json();
-document.getElementById('statProvas').textContent = provas.length || 0;
+        const [
+            { count: turmas },
+            { count: provas },
+            { count: planejamentos },
+            { count: registros }
+        ] = await Promise.all([
+            supabase.from('turmas').select('id', { count: 'exact', head: true }),
+            supabase.from('avaliacoes').select('id', { count: 'exact', head: true }).eq('professor_id', professorId),
+            supabase.from('plano_aula').select('id', { count: 'exact', head: true }).eq('professor_id', professorId),
+            supabase.from('registro_aula').select('id', { count: 'exact', head: true }).eq('professor_id', professorId)
+        ]);
 
-// Alunos
-var rAlunos = await sbFetch('GET', '/rest/v1/alunos?select=id');
-var alunos = await rAlunos.json();
-document.getElementById('statAlunos').textContent = alunos.length || 0;
+        document.getElementById('statTurmas').textContent = turmas || 0;
+        document.getElementById('statProvas').textContent = provas || 0;
+        document.getElementById('statPlanejamentos').textContent = planejamentos || 0;
+        document.getElementById('statRegistros').textContent = registros || 0;
 
-// Provas corrigidas (com respostas)
-var rRespostas = await sbFetch('GET', '/rest/v1/respostas?select=id_avaliacao');
-var respostas = await rRespostas.json();
-var provasCorrigidas = new Set(respostas.map(r => r.id_avaliacao)).size;
-document.getElementById('statCorrigidas').textContent = provasCorrigidas;
-} catch(e) {
-console.error('Erro ao carregar estatísticas:', e);
+        console.log('✅ [BOAS-VINDAS] Estatísticas carregadas!');
+    } catch (e) {
+        console.error('❌ [BOAS-VINDAS] Erro:', e);
+    }
 }
+
+// 🏠 DICA DO DIA (rota entre dicas)
+function mostrarDicaDoDia() {
+    const dicas = [
+        'Comece planejando o ano! Use o botão "🔄 Gerar Bimestres" no Planejamento Anual.',
+        'Na Tela "Hoje", as AEs carregam automaticamente do seu planejamento de aula.',
+        'Ao finalizar um registro, ele fica bloqueado. Use "🔄 Reabrir" para editar.',
+        'Use a IA (botão 🤖) para gerar questões dissertativas ou objetivas em segundos.',
+        'O Diagnóstico mostra os descritores com menor desempenho — perfeito para recuperação!',
+        'No Apoio Pedagógico, marque alunos com defasagem e gere planos de recuperação.',
+        'Sempre salve como "Rascunho" antes de finalizar. Você pode editar depois!'
+    ];
+    const i = new Date().getDate() % dicas.length;
+    const el = document.getElementById('dicaDia');
+    if (el) el.textContent = dicas[i];
 }
+
+console.log('✅ [BOAS-VINDAS] Módulo carregado!');
 
 // ========================================================================
 // 🧭 NAVEGAÇÃO
