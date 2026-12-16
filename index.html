@@ -1076,11 +1076,30 @@ btnGestao.style.display = 'flex';
 btnGestao.style.display = 'none';
 }
 }
-navegarPara('view-provas', document.querySelector('.menu-item'));
-novoForm();
-carregarProvas();
+navegarPara('view-boas-vindas', document.querySelector('.menu-item'));
 carregarEstatisticasBoasVindas();
+mostrarDicaDoDia();
 }
+
+// ========================================================================
+// 🧭 NAVEGAÇÃO
+// ========================================================================
+function navegarPara(viewId, btn) {
+document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+document.getElementById(viewId).classList.add('active');
+document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+if(btn) btn.classList.add('active');
+if (viewId === 'view-gestao') {
+carregarListaUsuarios();
+}
+}
+
+function fecharModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ========================================================================
+// 🚀 INICIALIZAÇÃO
+// ========================================================================
+(async function () { if (token && userEmail) { await refrescarSessao(); mostrarPrincipal(userEmail); } })();
 
 // ========================================================================
 // 🏠 ESTATÍSTICAS DA TELA DE BOAS-VINDAS
@@ -1131,25 +1150,6 @@ function mostrarDicaDoDia() {
 
 console.log('✅ [BOAS-VINDAS] Módulo carregado!');
 
-// ========================================================================
-// 🧭 NAVEGAÇÃO
-// ========================================================================
-function navegarPara(viewId, btn) {
-document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-document.getElementById(viewId).classList.add('active');
-document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-if(btn) btn.classList.add('active');
-if (viewId === 'view-gestao') {
-carregarListaUsuarios();
-}
-}
-
-function fecharModal(id) { document.getElementById(id).classList.remove('active'); }
-
-// ========================================================================
-// 🚀 INICIALIZAÇÃO
-// ========================================================================
-(async function () { if (token && userEmail) { await refrescarSessao(); mostrarPrincipal(userEmail); } })();
 </script>
 </body>
 </html>
