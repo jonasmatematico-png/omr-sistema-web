@@ -347,6 +347,24 @@
                     </div>
                 </section>
 
+                <!-- 📚 APOIO PEDAGÓGICO -->
+                <div class="menu-item" onclick="mostrarApenasUmaView('view-apoio-alunos'); carregarAlunosApoio();">
+                    <span class="menu-icon">📚</span> Apoio Pedagógico
+                </div>
+
+                <!-- 📚 VIEW: ALUNOS EM APOIO -->
+                <div id="view-apoio-alunos" class="view" style="display:none;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h2 style="margin:0; color:#f59e0b;">📚 Apoio Pedagógico - Alunos em Acompanhamento</h2>
+                        <button class="btn btn-primary" onclick="abrirModalNovoApoio()">➕ Novo Aluno em Apoio</button>
+                    </div>
+
+                    <!-- Container onde a lista será renderizada -->
+                    <div id="listaApoioContainer" style="min-height: 200px;">
+                        <p style="text-align:center; color:#6b7280;">Carregando...</p>
+                    </div>
+                </div>
+
                 <!-- 📊 RESULTADOS -->
                 <section class="omr-grupo" data-grupo="resultados" style="--g:255,179,0; --i:3;">
                     <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('resultados')"
@@ -3661,6 +3679,7 @@
         <script src="js/inclusao-avancado.js"></script>
         <script src="js/permissoes.js"></script>
         <script src="js/atalhos.js"></script>
+        <script src="js/apoio.js"></script>
 
 </body>
 
