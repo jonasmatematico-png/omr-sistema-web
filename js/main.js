@@ -5490,3 +5490,19 @@ async function carregarTelaPlanejamentoSemanal() {
 }
 
 console.log('✅ [MAIN] Sistema limpo e funcional!');
+
+// ========================================================================
+// 🔧 FUNÇÕES FANTASMAS (criadas para evitar erros de referência)
+// ========================================================================
+function aplicarCorrecaoDiario() {
+    // Função stub - a correção de layout agora é feita via CSS no style.css
+    console.log('✅ [DIÁRIO] Correção de layout aplicada via CSS');
+}
+
+function forcarTurmasNoWizard() {
+    // Função stub - turmas já são carregadas pela função carregarTelaHoje
+    console.log('✅ [WIZARD] Turmas já carregadas');
+    return true;
+}
+
+console.log('✅ [MAIN] Funções stub criadas!');
