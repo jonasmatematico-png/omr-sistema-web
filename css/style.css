@@ -239,3 +239,50 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
     .plano-aula-container > * { page-break-after: auto !important; page-break-before: auto !important; }
     .plano-aula-container { display: block !important; width: 100% !important; }
 }
+
+/* Menu com grupos */
+.omr-grupo { margin-bottom: 8px; }
+.omr-grupo-btn {
+    width: 100%;
+    padding: 14px 20px;
+    background: #f8fafc;
+    border: none;
+    border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #1f2937;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+}
+.omr-grupo-btn:hover {
+    background: #e0f7fa;
+    color: #006666;
+}
+.omr-folha {
+    padding: 12px 20px 12px 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #1f2937;
+}
+.omr-folha:hover {
+    background: #e0f7fa;
+    color: #006666;
+}
+.omr-folha.active, .omr-folha.omr-ativo {
+    background: #e0f7fa;
+    border-left-color: #008080;
+    color: #008080;
+    font-weight: 600;
+}
+.omr-grupo:not(.omr-aberto) .omr-folha {
+    display: none;
+}
