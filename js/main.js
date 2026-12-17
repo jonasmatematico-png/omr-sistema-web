@@ -5545,3 +5545,90 @@ const __estruturaInterval = setInterval(() => {
     }
     corrigirEstruturaViews();
 }, 800);
+
+// ========================================================================
+// 🚑 REPARO CIRÚRGICO: duplicatas + estrutura + robô
+// ========================================================================
+(function repararSistema() {
+    console.log('🚑 [REPARO] Iniciando...');
+
+    // --- 1. MATAR DUPLICATAS DE ID (mantém o ÚLTIMO, remove os anteriores) ---
+    const vistos = {};
+    const duplicados = [];
+    document.querySelectorAll('[id]').forEach(el => {
+        const id = el.id;
+        if (vistos[id]) {
+            duplicados.push(id);
+            vistos[id].remove(); // remove o ANTERIOR (o velho)
+            vistos[id] = el;     // guarda o NOVO
+        } else {
+            vistos[id] = el;
+        }
+    });
+    if (duplicados.length) {
+        console.log('🚑 [REPARO] Duplicatas removidas:', [...new Set(duplicados)]);
+    }
+
+    // --- 2. MOVER TODAS as .view para dentro do .content (desaninhar) ---
+    const content = document.querySelector('.content');
+    if (content) {
+        document.querySelectorAll('.view').forEach(v => {
+            const paiView = v.parentElement ? v.parentElement.closest('.view') : null;
+            if (paiView) {
+                content.appendChild(v);
+            }
+        });
+    }
+
+    // --- 3. GARANTIR QUE SÓ 1 VIEW FICA VISÍVEL ---
+    function isolarView(viewId) {
+        document.querySelectorAll('.view').forEach(v => {
+            v.classList.remove('active');
+            v.style.display = 'none';
+        });
+        const alvo = document.getElementById(viewId);
+        if (alvo) {
+            alvo.classList.add('active');
+            alvo.style.display = 'block';
+        }
+    }
+
+    // --- 4. ENVOLVER navegarPara para isolar SEMPRE ---
+    const navOriginal = window.navegarPara;
+    window.navegarPara = function (viewId, el) {
+        if (typeof navOriginal === 'function') {
+            try { navOriginal.apply(this, arguments); } catch (e) {}
+        }
+        isolarView(viewId);
+    };
+
+    // --- 5. CRIAR abrirModalIA GLOBAL (se não existir) ---
+    if (typeof window.abrirModalIA !== 'function') {
+        window.abrirModalIA = function () {
+            const modal = document.getElementById('modalIA');
+            if (!modal) {
+                console.warn('⚠️ [REPARO] modalIA não existe no HTML');
+                return;
+            }
+            modal.classList.add('active');
+            if (typeof window.mudarAbaIA === 'function') window.mudarAbaIA('gerar');
+            const r1 = document.getElementById('iaResultadoGerar');
+            const r2 = document.getElementById('iaResultadoIdentificar');
+            const r3 = document.getElementById('iaResultadoPlanejar');
+            if (r1) r1.innerHTML = '';
+            if (r2) r2.innerHTML = '';
+            if (r3) r3.innerHTML = '';
+            console.log('🤖 [REPARO] IA aberta!');
+        };
+        console.log('🤖 [REPARO] abrirModalIA criado!');
+    }
+
+    // --- 6. ABRIR a view inicial correta ---
+    setTimeout(() => {
+        const ativa = document.querySelector('.view.active');
+        if (ativa) isolarView(ativa.id);
+        else isolarView('view-provas');
+    }, 300);
+
+    console.log('🚑 [REPARO] Concluído!');
+})();
