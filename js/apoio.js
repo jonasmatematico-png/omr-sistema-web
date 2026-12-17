@@ -1,83 +1,200 @@
 // ========================================================================
-// 📚 MÓDULO APOIO PEDAGÓGICO
+// 📚 MÓDULO APOIO PEDAGÓGICO - OMR Sistema 2.0
 // ========================================================================
 console.log('📚 [APOIO] Módulo de Apoio Pedagógico carregado!');
 
-const APOIO_STATUS = {
-    EM_APOIO: 'em_apoio',
-    EM_EVOLUCAO: 'em_evolucao',
-    RECUPERADO: 'recuperado'
-};
+// Variáveis globais do módulo
+var apoioAlunos = [];
+var apoioTurmas = [];
 
-const APOIO_CORES = {
-    em_apoio: '#ef4444',       // Vermelho
-    em_evolucao: '#f59e0b',    // Amarelo
-    recuperado: '#10b981'      // Verde
-};
-
-// 🔍 Carregar lista de alunos em apoio
-async function carregarAlunosApoio() {
-    console.log('🔍 [APOIO] Carregando alunos em apoio...');
-    const professorId = getUsuarioLogadoId();
-    if (!professorId) return;
-
-    const { data, error } = await supabase
-        .from('apoio_pedagogico')
-        .select('*')
-        .eq('professor_id', professorId)
-        .order('created_at', { ascending: false });
-
-    if (error) {
-        console.error('❌ [APOIO] Erro ao buscar:', error);
+// ========================================================================
+// 📋 FUNÇÃO: Carregar lista de alunos em apoio
+// ========================================================================
+async function carregarListaApoio() {
+    console.log('📚 [APOIO] Carregando lista de alunos...');
+    var container = document.getElementById('listaApoioContainer');
+    if (!container) {
+        console.warn('⚠️ [APOIO] Container não encontrado');
         return;
     }
-
-    console.log(`✅ [APOIO] ${data.length} alunos em apoio encontrados.`);
-    renderizarListaApoio(data);
+    
+    container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">⏳ Carregando...</p>';
+    
+    try {
+        // Busca alunos com perfil NEE (pode ser adaptado para tabela específica de apoio)
+        var r = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
+        
+        if (r.error) throw r.error;
+        
+        apoioAlunos = r.data || [];
+        
+        if (apoioAlunos.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento ainda.</p>';
+            return;
+        }
+        
+        // Renderiza a lista
+        container.innerHTML = apoioAlunos.map(function(aluno) {
+            return '<div class="prova-item">' +
+                '<div class="prova-item-info">' +
+                    '<strong>' + (aluno.nome || 'Sem nome') + '</strong>' +
+                    '<div class="prova-item-meta">Tipo: ' + (aluno.tipo_nee || 'Não informado') + ' | Nível: ' + (aluno.nivel_suporte || '-') + '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;">' +
+                    '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + aluno.id + ')">✏️ Editar</button>' +
+                    '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(' + aluno.id + ')">🗑️ Excluir</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+        
+        console.log('✅ [APOIO] ' + apoioAlunos.length + ' alunos carregados');
+    } catch (e) {
+        console.error('❌ [APOIO] Erro ao carregar:', e);
+        container.innerHTML = '<p style="text-align: center; color: #dc3545; padding: 40px;">❌ Erro ao carregar: ' + e.message + '</p>';
+    }
 }
 
-// 🎨 Renderizar a lista na tela
-function renderizarListaApoio(alunos) {
-    const container = document.getElementById('listaApoioContainer');
-    if (!container) return;
+// ========================================================================
+// 🏫 FUNÇÃO: Carregar turmas no select do Apoio
+// ========================================================================
+async function carregarTurmasApoio() {
+    console.log('📚 [APOIO] Carregando turmas...');
+    var select = document.getElementById('apoioTurma');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">Carregando turmas...</option>';
+    
+    try {
+        var r = await supabase.from('turmas').select('id, nome').order('nome');
+        if (r.error) throw r.error;
+        
+        apoioTurmas = r.data || [];
+        
+        select.innerHTML = '<option value="">Selecione a turma...</option>' + 
+            apoioTurmas.map(function(t) {
+                return '<option value="' + t.id + '">' + t.nome + '</option>';
+            }).join('');
+        
+        console.log('✅ [APOIO] ' + apoioTurmas.length + ' turmas carregadas');
+    } catch (e) {
+        console.error('❌ [APOIO] Erro ao carregar turmas:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
+}
 
-    if (alunos.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:#6b7280; padding:20px;">Nenhum aluno em apoio pedagógico no momento.</p>';
+// ========================================================================
+// 👤 FUNÇÃO: Carregar alunos quando a turma é selecionada
+// ========================================================================
+async function carregarAlunosApoioSelect() {
+    var turmaId = document.getElementById('apoioTurma').value;
+    var select = document.getElementById('apoioAluno');
+    if (!select) return;
+    
+    if (!turmaId) {
+        select.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-
-    container.innerHTML = alunos.map(aluno => `
-        <div style="border-left: 4px solid ${APOIO_CORES[aluno.status] || '#ccc'}; padding: 12px; margin-bottom: 10px; background: #f9fafb; border-radius: 6px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>Aluno ID: ${aluno.aluno_id.substring(0, 8)}...</strong>
-                <span style="background:${APOIO_CORES[aluno.status]}; color:white; padding:2px 8px; border-radius:4px; font-size:11px; text-transform:uppercase;">
-                    ${aluno.status.replace('_', ' ')}
-                </span>
-            </div>
-            <div style="font-size:12px; color:#6b7280; margin-top:4px;">
-                Turma: ${aluno.turma_id} | Progresso: ${aluno.progresso}% | Início: ${new Date(aluno.data_inicio).toLocaleDateString('pt-BR')}
-            </div>
-        </div>
-    `).join('');
-}
-
-// ➕ Adicionar novo aluno em apoio (será expandido depois)
-async function adicionarAlunoApoio(dados) {
-    const professorId = getUsuarioLogadoId();
-    const registro = { ...dados, professor_id: professorId };
-
-    const { data, error } = await supabase
-        .from('apoio_pedagogico')
-        .insert([registro])
-        .select();
-
-    if (error) {
-        console.error('❌ [APOIO] Erro ao adicionar:', error);
-        toast('Erro ao adicionar aluno em apoio', 'error');
-        return false;
+    
+    select.innerHTML = '<option value="">Carregando...</option>';
+    
+    try {
+        var r = await supabase.from('alunos').select('id, nome_completo, numero_chamada')
+            .eq('id_turma', turmaId)
+            .order('numero_chamada');
+        
+        if (r.error) throw r.error;
+        
+        var alunos = r.data || [];
+        
+        select.innerHTML = '<option value="">Selecione o aluno...</option>' +
+            alunos.map(function(a) {
+                return '<option value="' + a.id + '">' + (a.numero_chamada || '') + '. ' + (a.nome_completo || 'Sem nome') + '</option>';
+            }).join('');
+    } catch (e) {
+        console.error('❌ [APOIO] Erro ao carregar alunos:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
-
-    toast('✅ Aluno adicionado ao Apoio Pedagógico!', 'success');
-    carregarAlunosApoio(); // Recarrega a lista
-    return true;
 }
+
+// ========================================================================
+// 🤖 FUNÇÃO: Gerar reforço com IA
+// ========================================================================
+async function gerarReforcoIA() {
+    var alunoId = document.getElementById('apoioAluno').value;
+    var ae = document.getElementById('apoioAE').value.trim();
+    var contexto = document.getElementById('apoioContexto').value.trim();
+    var resultado = document.getElementById('apoioResultadoIA');
+    
+    if (!alunoId) {
+        alert('⚠️ Selecione um aluno!');
+        return;
+    }
+    if (!ae) {
+        alert('⚠️ Informe a AE defasada!');
+        return;
+    }
+    
+    resultado.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">🤖 Gerando atividade de reforço...</p>';
+    
+    try {
+        var r = await fetch(API_BASE_URL + '/api/gerar_reforco', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id_aluno: parseInt(alunoId),
+                ae_defasada: ae,
+                contexto: contexto
+            })
+        });
+        
+        var j = await r.json();
+        
+        if (j.sucesso && j.atividade) {
+            resultado.innerHTML = '<div style="background: #f0f4ff; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea;">' +
+                '<h4 style="color: #4A148C; margin-top: 0;">📝 Atividade de Reforço Gerada</h4>' +
+                '<div style="white-space: pre-wrap; line-height: 1.8;">' + j.atividade + '</div>' +
+                '<p style="text-align: right; font-size: 11px; color: #999; margin-top: 12px;">Gerado por IA</p>' +
+                '</div>';
+            alert('✅ Atividade gerada com sucesso!');
+        } else {
+            throw new Error(j.erro || 'Falha ao gerar');
+        }
+    } catch (e) {
+        console.error('❌ [APOIO] Erro ao gerar reforço:', e);
+        resultado.innerHTML = '<div style="padding: 20px; background: #ffe6e6; border-radius: 8px; color: #dc3545; text-align: center;">❌ Erro: ' + e.message + '</div>';
+    }
+}
+
+// ========================================================================
+// ✏️ FUNÇÃO: Editar aluno em apoio (placeholder)
+// ========================================================================
+function editarAlunoApoio(id) {
+    alert('✏️ Editar aluno ID: ' + id + '\n\nFuncionalidade em construção!');
+}
+
+// ========================================================================
+// 🗑️ FUNÇÃO: Excluir aluno em apoio (placeholder)
+// ========================================================================
+async function excluirAlunoApoio(id) {
+    if (!confirm('Tem certeza que deseja excluir este aluno do apoio?')) return;
+    
+    try {
+        var r = await supabase.from('perfis_nee').delete().eq('id', id);
+        if (r.error) throw r.error;
+        
+        alert('✅ Aluno excluído do apoio!');
+        carregarListaApoio(); // Recarrega a lista
+    } catch (e) {
+        console.error('❌ [APOIO] Erro ao excluir:', e);
+        alert('❌ Erro ao excluir: ' + e.message);
+    }
+}
+
+// ========================================================================
+// 🚪 FUNÇÃO: Abrir modal de novo aluno em apoio (placeholder)
+// ========================================================================
+function abrirModalNovoApoio() {
+    alert('➕ Novo aluno em apoio\n\nFuncionalidade em construção!\n\nUse o módulo "Inclusão → Perfis de Alunos" para cadastrar perfis NEE.');
+}
+
+console.log('✅ [APOIO] Todas as funções carregadas!');
