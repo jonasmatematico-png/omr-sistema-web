@@ -41,7 +41,7 @@ async function carregarListaApoio() {
             // Tenta achar o nome em vários campos
             var alunoId = perfil.aluno_id || perfil.id_aluno || null;
             var aluno = alunoId ? mapaAlunos[alunoId] : null;
-            var nome = aluno ? aluno.nome_completo : (perfil.nome || 'Aluno #' + (perfil.id || '?'));
+            var nome = aluno ? aluno.nome_completo : (perfil.nome || perfil.aluno_nome || 'Aluno #' + (perfil.id || '?'));
             var chamada = aluno && aluno.numero_chamada ? aluno.numero_chamada + '. ' : '';
             
             return '<div class="prova-item">' +
