@@ -50,14 +50,36 @@
                 { chave: 'gestao', nome: 'Gestão de Usuários', desc: 'Cadastrar professores e definir permissões', icone: '⚙️', sensivel: true }
             ]
         },
-        
+
+        {
+            id: 'planejamento', nome: 'Planejamento', icone: '📅', cor: '103,58,183',
+            itens: [
+                { chave: 'planejamento_anual', nome: 'Planejamento Anual', desc: 'Visão macro do ano letivo', icone: '🗓️' },
+                { chave: 'planejamento_bimestral', nome: 'Planejamento Bimestral', desc: 'Detalhamento por bimestre', icone: '🗓️' },
+                { chave: 'planejamento_semanal', nome: 'Planejamento Semanal', desc: 'Rotina da semana', icone: '📆' },
+                { chave: 'planejamento_aula', nome: 'Planejamento de Aula', desc: 'Fluxo guiado em 5 passos', icone: '📝' },
+                { chave: 'meus_planejamentos', nome: 'Meus Planejamentos', desc: 'Lista de planejamentos criados', icone: '📋' }
+            ]
+        },
+        {
+            id: 'diario', nome: 'Fluxo Diário', icone: '⚡', cor: '16,185,129',
+            itens: [
+                { chave: 'fluxo_diario', nome: 'Tela "Hoje"', desc: 'Registro rápido da aula', icone: '📅' }
+            ]
+        },
+        {
+            id: 'painel', nome: 'Painel', icone: '📊', cor: '79,70,229',
+            itens: [
+                { chave: 'painel', nome: 'Painel do Professor', desc: 'Visão geral do sistema', icone: '📈' }
+            ]
+        },
         {
             id: 'apoio', nome: 'Apoio Pedagógico', icone: '📚', cor: '245,158,11',
             itens: [
                 { chave: 'apoio_alunos', nome: 'Alunos em Apoio', desc: 'Lista de alunos em acompanhamento', icone: '👥' },
                 { chave: 'apoio_gerar', nome: 'Gerar Reforço (IA)', desc: 'Atividade de reforço personalizada', icone: '🤖' },
-                { chave: 'apoio_plano', nome: 'Plano de Recuperação', desc: 'Metas e prazos de recuperação', icone: '🎯' },
-                { chave: 'apoio_relatorios', nome: 'Relatórios de Progresso', desc: 'Evolução dos alunos em apoio', icone: '📈' }
+                { chave: 'apoio_plano', nome: 'Plano de Recuperação', desc: 'Metas e prazos', icone: '🎯' },
+                { chave: 'apoio_relatorios', nome: 'Relatórios de Progresso', desc: 'Evolução dos alunos', icone: '📈' }
             ]
         }
     ];
