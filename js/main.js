@@ -5506,3 +5506,20 @@ function forcarTurmasNoWizard() {
 }
 
 console.log('✅ [MAIN] Funções stub criadas!');
+
+// ========================================================================
+// 🏗️ FIX ESTRUTURAL: dashboard está dentro de view-hoje no HTML
+// ========================================================================
+function corrigirEstruturaViews() {
+    const content = document.querySelector('.content');
+    if (!content) return;
+    document.querySelectorAll('.view').forEach(v => {
+        const pai = v.parentElement ? v.parentElement.closest('.view') : null;
+        if (pai) {
+            content.appendChild(v);
+            console.log(`✅ [ESTRUTURA] ${v.id} estava dentro de ${pai.id} → movido!`);
+        }
+    });
+}
+corrigirEstruturaViews();
+setTimeout(corrigirEstruturaViews, 1500);
