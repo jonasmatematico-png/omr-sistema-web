@@ -5942,3 +5942,51 @@ async function executarExpertIA() {
 }
 
 console.log('✅ [IA] Funções de IA carregadas!');
+
+// ========================================================================
+// 📚 GATILHO: carrega dados do Apoio quando a view abre
+// ========================================================================
+(function gatilhoApoio() {
+    // Observa mudanças na classe .active das views do apoio
+    const viewsApoio = ['view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios'];
+    const jaCarregadas = {};
+
+    const observer = new MutationObserver(function (mutacoes) {
+        mutacoes.forEach(function (m) {
+            const alvo = m.target;
+            if (!alvo.classList || !alvo.classList.contains('active')) return;
+            const id = alvo.id;
+            if (viewsApoio.indexOf(id) < 0) return;
+            if (jaCarregadas[id]) return;
+
+            console.log('📚 [GATILHO] View ' + id + ' abriu, carregando dados...');
+
+            if (id === 'view-apoio-alunos') {
+                if (typeof carregarListaApoio === 'function') {
+                    carregarListaApoio();
+                } else if (typeof carregarApoioAlunos === 'function') {
+                    carregarApoioAlunos();
+                } else {
+                    console.warn('⚠️ [GATILHO] Função de carregar apoio não encontrada');
+                }
+            }
+
+            if (id === 'view-apoio-gerar') {
+                if (typeof carregarTurmasApoio === 'function') {
+                    carregarTurmasApoio();
+                }
+            }
+
+            jaCarregadas[id] = true;
+        });
+    });
+
+    viewsApoio.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+            observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+        }
+    });
+
+    console.log('✅ [GATILHO] Monitor do Apoio ativado!');
+})();
