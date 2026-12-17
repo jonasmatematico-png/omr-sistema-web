@@ -71,157 +71,334 @@
     <!-- ======================================================================== -->
     <div id="mainScreen" class="main-screen hidden">
 
-        <div class="sidebar" id="omrSidebar">
+        <!-- LADO ESQUERDO: MENU LATERAL -->
+        <aside class="sidebar">
             <div class="sidebar-header">
-                <h1>📊 OMR Sistema</h1>
-                <p>Gestão de Avaliações</p>
+                <h1>OMR 2.0</h1>
+                <p>Sistema de Gestão Pedagógica</p>
             </div>
 
-            <!-- GRUPO: PROVAS ABERTAS -->
-            <div class="omr-grupo" data-grupo="abertas">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('abertas')">
-                    <span>📝</span><span>Provas Abertas</span> <span>2</span><span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-provas" data-modulo="dissertativa"
-                    onclick="navegarPara('view-provas', this)">
-                    ✏️ Criar Prova Aberta
-                </div>
-                <div class="omr-folha" data-view="view-correcao-dissertativa" data-modulo="correcao_dissertativa"
-                    onclick="window.open('correcao-dissertativa.html', '_blank')">
-                    ✍️ Correção Dissertativa ↗
-                </div>
-            </div>
+            <nav class="sidebar-menu">
 
-            <!-- GRUPO: PROVAS OBJETIVAS -->
-            <div class="omr-grupo" data-grupo="objetivas">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('objetivas')">
-                    <span>✅</span><span>Provas Objetivas</span> <span>2</span><span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-objetivas" data-modulo="objetiva"
-                    onclick="navegarPara('view-objetivas', this)">
-                    🎯 Criar Prova Objetiva
-                </div>
-                <div class="omr-folha" data-view="view-correcao-rapida" data-modulo="correcao_rapida"
-                    onclick="navegarPara('view-correcao-rapida', this)">
-                    🚀 Correção Rápida (Scanner) ↗
-                </div>
-                <div class="omr-folha" data-view="view-omr" data-modulo="omr"
-                    onclick="window.open('correcao-objetiva.html', '_blank')">
-                    🔍 Correção Objetiva (OMR) ↗
-                </div>
-            </div>
+                <!-- 📝 PROVAS ABERTAS -->
+                <section class="omr-grupo" data-grupo="abertas" style="--g:0,229,199; --i:0;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('abertas')"
+                        aria-expanded="true" aria-controls="omr-grupo-abertas">
+                        <span class="omr-grupo-icone">📝</span><span class="omr-grupo-nome">Provas Abertas</span>
+                        <span class="omr-grupo-count" data-count>2</span><span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-abertas">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-modulo="dissertativa"
+                                data-view="view-provas" onclick="navegarPara('view-provas', this)">
+                                <span class="omr-folha-icone">✏️</span> Criar Prova Aberta
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="correcao_dissertativa"
+                                onclick="omrMenuExternal('correcao-dissertativa.html')">
+                                <span class="omr-folha-icone">✍️</span> Correção Dissertativa <span
+                                    class="omr-ext">↗</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
 
-            <!-- GRUPO: PLANEJAMENTO -->
-            <div class="omr-grupo" data-grupo="planejamento">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')">
-                    <span>📅</span><span>Planejamento</span> <span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-planejamento-anual" data-modulo="planejamento_anual"
-                    onclick="navegarPara('view-planejamento-anual', this)">
-                    🗓️ Planejamento Anual
-                </div>
-                <div class="omr-folha" data-view="view-planejamento-bimestral" data-modulo="planejamento_bimestral"
-                    onclick="navegarPara('view-planejamento-bimestral', this)">
-                    🗓️ Planejamento Bimestral
-                </div>
-                <div class="omr-folha" data-view="view-planejamento-semanal" data-modulo="planejamento_semanal"
-                    onclick="navegarPara('view-planejamento-semanal', this)">
-                    📆 Planejamento Semanal
-                </div>
-                <div class="omr-folha" data-view="view-planejamento-aula" data-modulo="planejamento_aula"
-                    onclick="navegarPara('view-planejamento-aula', this)">
-                    📝 Planejamento de Aula
-                </div>
-                <div class="omr-folha" data-view="view-meus-planejamentos" data-modulo="meus_planejamentos"
-                    onclick="navegarPara('view-meus-planejamentos', this)">
-                    📋 Meus Planejamentos
-                </div>
-            </div>
+                <!-- ✅ PROVAS OBJETIVAS -->
+                <section class="omr-grupo" data-grupo="objetivas" style="--g:41,121,255; --i:1;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('objetivas')"
+                        aria-expanded="false" aria-controls="omr-grupo-objetivas">
+                        <span class="omr-grupo-icone">✅</span><span class="omr-grupo-nome">Provas Objetivas</span>
+                        <span class="omr-grupo-count" data-count>2</span><span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-objetivas">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-modulo="objetiva"
+                                onclick="navegarPara('view-objetivas', this)" data-view="view-objetivas">
+                                <span class="omr-folha-icone">🎯</span> Criar Prova Objetiva
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="correcao_rapida"
+                                onclick="omrMenuExternal('correcao-rapida.html')">
+                                <span class="omr-folha-icone">🚀</span> Correção Rápida (Scanner) <span
+                                    class="omr-ext">↗</span>
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="omr"
+                                onclick="omrMenuExternal('correcao-objetiva.html')">
+                                <span class="omr-folha-icone">🔍</span> Correção Objetiva (OMR) <span
+                                    class="omr-ext">↗</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
 
-            <!-- GRUPO: FLUXO DIÁRIO -->
-            <div class="omr-grupo" data-grupo="diario">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('diario')">
-                    <span>⚡</span><span>Fluxo Diário</span> <span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-hoje" data-modulo="fluxo_diario"
-                    onclick="navegarPara('view-hoje', this)">
-                    📅 Tela "Hoje"
-                </div>
-            </div>
+                <!-- 📅 PLANEJAMENTO -->
+                <section class="omr-grupo" data-grupo="planejamento" style="--g:255,107,107; --i:4;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('planejamento')"
+                        aria-expanded="false" aria-controls="omr-grupo-planejamento">
+                        <span class="omr-grupo-icone">📅</span><span class="omr-grupo-nome">Planejamento</span>
+                        <span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-planejamento">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-anual"
+                                onclick="navegarPara('view-planejamento-anual', this); carregarTelaPlanejamentoAnual();">
+                                <span class="omr-folha-icone">🗓️</span> Planejamento Anual
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="planejamento_bimestral"
+                                data-view="view-planejamento"
+                                onclick="navegarPara('view-planejamento', this); carregarTurmasPlanejamento();">
+                                <span class="omr-folha-icone">🗓️</span> Planejamento Bimestral
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-semanal"
+                                onclick="navegarPara('view-planejamento-semanal', this); carregarTelaPlanejamentoSemanal();">
+                                <span class="omr-folha-icone">📆</span> Planejamento Semanal
+                            </button>
+                            <!-- NOVO: PLANEJAMENTO DE AULA -->
+                            <button type="button" class="menu-item omr-folha" data-view="view-planejamento-aula"
+                                onclick="navegarPara('view-planejamento-aula', this); carregarTelaPlanejamentoAula();">
+                                <span class="omr-folha-icone">📝</span> Planejamento de Aula
+                            </button>
 
-            <!-- GRUPO: INCLUSÃO -->
-            <div class="omr-grupo" data-grupo="inclusao">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('inclusao')">
-                    <span>🧩</span><span>Inclusão</span> <span>4</span><span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-inclusao-perfis" data-modulo="inclusao_perfis"
-                    onclick="navegarPara('view-inclusao-perfis', this)">
-                    👤 Perfis de Alunos
-                </div>
-                <div class="omr-folha" data-view="view-inclusao-gerar" data-modulo="inclusao_gerar"
-                    onclick="navegarPara('view-inclusao-gerar', this)">
-                    🎯 Gerar Atividade Adaptada
-                </div>
-                <div class="omr-folha" data-view="view-inclusao-colaboracao" data-modulo="inclusao_colaboracao"
-                    onclick="navegarPara('view-inclusao-colaboracao', this)">
-                    🤝 Colaboração AEE
-                </div>
-                <div class="omr-folha" data-view="view-inclusao-relatorios" data-modulo="inclusao_relatorios"
-                    onclick="navegarPara('view-inclusao-relatorios', this)">
-                    📈 Relatórios de Inclusão
-                </div>
-            </div>
+                            <!-- ✅ NOVO: MEUS PLANEJAMENTOS -->
+                            <button type="button" class="menu-item omr-folha" data-view="view-meus-planejamentos"
+                                onclick="navegarPara('view-meus-planejamentos', this); carregarMeusPlanejamentos();">
+                                <span class="omr-folha-icone">📋</span> Meus Planejamentos
+                            </button>
 
-            <!-- GRUPO: RESULTADOS -->
-            <div class="omr-grupo" data-grupo="resultados">
-                <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('resultados')">
-                    <span>📊</span><span>Resultados</span> <span>4</span><span>▾</span>
-                </button>
-                <div class="omr-folha" data-view="view-diagnostico" data-modulo="diagnostico"
-                    onclick="navegarPara('view-diagnostico', this)">
-                    📊 Diagnóstico
-                </div>
-                <div class="omr-folha" data-view="view-planilha" data-modulo="planilha"
-                    onclick="navegarPara('view-planilha', this)">
-                    📋 Planilha
-                </div>
-                <div class="omr-folha" data-view="view-corretor" data-modulo="corretor"
-                    onclick="navegarPara('view-corretor', this)">
-                    ✏️ Corretor Manual
-                </div>
-                <div class="omr-folha" data-view="view-qr" data-modulo="qr" onclick="navegarPara('view-qr', this)">
-                    🔲 QR Codes
-                </div>
-            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- ============================================================ -->
+                <!-- ✅ VIEW: VISUALIZAR REGISTRO DE AULA (MODO LEITURA) -->
+                <!-- ============================================================ -->
+                <div id="view-visualizar-registro" class="view">
 
-            <!-- PAINEL DO PROFESSOR (fora de grupo) -->
-            <div class="omr-folha" data-view="view-apoio-alunos" data-modulo="apoio_alunos"
-                onclick="navegarPara('view-apoio-alunos', this)">📚 Apoio Pedagógico</div>
-            <div class="omr-folha" data-view="view-dashboard" data-modulo="painel"
-                onclick="navegarPara('view-dashboard', this)">
-                📊 Painel do Professor
-            </div>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h2 style="margin: 0;">👁️ Visualizar Registro de Aula</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-primary" onclick="irParaEdicaoRegistro()">✏️ Editar</button>
+                            <button class="btn btn-warning" id="btnReabrirRegistro"
+                                style="background: #f59e0b; color: white; display: none;" onclick="reabrirRegistro()">🔄
+                                Reabrir</button>
+                            <button class="btn btn-secondary" onclick="voltarTelaHoje()">← Voltar</button>
+                        </div>
+                    </div>
 
-            <!-- APOIO PEDAGÓGICO (fora de grupo) -->
-            <div class="omr-folha" data-view="view-apoio-alunos" data-modulo="apoio_alunos"
-                onclick="navegarPara('view-apoio-alunos', this)">
-                📚 Apoio Pedagógico
-            </div>
+                    <input type="hidden" id="view_registro_id" value="">
 
-            <!-- GESTÃO (fora de grupo, só admin) -->
-            <div class="omr-folha" data-view="view-gestao" data-modulo="gestao"
-                onclick="navegarPara('view-gestao', this)" style="display:none;">
-                👥 Gestão de Usuários
-            </div>
+                    <!-- CARD 1: Dados Gerais -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📅 Dados Gerais</h3>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #4f46e5;">
+                                <small style="color: #6b7280; font-weight: 600;">📅 DATA</small>
+                                <div id="view_reg_data" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #10b981;">
+                                <small style="color: #6b7280; font-weight: 600;">🏫 TURMA</small>
+                                <div id="view_reg_turma" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #f59e0b;">
+                                <small style="color: #6b7280; font-weight: 600;">🔢 Nº AULA</small>
+                                <div id="view_reg_numero" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                            <div
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; border-left: 3px solid #8b5cf6;">
+                                <small style="color: #6b7280; font-weight: 600;">📋 STATUS</small>
+                                <div id="view_reg_status" style="font-size: 15px; font-weight: bold; margin-top: 4px;">-
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-            <div class="sidebar-footer">
-                <div class="user-info">
+                    <!-- CARD 2: Chamada -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">👥 Chamada</h3>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                            <div style="background: #f9fafb; padding: 10px; border-radius: 6px; text-align: center;">
+                                <small style="color: #6b7280; font-weight: 600;">👥 TOTAL</small>
+                                <div id="view_reg_total"
+                                    style="font-size: 24px; font-weight: bold; color: #4f46e5; margin-top: 4px;">-</div>
+                            </div>
+                            <div style="background: #d1fae5; padding: 10px; border-radius: 6px; text-align: center;">
+                                <small style="color: #065f46; font-weight: 600;">✅ PRESENTES</small>
+                                <div id="view_reg_presentes"
+                                    style="font-size: 24px; font-weight: bold; color: #10b981; margin-top: 4px;">-</div>
+                            </div>
+                            <div style="background: #fee2e2; padding: 10px; border-radius: 6px; text-align: center;">
+                                <small style="color: #991b1b; font-weight: 600;">❌ AUSENTES</small>
+                                <div id="view_reg_ausentes"
+                                    style="font-size: 24px; font-weight: bold; color: #ef4444; margin-top: 4px;">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Conteúdo Pedagógico -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📝 Conteúdo Pedagógico</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">📖 CONTEÚDO TRABALHADO</small>
+                            <div id="view_reg_conteudo"
+                                style="background: #fef3c7; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🎯 OBJETIVOS</small>
+                            <div id="view_reg_objetivos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <small style="color: #6b7280; font-weight: 600;">🛠️ RECURSOS</small>
+                                <div id="view_reg_recursos"
+                                    style="background: #ecfdf5; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                    -</div>
+                            </div>
+                            <div>
+                                <small style="color: #6b7280; font-weight: 600;">📝 AVALIAÇÃO</small>
+                                <div id="view_reg_avaliacao"
+                                    style="background: #eff6ff; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                    -</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 4: Registro do Professor -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <h3 style="margin-top: 0; color: #4f46e5;">📌 Registro do Professor</h3>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">⚠️ DIFICULDADES OBSERVADAS</small>
+                            <div id="view_reg_dificuldades"
+                                style="background: #fee2e2; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <small style="color: #6b7280; font-weight: 600;">🔄 ENCAMINHAMENTOS</small>
+                            <div id="view_reg_encaminhamentos"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                        <div>
+                            <small style="color: #6b7280; font-weight: 600;">🏠 TAREFAS PARA CASA</small>
+                            <div id="view_reg_tarefas"
+                                style="background: #f9fafb; padding: 10px; border-radius: 6px; margin-top: 4px; white-space: pre-wrap;">
+                                -</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ⚡ FLUXO DIÁRIO -->
+                <section class="omr-grupo" data-grupo="fluxo" style="--g:16,185,129; --i:5;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('fluxo')"
+                        aria-expanded="false" aria-controls="omr-grupo-fluxo">
+                        <span class="omr-grupo-icone">⚡</span><span class="omr-grupo-nome">Fluxo Diário</span>
+                        <span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-fluxo">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-view="view-hoje"
+                                onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
+                                <span class="omr-folha-icone">📅</span> Tela "Hoje"
+                                <button class="btn btn-success" onclick="finalizarRegistroAula()"
+                                    style="background: #10b981;">
+                                    ✅ Finalizar Registro
+                                </button>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 🧩 INCLUSÃO -->
+                <section class="omr-grupo" data-grupo="inclusao" style="--g:179,136,255; --i:2;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('inclusao')"
+                        aria-expanded="false" aria-controls="omr-grupo-inclusao">
+                        <span class="omr-grupo-icone">🧩</span><span class="omr-grupo-nome">Inclusão</span>
+                        <span class="omr-grupo-count" data-count>4</span><span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-inclusao">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-modulo="inclusao_perfis"
+                                data-view="view-inclusao-perfis"
+                                onclick="navegarPara('view-inclusao-perfis', this); carregarPerfisNEE();">
+                                <span class="omr-folha-icone">👤</span> Perfis de Alunos
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="inclusao_gerar"
+                                data-view="view-inclusao-gerar" onclick="navegarPara('view-inclusao-gerar', this);">
+                                <span class="omr-folha-icone">🎯</span> Gerar Atividade Adaptada
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="inclusao_colaboracao"
+                                data-view="view-inclusao-colaboracao"
+                                onclick="navegarPara('view-inclusao-colaboracao', this);">
+                                <span class="omr-folha-icone">🤝</span> Colaboração AEE
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="inclusao_relatorios"
+                                data-view="view-inclusao-relatorios"
+                                onclick="navegarPara('view-inclusao-relatorios', this);">
+                                <span class="omr-folha-icone">📈</span> Relatórios de Inclusão
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 📊 RESULTADOS -->
+                <section class="omr-grupo" data-grupo="resultados" style="--g:255,179,0; --i:3;">
+                    <button type="button" class="omr-grupo-btn" onclick="omrMenuToggleGrupo('resultados')"
+                        aria-expanded="false" aria-controls="omr-grupo-resultados">
+                        <span class="omr-grupo-icone">📊</span><span class="omr-grupo-nome">Resultados</span>
+                        <span class="omr-grupo-count" data-count>4</span><span class="omr-chevron">▾</span>
+                    </button>
+                    <div class="omr-grupo-itens" id="omr-grupo-resultados">
+                        <div class="omr-grupo-inner">
+                            <button type="button" class="menu-item omr-folha" data-modulo="diagnostico"
+                                data-view="view-diagnostico" onclick="navegarPara('view-diagnostico', this)">
+                                <span class="omr-folha-icone">📊</span> Diagnóstico
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="planilha"
+                                data-view="view-planilha" onclick="navegarPara('view-planilha', this)">
+                                <span class="omr-folha-icone">📋</span> Planilha
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="corretor"
+                                data-view="view-corretor" onclick="navegarPara('view-corretor', this)">
+                                <span class="omr-folha-icone">✏️</span> Corretor Manual
+                            </button>
+                            <button type="button" class="menu-item omr-folha" data-modulo="qr" data-view="view-qr"
+                                onclick="navegarPara('view-qr', this)">
+                                <span class="omr-folha-icone">🔲</span> QR Codes
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 📊 PAINEL DO PROFESSOR (NOVO ITEM) -->
+                <div class="menu-item" data-view="view-dashboard" onclick="navegarPara('view-dashboard', this)">
+                    <span class="menu-icon">📊</span>
+                    <span class="menu-text">Painel do Professor</span>
+                </div>
+
+                <!-- 👥 GESTÃO -->
+                <div class="omr-solo" style="--g:0,200,83;">
+                    <button type="button" class="menu-item omr-folha" data-modulo="gestao" data-view="view-gestao"
+                        onclick="navegarPara('view-gestao', this)">
+                        <span class="omr-folha-icone">👥</span> Gestão de Usuários
+                    </button>
+                </div>
+            </nav>
+
+            <div class="omr-drawer-rodape">
+                <div class="omr-usuario">
                     <div class="user-avatar" id="userAvatar">U</div>
                     <div class="user-email" id="userEmail">usuario@email.com</div>
                 </div>
-                <button class="btn-logout" onclick="sair()">🚪 Sair da conta</button>
+                <button type="button" class="omr-sair" onclick="sair()">🚪 Sair da conta</button>
             </div>
-        </div>
+        </aside>
 
         <!-- LADO DIREITO: ÁREA DE CONTEÚDO -->
         <div class="content">
@@ -2579,7 +2756,7 @@
 
                 <!-- ============================================================ -->
                 <!-- ✅ VIEW: PAINEL DO PROFESSOR (DASHBOARD) -->
-                <!-- ============================================================ -->x
+                <!-- ============================================================ -->
                 <div id="view-dashboard" class="view">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
@@ -2676,82 +2853,6 @@
                     </div>
                 </div>
 
-                <!-- ==================================================================
-                VIEW: APOIO PEDAGÓGICO - ALUNOS EM ACOMPANHAMENTO
-                ================================================================== -->
-                <div id="view-apoio-alunos" class="view" data-modulo="apoio_alunos">
-                    <h2>📚 Apoio Pedagógico - Alunos em Acompanhamento</h2>
-                    <div class="card">
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                            <h3 style="margin: 0;">Lista de Alunos em Apoio</h3>
-                            <button class="btn btn-primary" onclick="abrirModalNovoApoio()">➕ Novo Aluno em
-                                Apoio</button>
-                        </div>
-                        <div id="listaApoioContainer">
-                            <p style="text-align: center; color: #666; padding: 40px;">Carregando...</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ==================================================================
-                VIEW: APOIO PEDAGÓGICO - GERAR REFORÇO COM IA
-                ================================================================== -->
-                <div id="view-apoio-gerar" class="view" data-modulo="apoio_gerar">
-                    <h2>🤖 Gerar Atividade de Reforço com IA</h2>
-                    <div class="card">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>🏫 Turma</label>
-                                <select id="apoioTurma" onchange="carregarAlunosApoioSelect()">
-                                    <option value="">Carregando turmas...</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>👤 Aluno</label>
-                                <select id="apoioAluno">
-                                    <option value="">Selecione a turma primeiro...</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>🎯 AE Defasada (Habilidade BNCC)</label>
-                            <input type="text" id="apoioAE" placeholder="Ex: EF06MA01 - Números naturais">
-                        </div>
-                        <div class="form-group">
-                            <label>📝 Contexto do Aluno (opcional)</label>
-                            <textarea id="apoioContexto" rows="3"
-                                placeholder="Ex: Aluno tem dificuldade com frações, gosta de futebol..."></textarea>
-                        </div>
-                        <button class="btn btn-primary" style="width: 100%;" onclick="gerarReforcoIA()">
-                            🤖 GERAR ATIVIDADE DE REFORÇO COM IA
-                        </button>
-                        <div id="apoioResultadoIA" style="margin-top: 20px;"></div>
-                    </div>
-                </div>
-
-
-                <!-- ==================================================================
-                VIEW: APOIO PEDAGÓGICO - PLANO DE RECUPERAÇÃO
-                ================================================================== -->
-                <div id="view-apoio-plano" class="view" data-modulo="apoio_plano">
-                    <h2>🎯 Plano de Recuperação</h2>
-                    <div class="card">
-                        <p style="text-align: center; color: #666; padding: 40px;">🚧 Em construção - Selecione um aluno
-                            em apoio para criar o plano</p>
-                    </div>
-                </div>
-
-                <!-- ==================================================================
-                VIEW: APOIO PEDAGÓGICO - RELATÓRIOS
-                ================================================================== -->
-                <div id="view-apoio-relatorios" class="view" data-modulo="apoio_relatorios">
-                    <h2>📈 Relatórios de Progresso</h2>
-                    <div class="card">
-                        <p style="text-align: center; color: #666; padding: 40px;">🚧 Em construção - Relatórios de
-                            evolução dos alunos em apoio</p>
-                    </div>
-                </div>
 
                 <!-- VIEW: GESTÃO -->
                 <div id="view-gestao" class="view">
@@ -3560,7 +3661,6 @@
         <script src="js/inclusao-avancado.js"></script>
         <script src="js/permissoes.js"></script>
         <script src="js/atalhos.js"></script>
-        <script src="js/apoio.js"></script>
 
 </body>
 
