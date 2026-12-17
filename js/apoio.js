@@ -18,52 +18,45 @@ async function carregarListaApoio() {
     container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">⏳ Carregando...</p>';
     
     try {
-        // Tenta buscar com JOIN na tabela alunos
-        var r = await supabase
-            .from('perfis_nee')
-            .select('*, alunos(nome_completo, numero_chamada)')
-            .order('created_at', { ascending: false });
+        // Busca os perfis NEE
+        var r = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
+        if (r.error) throw r.error;
         
-        var dados = r.data || [];
-        
-        // Se o JOIN falhou, tenta sem JOIN
-        if (r.error || dados.length === 0) {
-            console.warn('⚠️ [APOIO] JOIN falhou, buscando sem relação...');
-            var r2 = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
-            dados = r2.data || [];
-        }
-        
-        if (dados.length === 0) {
+        var perfis = r.data || [];
+        if (perfis.length === 0) {
             container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento.</p>';
             return;
         }
         
-        // 🎯 FUNÇÃO INTELIGENTE: acha o nome em QUALQUER campo
-        function pegarNome(a) {
-            if (a.alunos && a.alunos.nome_completo) return a.alunos.nome_completo;
-            if (a.aluno_nome) return a.aluno_nome;
-            if (a.nome_aluno) return a.nome_aluno;
-            if (a.nome) return a.nome;
-            if (a.aluno_id) return 'Aluno #' + a.aluno_id;
-            return 'Aluno #' + a.id;
-        }
+        // Busca TODOS os alunos (para fazer o "JOIN manual")
+        var rAlunos = await supabase.from('alunos').select('id, nome_completo, numero_chamada');
+        var todosAlunos = rAlunos.data || [];
         
-        container.innerHTML = dados.map(function(aluno) {
-            var nome = pegarNome(aluno);
-            var chamada = (aluno.alunos && aluno.alunos.numero_chamada) ? aluno.alunos.numero_chamada + '. ' : '';
+        // Cria um mapa id → aluno
+        var mapaAlunos = {};
+        todosAlunos.forEach(function(a) { mapaAlunos[a.id] = a; });
+        
+        // Renderiza
+        container.innerHTML = perfis.map(function(perfil) {
+            // Tenta achar o nome em vários campos
+            var alunoId = perfil.aluno_id || perfil.id_aluno || null;
+            var aluno = alunoId ? mapaAlunos[alunoId] : null;
+            var nome = aluno ? aluno.nome_completo : (perfil.nome || 'Aluno #' + (perfil.id || '?'));
+            var chamada = aluno && aluno.numero_chamada ? aluno.numero_chamada + '. ' : '';
+            
             return '<div class="prova-item">' +
                 '<div class="prova-item-info">' +
                     '<strong>' + escaparHTML(chamada + nome) + '</strong>' +
-                    '<div class="prova-item-meta">Tipo: ' + (aluno.tipo_nee || 'Não informado') + ' | Nível: ' + (aluno.nivel_suporte || '-') + ' | Tempo extra: ' + (aluno.tempo_adicional || 0) + 'min</div>' +
+                    '<div class="prova-item-meta">Tipo: ' + (perfil.tipo_nee || 'Não informado') + ' | Nível: ' + (perfil.nivel_suporte || '-') + '</div>' +
                 '</div>' +
                 '<div style="display:flex;gap:6px;">' +
-                    '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + aluno.id + ')">✏️ Editar</button>' +
-                    '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(' + aluno.id + ')">🗑️ Excluir</button>' +
+                    '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + perfil.id + ')">✏️ Editar</button>' +
+                    '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(' + perfil.id + ')">🗑️ Excluir</button>' +
                 '</div>' +
             '</div>';
         }).join('');
         
-        console.log('✅ [APOIO] ' + dados.length + ' alunos carregados');
+        console.log('✅ [APOIO] ' + perfis.length + ' alunos carregados');
     } catch (e) {
         console.error('❌ [APOIO] Erro:', e);
         container.innerHTML = '<p style="text-align: center; color: #dc3545;">❌ ' + e.message + '</p>';
