@@ -51,6 +51,7 @@
             ]
         },
 
+        // ✅ NOVO: PLANEJAMENTO
         {
             id: 'planejamento', nome: 'Planejamento', icone: '📅', cor: '103,58,183',
             itens: [
@@ -61,18 +62,21 @@
                 { chave: 'meus_planejamentos', nome: 'Meus Planejamentos', desc: 'Lista de planejamentos criados', icone: '📋' }
             ]
         },
+        // ✅ NOVO: FLUXO DIÁRIO
         {
             id: 'diario', nome: 'Fluxo Diário', icone: '⚡', cor: '16,185,129',
             itens: [
                 { chave: 'fluxo_diario', nome: 'Tela "Hoje"', desc: 'Registro rápido da aula', icone: '📅' }
             ]
         },
+        // ✅ NOVO: PAINEL
         {
             id: 'painel', nome: 'Painel', icone: '📊', cor: '79,70,229',
             itens: [
                 { chave: 'painel', nome: 'Painel do Professor', desc: 'Visão geral do sistema', icone: '📈' }
             ]
         },
+        // ✅ NOVO: APOIO PEDAGÓGICO
         {
             id: 'apoio', nome: 'Apoio Pedagógico', icone: '📚', cor: '245,158,11',
             itens: [
@@ -82,6 +86,7 @@
                 { chave: 'apoio_relatorios', nome: 'Relatórios de Progresso', desc: 'Evolução dos alunos', icone: '📈' }
             ]
         }
+
     ];
 
     var TODAS_CHAVES = CATALOGO.reduce(function (acc, g) { return acc.concat(g.itens.map(function (i) { return i.chave; })); }, []);

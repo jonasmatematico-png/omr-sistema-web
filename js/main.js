@@ -5508,18 +5508,40 @@ function forcarTurmasNoWizard() {
 console.log('✅ [MAIN] Funções stub criadas!');
 
 // ========================================================================
-// 🏗️ FIX ESTRUTURAL: dashboard está dentro de view-hoje no HTML
+// 🏗️ CORREÇÃO ESTRUTURAL (VERSÃO INTELIGENTE - PARA DEPOIS)
 // ========================================================================
+let __estruturaTentativas = 0;
+let __estruturaEstabilizada = false;
+
 function corrigirEstruturaViews() {
+    if (__estruturaEstabilizada) return;
+    __estruturaTentativas++;
+
     const content = document.querySelector('.content');
     if (!content) return;
+
+    let corrigido = false;
     document.querySelectorAll('.view').forEach(v => {
         const pai = v.parentElement ? v.parentElement.closest('.view') : null;
         if (pai) {
             content.appendChild(v);
+            corrigido = true;
             console.log(`✅ [ESTRUTURA] ${v.id} estava dentro de ${pai.id} → movido!`);
         }
     });
+
+    // Depois de 5 tentativas sem mudar nada → estabilizou, para o loop
+    if (!corrigido && __estruturaTentativas > 5) {
+        __estruturaEstabilizada = true;
+        console.log('🔒 [ESTRUTURA] Estabilizada! Loop encerrado.');
+    }
 }
+
 corrigirEstruturaViews();
-setTimeout(corrigirEstruturaViews, 1500);
+const __estruturaInterval = setInterval(() => {
+    if (__estruturaEstabilizada) {
+        clearInterval(__estruturaInterval);
+        return;
+    }
+    corrigirEstruturaViews();
+}, 800);
