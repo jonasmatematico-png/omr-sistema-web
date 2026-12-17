@@ -249,6 +249,11 @@
                             </button>
                         </div>
                     </div>
+                    📚Apoio Pedagógico4▾
+                    👥 Alunos em Acompanhamento
+                    🤖 Gerar Reforço (IA)
+                    🎯 Plano de Recuperação
+                    📈 Relatórios de Progresso
                 </section>
 
                 <!-- 📊 PAINEL DO PROFESSOR (NOVO ITEM) -->
@@ -2756,6 +2761,82 @@
                     </div>
                 </div>
 
+                <!-- ==================================================================
+                 VIEW: APOIO PEDAGÓGICO - ALUNOS EM ACOMPANHAMENTO
+                 ================================================================== -->
+                <div id="view-apoio-alunos" class="view">
+                    <h2>📚 Apoio Pedagógico - Alunos em Acompanhamento</h2>
+                    <div class="card">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 style="margin: 0;">Lista de Alunos em Apoio</h3>
+                            <button class="btn btn-primary" onclick="abrirModalNovoApoio()">➕ Novo Aluno em
+                                Apoio</button>
+                        </div>
+                        <div id="listaApoioContainer">
+                            <p style="text-align: center; color: #666; padding: 40px;">Carregando...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================================================================
+                VIEW: APOIO PEDAGÓGICO - GERAR REFORÇO COM IA
+     =          ================================================================= -->
+                <div id="view-apoio-gerar" class="view">
+                    <h2>🤖 Gerar Atividade de Reforço com IA</h2>
+                    <div class="card">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>🏫 Turma</label>
+                                <select id="apoioTurma" onchange="carregarAlunosApoioSelect()">
+                                    <option value="">Carregando turmas...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>👤 Aluno</label>
+                                <select id="apoioAluno">
+                                    <option value="">Selecione a turma primeiro...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>🎯 AE Defasada (Habilidade BNCC)</label>
+                            <input type="text" id="apoioAE" placeholder="Ex: EF06MA01 - Números naturais">
+                        </div>
+                        <div class="form-group">
+                            <label>📝 Contexto do Aluno (opcional)</label>
+                            <textarea id="apoioContexto" rows="3"
+                                placeholder="Ex: Aluno tem dificuldade com frações, gosta de futebol..."></textarea>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%;" onclick="gerarReforcoIA()">
+                            🤖 GERAR ATIVIDADE DE REFORÇO COM IA
+                        </button>
+                        <div id="apoioResultadoIA" style="margin-top: 20px;"></div>
+                    </div>
+                </div>
+
+                <!-- ==================================================================
+                 VIEW: APOIO PEDAGÓGICO - PLANO DE RECUPERAÇÃO
+                ================================================================== -->
+                <div id="view-apoio-plano" class="view">
+                    <h2>🎯 Plano de Recuperação</h2>
+                    <div class="card">
+                        <p style="text-align: center; color: #666; padding: 40px;">🚧 Em construção - Selecione um aluno
+                            em apoio para criar o plano</p>
+                    </div>
+                </div>
+
+                <!-- ==================================================================
+                VIEW: APOIO PEDAGÓGICO - RELATÓRIOS
+                ================================================================== -->
+                <div id="view-apoio-relatorios" class="view">
+                    <h2>📈 Relatórios de Progresso</h2>
+                    <div class="card">
+                        <p style="text-align: center; color: #666; padding: 40px;">🚧 Em construção - Relatórios de
+                            evolução dos alunos em apoio</p>
+                    </div>
+                </div>
+
                 <!-- ============================================================ -->
                 <!-- ✅ VIEW: PAINEL DO PROFESSOR (DASHBOARD) -->
                 <!-- ============================================================ -->
@@ -3664,6 +3745,7 @@
         <script src="js/inclusao-avancado.js"></script>
         <!--<script src="js/permissoes.js"></script>--->
         <script src="js/atalhos.js"></script>
+        <script src="js/apoio.js"></script>
     </div>
 </body>
 
