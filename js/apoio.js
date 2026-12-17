@@ -13,32 +13,48 @@ var apoioTurmas = [];
 async function carregarListaApoio() {
     console.log('📚 [APOIO] Carregando lista de alunos...');
     var container = document.getElementById('listaApoioContainer');
-    if (!container) {
-        console.warn('⚠️ [APOIO] Container não encontrado');
-        return;
-    }
+    if (!container) return;
     
     container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">⏳ Carregando...</p>';
     
     try {
-        // Busca alunos com perfil NEE (pode ser adaptado para tabela específica de apoio)
-        var r = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
+        // Tenta buscar com JOIN na tabela alunos
+        var r = await supabase
+            .from('perfis_nee')
+            .select('*, alunos(nome_completo, numero_chamada)')
+            .order('created_at', { ascending: false });
         
-        if (r.error) throw r.error;
+        var dados = r.data || [];
         
-        apoioAlunos = r.data || [];
+        // Se o JOIN falhou, tenta sem JOIN
+        if (r.error || dados.length === 0) {
+            console.warn('⚠️ [APOIO] JOIN falhou, buscando sem relação...');
+            var r2 = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
+            dados = r2.data || [];
+        }
         
-        if (apoioAlunos.length === 0) {
-            container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento ainda.</p>';
+        if (dados.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento.</p>';
             return;
         }
         
-        // Renderiza a lista
-        container.innerHTML = apoioAlunos.map(function(aluno) {
+        // 🎯 FUNÇÃO INTELIGENTE: acha o nome em QUALQUER campo
+        function pegarNome(a) {
+            if (a.alunos && a.alunos.nome_completo) return a.alunos.nome_completo;
+            if (a.aluno_nome) return a.aluno_nome;
+            if (a.nome_aluno) return a.nome_aluno;
+            if (a.nome) return a.nome;
+            if (a.aluno_id) return 'Aluno #' + a.aluno_id;
+            return 'Aluno #' + a.id;
+        }
+        
+        container.innerHTML = dados.map(function(aluno) {
+            var nome = pegarNome(aluno);
+            var chamada = (aluno.alunos && aluno.alunos.numero_chamada) ? aluno.alunos.numero_chamada + '. ' : '';
             return '<div class="prova-item">' +
                 '<div class="prova-item-info">' +
-                    '<strong>' + (aluno.nome || 'Sem nome') + '</strong>' +
-                    '<div class="prova-item-meta">Tipo: ' + (aluno.tipo_nee || 'Não informado') + ' | Nível: ' + (aluno.nivel_suporte || '-') + '</div>' +
+                    '<strong>' + escaparHTML(chamada + nome) + '</strong>' +
+                    '<div class="prova-item-meta">Tipo: ' + (aluno.tipo_nee || 'Não informado') + ' | Nível: ' + (aluno.nivel_suporte || '-') + ' | Tempo extra: ' + (aluno.tempo_adicional || 0) + 'min</div>' +
                 '</div>' +
                 '<div style="display:flex;gap:6px;">' +
                     '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + aluno.id + ')">✏️ Editar</button>' +
@@ -47,10 +63,10 @@ async function carregarListaApoio() {
             '</div>';
         }).join('');
         
-        console.log('✅ [APOIO] ' + apoioAlunos.length + ' alunos carregados');
+        console.log('✅ [APOIO] ' + dados.length + ' alunos carregados');
     } catch (e) {
-        console.error('❌ [APOIO] Erro ao carregar:', e);
-        container.innerHTML = '<p style="text-align: center; color: #dc3545; padding: 40px;">❌ Erro ao carregar: ' + e.message + '</p>';
+        console.error('❌ [APOIO] Erro:', e);
+        container.innerHTML = '<p style="text-align: center; color: #dc3545;">❌ ' + e.message + '</p>';
     }
 }
 
