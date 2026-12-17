@@ -69,9 +69,6 @@
     <!-- ======================================================================== -->
     <!-- 2. TELA PRINCIPAL DO SISTEMA -->
     <!-- ======================================================================== -->
-    <!-- ======================================================================== -->
-    <!-- 2. TELA PRINCIPAL DO SISTEMA -->
-    <!-- ======================================================================== -->
     <div id="mainScreen" class="main-screen hidden">
 
         <!-- LADO ESQUERDO: MENU LATERAL -->
@@ -250,12 +247,28 @@
                         </div>
                     </div>
                 </section>
-                
-                📚Apoio Pedagógico4▾
-                👥 Alunos em Acompanhamento
-                🤖 Gerar Reforço (IA)
-                🎯 Plano de Recuperação
-                📈 Relatórios de Progresso
+
+                <!--📚Apoio Pedagógico-->
+
+                <div class="omr-grupo" data-grupo="apoio">
+                    <button class="omr-grupo-btn" onclick="omrMenuToggleGrupo('apoio')">
+                        <span>📚</span><span>Apoio Pedagógico</span> <span>4</span><span>▾</span>
+                    </button>
+                    <div class="omr-folha" data-view="view-apoio-alunos"
+                        onclick="navegarPara('view-apoio-alunos', this)">
+                        👥 Alunos em Acompanhamento
+                    </div>
+                    <div class="omr-folha" data-view="view-apoio-gerar" onclick="navegarPara('view-apoio-gerar', this)">
+                        🤖 Gerar Reforço (IA)
+                    </div>
+                    <div class="omr-folha" data-view="view-apoio-plano" onclick="navegarPara('view-apoio-plano', this)">
+                        🎯 Plano de Recuperação
+                    </div>
+                    <div class="omr-folha" data-view="view-apoio-relatorios"
+                        onclick="navegarPara('view-apoio-relatorios', this)">
+                        📈 Relatórios de Progresso
+                    </div>
+                </div>
 
                 <!-- 📊 PAINEL DO PROFESSOR (NOVO ITEM) -->
                 <div class="menu-item" data-view="view-dashboard" onclick="navegarPara('view-dashboard', this)">
