@@ -49,6 +49,16 @@
             itens: [
                 { chave: 'gestao', nome: 'Gestão de Usuários', desc: 'Cadastrar professores e definir permissões', icone: '⚙️', sensivel: true }
             ]
+        },
+        
+        {
+            id: 'apoio', nome: 'Apoio Pedagógico', icone: '📚', cor: '245,158,11',
+            itens: [
+                { chave: 'apoio_alunos', nome: 'Alunos em Apoio', desc: 'Lista de alunos em acompanhamento', icone: '👥' },
+                { chave: 'apoio_gerar', nome: 'Gerar Reforço (IA)', desc: 'Atividade de reforço personalizada', icone: '🤖' },
+                { chave: 'apoio_plano', nome: 'Plano de Recuperação', desc: 'Metas e prazos de recuperação', icone: '🎯' },
+                { chave: 'apoio_relatorios', nome: 'Relatórios de Progresso', desc: 'Evolução dos alunos em apoio', icone: '📈' }
+            ]
         }
     ];
 
