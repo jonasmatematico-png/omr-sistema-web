@@ -1036,6 +1036,53 @@ if (!document.getElementById('badge-pulse-style')) {
     document.head.appendChild(style);
 }
 
+// ========================================================================
+// 🗑️ EXCLUIR CASO DE APOIO
+// ========================================================================
+async function excluirCasoApoio(id) {
+    console.log('🗑️ [EXCLUIR] Tentando excluir caso:', id);
+    
+    if (!confirm('Tem certeza que deseja excluir este caso? Esta ação não pode ser desfeita.')) {
+        return;
+    }
+    
+    try {
+        // Primeiro exclui os comentários
+        const { error: errCom } = await supabase
+            .from('apoio_comentarios')
+            .delete()
+            .eq('apoio_id', id);
+        
+        if (errCom) {
+            console.error('❌ [EXCLUIR] Erro ao excluir comentários:', errCom);
+            alert('Erro ao excluir comentários: ' + errCom.message);
+            return;
+        }
+        
+        // Depois exclui o caso
+        const { error: errCaso } = await supabase
+            .from('apoio_pedagogico')
+            .delete()
+            .eq('id', id);
+        
+        if (errCaso) {
+            console.error('❌ [EXCLUIR] Erro ao excluir caso:', errCaso);
+            alert('Erro ao excluir caso: ' + errCaso.message);
+            return;
+        }
+        
+        console.log('✅ [EXCLUIR] Caso excluído com sucesso!');
+        alert('✅ Caso excluído!');
+        
+        // Recarrega a lista
+        if (typeof carregarListaApoio === 'function') carregarListaApoio();
+        if (typeof carregarColaboracaoApoio === 'function') carregarColaboracaoApoio();
+    } catch (e) {
+        console.error('❌ [EXCLUIR] Erro inesperado:', e);
+        alert('Erro: ' + e.message);
+    }
+}
+
 // 🌐 Torna as funções de colaboração acessíveis globalmente
 window.abrirModalColaboracao = abrirModalColaboracao;
 window.fecharModalColaboracao = fecharModalColaboracao;
@@ -1046,5 +1093,6 @@ window.carregarNotasAlunoModal = carregarNotasAlunoModal;
 window.salvarAtividadeNoCaso = salvarAtividadeNoCaso;
 window.carregarAtividadesDoCaso = carregarAtividadesDoCaso;
 window.atualizarBadgeApoio = atualizarBadgeApoio;
+window.excluirCasoApoio = excluirCasoApoio;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
