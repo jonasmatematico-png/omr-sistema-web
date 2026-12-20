@@ -2880,60 +2880,6 @@
                     </div>
                 </div>
 
-                <!-- ==================================================================
-                MODAL: DETALHES DO CASO + CHAT + APROVAÇÃO
-                ================================================================== -->
-                <div id="modalColaboracaoApoio"
-                    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:10001; overflow-y:auto;">
-                    <div
-                        style="max-width:800px; margin:30px auto; background:white; border-radius:12px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; height:90vh;">
-
-                        <!-- Cabeçalho do Modal -->
-                        <div
-                            style="padding:20px; background:#4A148C; color:white; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center;">
-                            <div>
-                                <h3 id="colabTitulo" style="margin:0;">Detalhes do Caso</h3>
-                                <small id="colabSubtitulo" style="opacity:0.8;">Carregando...</small>
-                            </div>
-                            <button onclick="fecharModalColaboracao()"
-                                style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
-                        </div>
-
-                        <!-- Corpo: Chat e Info -->
-                        <div style="flex:1; overflow-y:auto; padding:20px; background:#f9fafb;">
-                            <!-- Info do Aluno -->
-                            <div id="colabInfoAluno"
-                                style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #667eea;">
-                            </div>
-
-                            <!-- Área de Comentários (Chat) -->
-                            <div id="colabChatArea"
-                                style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
-                                <!-- Comentários serão injetados aqui -->
-                            </div>
-                        </div>
-
-                        <!-- Rodapé: Input e Botões de Ação -->
-                        <div
-                            style="padding:20px; background:white; border-top:1px solid #eee; border-radius:0 0 12px 12px;">
-                            <!-- Input de Comentário -->
-                            <div style="display:flex; gap:10px; margin-bottom:15px;">
-                                <textarea id="colabInputMsg" rows="2"
-                                    placeholder="Escreva uma observação para o outro professor..."
-                                    style="flex:1; padding:10px; border:1px solid #ddd; border-radius:6px; resize:none;"></textarea>
-                                <button onclick="enviarComentarioApoio()"
-                                    style="padding:0 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Enviar</button>
-                            </div>
-
-                            <!-- Botões de Aprovação (Dinâmicos) -->
-                            <div id="colabAprovacaoArea"
-                                style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #eee; padding-top:15px;">
-                                <!-- Botões injetados via JS -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- ============================================================ -->
                 <!-- ✅ VIEW: PAINEL DO PROFESSOR (DASHBOARD) -->
                 <!-- ============================================================ -->
@@ -3593,9 +3539,6 @@
         </div>
 
         <!-- ==================================================================
-        MODAL: NOVO/EDITAR ALUNO EM APOIO
-        ================================================================== -->
-        <!-- ==================================================================
         MODAL: NOVO/EDITAR ALUNO EM APOIO (VERSÃO CORRETA - APOIO PEDAGÓGICO)
         ================================================================== -->
         <div id="modalApoioAluno"
@@ -3708,6 +3651,58 @@
                     <button onclick="salvarAlunoApoio()"
                         style="padding:10px 20px; background:#008080; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
                         SALVAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+         MODAL: DETALHES DO CASO + CHAT + APROVAÇÃO
+        ================================================================== -->
+        <div id="modalColaboracaoApoio"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:10001; overflow-y:auto;">
+            <div
+                style="max-width:800px; margin:30px auto; background:white; border-radius:12px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; height:90vh;">
+
+                <!-- Cabeçalho do Modal -->
+                <div
+                    style="padding:20px; background:#4A148C; color:white; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3 id="colabTitulo" style="margin:0;">Detalhes do Caso</h3>
+                        <small id="colabSubtitulo" style="opacity:0.8;">Carregando...</small>
+                    </div>
+                    <button onclick="fecharModalColaboracao()"
+                        style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
+                </div>
+
+                <!-- Corpo: Chat e Info -->
+                <div style="flex:1; overflow-y:auto; padding:20px; background:#f9fafb;">
+                    <!-- Info do Aluno -->
+                    <div id="colabInfoAluno"
+                        style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #667eea;">
+                    </div>
+
+                    <!-- Área de Comentários (Chat) -->
+                    <div id="colabChatArea" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+                        <!-- Comentários serão injetados aqui -->
+                    </div>
+                </div>
+
+                <!-- Rodapé: Input e Botões de Ação -->
+                <div style="padding:20px; background:white; border-top:1px solid #eee; border-radius:0 0 12px 12px;">
+                    <!-- Input de Comentário -->
+                    <div style="display:flex; gap:10px; margin-bottom:15px;">
+                        <textarea id="colabInputMsg" rows="2"
+                            placeholder="Escreva uma observação para o outro professor..."
+                            style="flex:1; padding:10px; border:1px solid #ddd; border-radius:6px; resize:none;"></textarea>
+                        <button onclick="enviarComentarioApoio()"
+                            style="padding:0 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Enviar</button>
+                    </div>
+
+                    <!-- Botões de Aprovação (Dinâmicos) -->
+                    <div id="colabAprovacaoArea"
+                        style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #eee; padding-top:15px;">
+                        <!-- Botões injetados via JS -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -3941,6 +3936,7 @@
                 </div>
             </div>
         </div>
+
 
 
         <!-- ======================================================================== -->

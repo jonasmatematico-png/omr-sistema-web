@@ -507,39 +507,63 @@ function filtrarColaboracao(filtro, btn) {
 
 // 2. Abrir Modal do Caso
 async function abrirModalColaboracao(id) {
+    console.log('🚪 [COLAB] Abrindo modal do caso:', id);
     casoAtualId = id;
-    document.getElementById('modalColaboracaoApoio').style.display = 'flex';
+
+    const modal = document.getElementById('modalColaboracaoApoio');
+    if (!modal) {
+        console.error('❌ [COLAB] Modal NÃO encontrado no DOM! Provavelmente está dentro de uma view hidden. Mova para antes do </body>');
+        alert('⚠️ Modal não encontrado no HTML. Verifique se ele está FORA das views, antes do </body>');
+        return;
+    }
+
+    modal.style.display = 'flex';
     document.getElementById('colabChatArea').innerHTML = '<p style="text-align:center; color:#666;">Carregando histórico...</p>';
+    console.log('✅ [COLAB] Modal aberto (display:flex)');
 
-    // 🎯 CAÇA-ID: Tenta várias chaves possíveis
-    const meuId =
-        localStorage.getItem('sb_uid') ||
-        localStorage.getItem('userId') ||
-        localStorage.getItem('user_id') ||
-        localStorage.getItem('id') ||
-        sessionStorage.getItem('professor_id') ||
-        sessionStorage.getItem('userId') ||
-        (window.usuarioLogado && window.usuarioLogado.id) ||
-        null;
+    const meuId = localStorage.getItem('sb_uid');
 
-    // Busca dados do caso + comentários
-    let { data: caso } = await supabase.from('apoio_pedagogico').select('*, alunos(nome_completo), turmas(nome)').eq('id', id).single();
-    let { data: comentarios } = await supabase.from('apoio_comentarios').select('*').eq('apoio_id', id).order('created_at', { ascending: true });
+    // 🎯 Tenta com JOIN; se falhar, tenta SEM JOIN (fallback)
+    let caso = null;
+    let r = await supabase
+        .from('apoio_pedagogico')
+        .select('*, alunos(nome_completo), turmas(nome)')
+        .eq('id', id)
+        .single();
 
-    if (!caso) return;
+    if (r.error || !r.data) {
+        console.warn('⚠️ [COLAB] JOIN falhou:', r.error?.message, '→ tentando sem JOIN');
+        r = await supabase.from('apoio_pedagogico').select('*').eq('id', id).single();
+    }
+
+    caso = r.data;
+    if (!caso) {
+        console.error('❌ [COLAB] Caso não encontrado mesmo sem JOIN:', r.error);
+        document.getElementById('colabChatArea').innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Caso não encontrado</p>';
+        return;
+    }
+    console.log('✅ [COLAB] Caso carregado:', caso.alunos?.nome_completo || 'aluno sem nome');
 
     // Preenche Header
-    document.getElementById('colabTitulo').innerText = `Caso: ${caso.alunos?.nome_completo || 'Aluno'}`;
-    document.getElementById('colabSubtitulo').innerText = `Turma: ${caso.turmas?.nome || '?'} | AE: ${caso.ae_defasada || '-'}`;
+    document.getElementById('colabTitulo').innerText = 'Caso: ' + (caso.alunos?.nome_completo || 'Aluno');
+    document.getElementById('colabSubtitulo').innerText = 'Turma: ' + (caso.turmas?.nome || '?') + ' | AE: ' + (caso.ae_defasada || '-');
 
     // Preenche Info
-    document.getElementById('colabInfoAluno').innerHTML = `
-        <strong>Nível de Defasagem:</strong> ${caso.nivel_defasagem}/5 <br>
-        <strong>Tipo de Apoio:</strong> ${caso.tipo_apoio} <br>
-        <strong>Observações Iniciais:</strong> ${caso.observacoes || 'Nenhuma.'}
-    `;
+    document.getElementById('colabInfoAluno').innerHTML =
+        '<strong>Nível de Defasagem:</strong> ' + (caso.nivel_defasagem || '-') + '/5 <br>' +
+        '<strong>Tipo de Apoio:</strong> ' + (caso.tipo_apoio || '-') + ' <br>' +
+        '<strong>Observações Iniciais:</strong> ' + (caso.observacoes || 'Nenhuma.') + ' <br>' +
+        (caso.vinculo_nee ? '<strong>🧩 Também tem perfil NEE</strong>' : '');
 
-    // Renderiza Chat
+    // Busca comentários
+    const { data: comentarios, error: errCom } = await supabase
+        .from('apoio_comentarios')
+        .select('*')
+        .eq('apoio_id', id)
+        .order('created_at', { ascending: true });
+
+    if (errCom) console.error('❌ [COLAB] Erro ao buscar comentários:', errCom);
+
     const chatArea = document.getElementById('colabChatArea');
     if (!comentarios || comentarios.length === 0) {
         chatArea.innerHTML = '<p style="text-align:center; color:#999; font-style:italic;">Nenhuma observação registrada ainda. Seja o primeiro a comentar!</p>';
@@ -548,15 +572,15 @@ async function abrirModalColaboracao(id) {
             const ehMeu = c.autor_id === meuId;
             const bg = ehMeu ? '#e0e7ff' : '#f3f4f6';
             const align = ehMeu ? 'flex-end' : 'flex-start';
-            const autorLabel = c.autor_tipo === 'regular' ? '👩‍🏫 Regular' : '🧑‍🏫 Apoio';
-            return `<div style="display:flex; flex-direction:column; align-items:${align};">
-                <small style="color:#666; margin-bottom:2px;">${autorLabel} • ${new Date(c.created_at).toLocaleString('pt-BR')}</small>
-                <div style="background:${bg}; padding:10px 14px; border-radius:12px; max-width:80%; word-wrap:break-word;">${c.mensagem}</div>
-            </div>`;
+            const autorLabel = c.autor_tipo === 'regular' ? '👩‍🏫 Sala Regular' : '🧑‍🏫 Apoio';
+            return '<div style="display:flex; flex-direction:column; align-items:' + align + ';">' +
+                '<small style="color:#666; margin-bottom:2px;">' + autorLabel + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
+                '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%; word-wrap:break-word;">' + c.mensagem + '</div>' +
+            '</div>';
         }).join('');
     }
 
-    // Renderiza Botões de Aprovação
+    // Botões de aprovação
     const ehRegular = caso.professor_regular_id === meuId;
     const ehApoio = caso.professor_apoio_id === meuId;
     const areaAprov = document.getElementById('colabAprovacaoArea');
@@ -565,20 +589,20 @@ async function abrirModalColaboracao(id) {
         areaAprov.innerHTML = '<span style="color:#10b981; font-weight:bold; font-size:16px;">✅ Caso Encerrado com Sucesso!</span>';
     } else {
         let html = '';
-        // Botão Regular
         if (ehRegular) {
-            const disabled = caso.aprovacao_regular ? 'disabled style="background:#ccc; cursor:not-allowed;"' : '';
-            const texto = caso.aprovacao_regular ? '✅ Aprovado por você' : ' Concordo em encerrar (Regular)';
-            html += `<button onclick="aprovarFechamento('regular')" ${disabled} style="padding:10px 20px; background:${caso.aprovacao_regular ? '#10b981' : '#3b82f6'}; color:white; border:none; border-radius:6px; cursor:pointer;">${texto}</button>`;
+            const dis = caso.aprovacao_regular ? 'disabled style="background:#10b981; color:white; border:none; border-radius:6px; padding:10px 20px;"' : 'style="background:#3b82f6; color:white; border:none; border-radius:6px; padding:10px 20px; cursor:pointer;"';
+            html += '<button onclick="window.aprovarFechamento(\'regular\')" ' + dis + '>' + (caso.aprovacao_regular ? '✅ Aprovado (Regular)' : '✔️ Concordo em encerrar (Regular)') + '</button>';
         }
-        // Botão Apoio
         if (ehApoio) {
-            const disabled = caso.aprovacao_apoio ? 'disabled style="background:#ccc; cursor:not-allowed;"' : '';
-            const texto = caso.aprovacao_apoio ? '✅ Aprovado por você' : ' Concordo em encerrar (Apoio)';
-            html += `<button onclick="aprovarFechamento('apoio')" ${disabled} style="padding:10px 20px; background:${caso.aprovacao_apoio ? '#10b981' : '#8b5cf6'}; color:white; border:none; border-radius:6px; cursor:pointer;">${texto}</button>`;
+            const dis = caso.aprovacao_apoio ? 'disabled style="background:#10b981; color:white; border:none; border-radius:6px; padding:10px 20px;"' : 'style="background:#8b5cf6; color:white; border:none; border-radius:6px; padding:10px 20px; cursor:pointer;"';
+            html += '<button onclick="window.aprovarFechamento(\'apoio\')" ' + dis + '>' + (caso.aprovacao_apoio ? '✅ Aprovado (Apoio)' : '✔️ Concordo em encerrar (Apoio)') + '</button>';
+        }
+        if (!ehRegular && !ehApoio) {
+            html = '<span style="color:#999;">Você não é parte deste caso.</span>';
         }
         areaAprov.innerHTML = html;
     }
+    console.log('✅ [COLAB] Modal preenchido com sucesso!');
 }
 
 // 3. Enviar Comentário
