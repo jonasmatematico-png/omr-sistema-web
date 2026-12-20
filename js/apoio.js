@@ -401,15 +401,13 @@ async function carregarColaboracaoApoio() {
 
     const meuId = localStorage.getItem('sb_uid');
     console.log('👤 [COLAB] Meu ID:', meuId);
-
+    
     if (!meuId) {
-        container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado. Faça login novamente.</p>';
+        container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado.</p>';
         return;
     }
 
     try {
-        // Tenta com JOIN primeiro
-        console.log('🔍 [COLAB] Buscando casos no Supabase...');
         let { data: casos, error } = await supabase
             .from('apoio_pedagogico')
             .select('*, alunos(nome_completo, numero_chamada), turmas(nome)')
@@ -429,7 +427,6 @@ async function carregarColaboracaoApoio() {
             return;
         }
 
-        // Filtragem
         let casosFiltrados = casos.filter(c => {
             const ehRegular = c.professor_regular_id === meuId;
             const ehApoio = c.professor_apoio_id === meuId;
@@ -450,12 +447,13 @@ async function carregarColaboracaoApoio() {
             return;
         }
 
+        // 🎯 RENDERIZA OS CARDS SEM onclick INLINE
         container.innerHTML = casosFiltrados.map(c => {
             const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
             const turma = c.turmas?.nome || '?';
             const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
-
-            return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'onclick="window.abrirModalColaboracao('${c.id}')">
+            
+            return `<div class="card-caso-colab" data-caso-id="${c.id}" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;">
                 <div>
                     <strong style="font-size:16px;">${nomeAluno}</strong>
                     <div style="color:#666; font-size:13px; margin-top:4px;">🏫 ${turma} | 🎯 ${c.ae_defasada || 'AE não informada'}</div>
@@ -466,7 +464,18 @@ async function carregarColaboracaoApoio() {
                 </div>
             </div>`;
         }).join('');
-
+        
+        // 🎯 ADICIONA EVENT LISTENERS DEPOIS DE RENDERIZAR
+        document.querySelectorAll('.card-caso-colab').forEach(card => {
+            card.addEventListener('click', function() {
+                const casoId = this.getAttribute('data-caso-id');
+                console.log('🖱️ [COLAB] Clique no caso:', casoId);
+                window.abrirModalColaboracao(casoId);
+            });
+            card.addEventListener('mouseover', function() { this.style.background = '#f3f4f6'; });
+            card.addEventListener('mouseout', function() { this.style.background = 'white'; });
+        });
+        
         console.log('✅ [COLAB] Renderização concluída!');
     } catch (e) {
         console.error('❌ [COLAB] Erro inesperado:', e);
