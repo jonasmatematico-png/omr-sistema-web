@@ -1545,6 +1545,209 @@ async function carregarPlanoDoCaso(casoId) {
     }
 }
 
+// ========================================================================
+// 📚 BIBLIOTECA DE ATIVIDADES COMPARTILHADAS
+// ========================================================================
+var bibliotecaAtividades = [];
+var casoAtualBiblioteca = null;
+
+async function abrirBibliotecaAtividades() {
+    console.log('📚 [BIBLIOTECA] Abrindo...');
+    document.getElementById('modalBiblioteca').style.display = 'block';
+    await carregarBiblioteca();
+}
+
+async function carregarBiblioteca() {
+    console.log('📚 [BIBLIOTECA] Carregando atividades...');
+    const container = document.getElementById('bibliaListaAtividades');
+    if (!container) return;
+    
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
+    
+    try {
+        const { data: atividades, error } = await supabase
+            .from('apoio_biblioteca')
+            .select('*')
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        bibliotecaAtividades = atividades || [];
+        renderizarBiblioteca(bibliotecaAtividades);
+        
+        console.log('✅ [BIBLIOTECA] ' + bibliotecaAtividades.length + ' atividades carregadas');
+    } catch (e) {
+        console.error('❌ [BIBLIOTECA] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545;">❌ Erro ao carregar: ' + e.message + '</p>';
+    }
+}
+
+function renderizarBiblioteca(atividades) {
+    const container = document.getElementById('bibliaListaAtividades');
+    if (!container) return;
+    
+    if (atividades.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma atividade encontrada. Clique em "➕ Nova Atividade" para criar a primeira!</p>';
+        return;
+    }
+    
+    const meuId = localStorage.getItem('sb_uid');
+    
+    container.innerHTML = atividades.map(a => {
+        const ehMinha = a.professor_id === meuId;
+        const tipoIcon = {
+            'jogo': '🎲', 'exercicios': '📝', 'problemas': '🧩',
+            'atividade_manual': '✂️', 'digital': '💻', 'avaliacao': '📊', 'outro': '📦'
+        }[a.tipo_atividade] || '📦';
+        
+        return '<div style="background:white; padding:15px; border-radius:8px; margin-bottom:12px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid #10b981;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
+                '<div style="flex:1;">' +
+                    '<h4 style="margin:0; color:#10b981;">' + tipoIcon + ' ' + (a.titulo || 'Sem título') + '</h4>' +
+                    '<div style="font-size:12px; color:#666; margin-top:4px;">' +
+                        (a.ano_escolar ? '📚 ' + a.ano_escolar + ' Ano | ' : '') +
+                        (a.ae_defasada ? '🎯 ' + a.ae_defasada + ' | ' : '') +
+                        '👤 ' + (ehMinha ? 'Você' : 'Outro professor') +
+                    '</div>' +
+                '</div>' +
+                (ehMinha ? '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
+            '</div>' +
+            (a.descricao ? '<div style="font-size:13px; color:#333; margin-bottom:8px;">' + a.descricao + '</div>' : '') +
+            (a.conteudo ? '<details style="font-size:12px; color:#666;"><summary style="cursor:pointer; font-weight:600; color:#10b981;">Ver conteúdo completo</summary><div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:#f9fafb; border-radius:4px;">' + a.conteudo + '</div></details>' : '') +
+            (a.link_arquivo ? '<div style="margin-top:8px;"><a href="' + a.link_arquivo + '" target="_blank" style="color:#3b82f6; text-decoration:none; font-weight:600;">🔗 Abrir arquivo</a></div>' : '') +
+            (a.tags ? '<div style="margin-top:8px; font-size:11px; color:#999;">🏷️ ' + a.tags + '</div>' : '') +
+            '<div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">' +
+                '<button onclick="copiarAtividadeBiblioteca(\'' + a.id + '\')" style="padding:6px 12px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">📋 Usar com meu aluno</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function filtrarBiblioteca() {
+    const busca = document.getElementById('bibliaFiltroBusca').value.toLowerCase();
+    const ano = document.getElementById('bibliaFiltroAno').value;
+    
+    const filtradas = bibliotecaAtividades.filter(a => {
+        const matchBusca = !busca || 
+            (a.titulo && a.titulo.toLowerCase().includes(busca)) ||
+            (a.ae_defasada && a.ae_defasada.toLowerCase().includes(busca)) ||
+            (a.tags && a.tags.toLowerCase().includes(busca));
+        const matchAno = !ano || a.ano_escolar === ano;
+        return matchBusca && matchAno;
+    });
+    
+    renderizarBiblioteca(filtradas);
+}
+
+function abrirModalNovaAtividadeBiblioteca() {
+    document.getElementById('bibliaAtivTitulo').value = '';
+    document.getElementById('bibliaAtivDescricao').value = '';
+    document.getElementById('bibliaAtivAE').value = '';
+    document.getElementById('bibliaAtivAno').value = '';
+    document.getElementById('bibliaAtivTipo').value = 'jogo';
+    document.getElementById('bibliaAtivConteudo').value = '';
+    document.getElementById('bibliaAtivLink').value = '';
+    document.getElementById('bibliaAtivTags').value = '';
+    document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'block';
+}
+
+async function salvarAtividadeBiblioteca() {
+    const meuId = localStorage.getItem('sb_uid');
+    
+    const dados = {
+        professor_id: meuId,
+        titulo: document.getElementById('bibliaAtivTitulo').value.trim(),
+        descricao: document.getElementById('bibliaAtivDescricao').value.trim(),
+        ae_defasada: document.getElementById('bibliaAtivAE').value.trim(),
+        ano_escolar: document.getElementById('bibliaAtivAno').value,
+        tipo_atividade: document.getElementById('bibliaAtivTipo').value,
+        conteudo: document.getElementById('bibliaAtivConteudo').value.trim(),
+        link_arquivo: document.getElementById('bibliaAtivLink').value.trim(),
+        tags: document.getElementById('bibliaAtivTags').value.trim(),
+        uso_count: 0
+    };
+    
+    if (!dados.titulo) {
+        alert('⚠️ Preencha o título!');
+        return;
+    }
+    
+    try {
+        const { error } = await supabase.from('apoio_biblioteca').insert([dados]);
+        if (error) throw error;
+        
+        alert('✅ Atividade publicada na biblioteca!');
+        fecharModalNovaAtividadeBiblioteca();
+        await carregarBiblioteca();
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+async function copiarAtividadeBiblioteca(atividadeId) {
+    const atividade = bibliotecaAtividades.find(a => a.id === atividadeId);
+    if (!atividade) {
+        alert('❌ Atividade não encontrada.');
+        return;
+    }
+    
+    // Salva como atividade no caso atual (se houver)
+    const casoId = casoAtualId; // do modal de colaboração
+    if (!casoId) {
+        alert('⚠️ Abra um caso de colaboração primeiro para vincular esta atividade.');
+        return;
+    }
+    
+    const meuId = localStorage.getItem('sb_uid');
+    
+    const dados = {
+        apoio_id: casoId,
+        professor_id: meuId,
+        ae_defasada: atividade.ae_defasada,
+        contexto: 'Atividade da biblioteca: ' + atividade.titulo,
+        atividade_texto: atividade.conteudo || atividade.descricao || 'Ver link: ' + atividade.link_arquivo,
+        modelo_ia: 'Biblioteca Compartilhada',
+        prompt_usado: 'Copiado da biblioteca: ' + atividade.titulo
+    };
+    
+    try {
+        const { error } = await supabase.from('apoio_atividades').insert([dados]);
+        if (error) throw error;
+        
+        // Incrementa contador de uso
+        await supabase.from('apoio_biblioteca').update({ uso_count: (atividade.uso_count || 0) + 1 }).eq('id', atividadeId);
+        
+        alert('✅ Atividade adicionada ao caso!');
+        fecharBiblioteca();
+        // Recarrega o modal de colaboração
+        if (casoId) abrirModalColaboracao(casoId);
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+async function excluirAtividadeBiblioteca(id) {
+    if (!confirm('Excluir esta atividade da biblioteca?')) return;
+    
+    try {
+        const { error } = await supabase.from('apoio_biblioteca').delete().eq('id', id);
+        if (error) throw error;
+        
+        alert('✅ Atividade excluída!');
+        await carregarBiblioteca();
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+function fecharBiblioteca() {
+    document.getElementById('modalBiblioteca').style.display = 'none';
+}
+
+function fecharModalNovaAtividadeBiblioteca() {
+    document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'none';
+}
+
 // 🌐 Torna as funções de colaboração acessíveis globalmente
 window.abrirModalColaboracao = abrirModalColaboracao;
 window.fecharModalColaboracao = fecharModalColaboracao;
@@ -1570,5 +1773,14 @@ window.desmarcarTodosAlunos = desmarcarTodosAlunos;
 window.confirmarAplicacaoPlano = confirmarAplicacaoPlano;
 window.fecharModalAplicarPlano = fecharModalAplicarPlano;
 window.carregarPlanoDoCaso = carregarPlanoDoCaso;
+window.abrirBibliotecaAtividades = abrirBibliotecaAtividades;
+window.carregarBiblioteca = carregarBiblioteca;
+window.filtrarBiblioteca = filtrarBiblioteca;
+window.abrirModalNovaAtividadeBiblioteca = abrirModalNovaAtividadeBiblioteca;
+window.salvarAtividadeBiblioteca = salvarAtividadeBiblioteca;
+window.copiarAtividadeBiblioteca = copiarAtividadeBiblioteca;
+window.excluirAtividadeBiblioteca = excluirAtividadeBiblioteca;
+window.fecharBiblioteca = fecharBiblioteca;
+window.fecharModalNovaAtividadeBiblioteca = fecharModalNovaAtividadeBiblioteca;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');

@@ -3738,6 +3738,11 @@
                             style="padding:0 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Enviar</button>
                     </div>
 
+                    <!-- 📚 BOTÃO: BIBLIOTECA DE ATIVIDADES -->
+                    <button onclick="abrirBibliotecaAtividades()"
+                        style="padding:8px 16px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size:13px; margin-bottom:10px;">📚
+                        Biblioteca de Atividades</button>
+
                     <!-- Botões de Aprovação (Dinâmicos) -->
                     <div id="colabAprovacaoArea"
                         style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #eee; padding-top:15px;">
@@ -3894,6 +3899,155 @@
                     <button onclick="confirmarAplicacaoPlano()"
                         style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📋
                         Aplicar Selecionados</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: BIBLIOTECA DE ATIVIDADES COMPARTILHADAS
+        ================================================================== -->
+        <div id="modalBiblioteca"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10001; overflow-y:auto;">
+            <div
+                style="max-width:900px; margin:30px auto; background:white; border-radius:12px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; height:90vh;">
+
+                <!-- Cabeçalho -->
+                <div
+                    style="padding:20px; background:#10b981; color:white; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3 style="margin:0;">📚 Biblioteca de Atividades Compartilhadas</h3>
+                        <small style="opacity:0.9;">Crie, compartilhe e use atividades de outros professores</small>
+                    </div>
+                    <button onclick="fecharBiblioteca()"
+                        style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
+                </div>
+
+                <!-- Corpo -->
+                <div style="flex:1; overflow-y:auto; padding:20px; background:#f9fafb;">
+                    <!-- Filtros -->
+                    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+                        <input type="text" id="bibliaFiltroBusca" placeholder="🔍 Buscar por título, habilidade..."
+                            oninput="filtrarBiblioteca()"
+                            style="flex:1; min-width:200px; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <select id="bibliaFiltroAno" onchange="filtrarBiblioteca()"
+                            style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="">Todos os anos</option>
+                            <option value="1º">1º Ano</option>
+                            <option value="2º">2º Ano</option>
+                            <option value="3º">3º Ano</option>
+                            <option value="4º">4º Ano</option>
+                            <option value="5º">5º Ano</option>
+                            <option value="6º">6º Ano</option>
+                            <option value="7º">7º Ano</option>
+                            <option value="8º">8º Ano</option>
+                            <option value="9º">9º Ano</option>
+                        </select>
+                        <button onclick="abrirModalNovaAtividadeBiblioteca()"
+                            style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">➕
+                            Nova Atividade</button>
+                    </div>
+
+                    <!-- Lista de Atividades -->
+                    <div id="bibliaListaAtividades">
+                        <p style="text-align:center; color:#666; padding:40px;">⏳ Carregando atividades...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: NOVA ATIVIDADE PARA BIBLIOTECA
+         ================================================================== -->
+        <div id="modalNovaAtividadeBiblioteca"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10002; overflow-y:auto;">
+            <div
+                style="max-width:700px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h3 style="margin:0; color:#10b981;">➕ Nova Atividade para Biblioteca</h3>
+                    <button onclick="fecharModalNovaAtividadeBiblioteca()"
+                        style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📌 Título da Atividade</label>
+                    <input type="text" id="bibliaAtivTitulo" placeholder="Ex: Jogo das Frações Equivalentes"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📝 Descrição / Instruções</label>
+                    <textarea id="bibliaAtivDescricao" rows="3" placeholder="Descreva como aplicar a atividade..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">🎯 Habilidade BNCC
+                            (AE)</label>
+                        <input type="text" id="bibliaAtivAE" placeholder="Ex: EF06MA01"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📚 Ano Escolar</label>
+                        <select id="bibliaAtivAno"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="">Selecione...</option>
+                            <option value="1º">1º Ano</option>
+                            <option value="2º">2º Ano</option>
+                            <option value="3º">3º Ano</option>
+                            <option value="4º">4º Ano</option>
+                            <option value="5º">5º Ano</option>
+                            <option value="6º">6º Ano</option>
+                            <option value="7º">7º Ano</option>
+                            <option value="8º">8º Ano</option>
+                            <option value="9º">9º Ano</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📋 Tipo de Atividade</label>
+                    <select id="bibliaAtivTipo"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="jogo">🎲 Jogo Pedagógico</option>
+                        <option value="exercicios">📝 Lista de Exercícios</option>
+                        <option value="problemas">🧩 Resolução de Problemas</option>
+                        <option value="atividade_manual">✂️ Atividade Manual/Recorte</option>
+                        <option value="digital">💻 Atividade Digital</option>
+                        <option value="avaliacao">📊 Avaliação Diagnóstica</option>
+                        <option value="outro">📦 Outro</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📄 Conteúdo da Atividade
+                        (texto)</label>
+                    <textarea id="bibliaAtivConteudo" rows="6"
+                        placeholder="Cole aqui o conteúdo da atividade (perguntas, instruções, etc.)..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🔗 Link do Arquivo (Google Drive,
+                        Dropbox, etc.)</label>
+                    <input type="url" id="bibliaAtivLink" placeholder="https://drive.google.com/..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                    <small style="color:#666;">Cole o link compartilhável do arquivo (PDF, imagem, vídeo, etc.)</small>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🏷️ Tags (separadas por
+                        vírgula)</label>
+                    <input type="text" id="bibliaAtivTags" placeholder="Ex: frações, matemática, concreto, lúdico"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                    <button onclick="fecharModalNovaAtividadeBiblioteca()"
+                        style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    <button onclick="salvarAtividadeBiblioteca()"
+                        style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                        Publicar na Biblioteca</button>
                 </div>
             </div>
         </div>
