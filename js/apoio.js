@@ -964,54 +964,55 @@ async function carregarAtividadesDoCaso(casoId) {
 // ========================================================================
 // 🔔 ITEM 9: BADGE DE NOTIFICAÇÃO NO MENU
 // ========================================================================
-async function atualizarBadgeApoio() {
-    console.log('🔔 [BADGE] Atualizando notificações...');
+// ========================================================================
+// 🔔 ITEM 9: BADGE - Some quando o professor ABRE a View de Colaboração
+// ========================================================================
+async function atualizarBadgeApoio(forcarVisao = false) {
+    console.log('🔔 [BADGE] Verificando notificações... forcarVisao:', forcarVisao);
     const badge = document.getElementById('badgeApoioColab');
-    if (!badge) {
-        console.warn('⚠️ [BADGE] Elemento não encontrado no DOM');
-        return;
-    }
-
+    if (!badge) return;
+    
     const meuId = localStorage.getItem('sb_uid');
     if (!meuId) return;
-
+    
     try {
-        // Conta casos "Aguardando Minha Ação":
-        // - Não concluídos
-        // - O outro professor já aprovou, mas eu ainda não
-        const { data: casosPendentes, error: err1 } = await supabase
+        // Se forcarVisao = true, significa que o professor abriu a view
+        // Então zera o badge imediatamente
+        if (forcarVisao) {
+            console.log('👁️ [BADGE] Professor abriu a view, zerando badge');
+            badge.style.display = 'none';
+            badge.textContent = '0';
+            return;
+        }
+        
+        // Caso contrário, conta as notificações pendentes
+        const { data: casos, error } = await supabase
             .from('apoio_pedagogico')
-            .select('id')
+            .select('id, professor_regular_id, professor_apoio_id, aprovacao_regular, aprovacao_apoio, status_global')
             .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
             .neq('status_global', 'concluido');
-
-        if (err1) throw err1;
-
-        // Filtra os que estão "aguardando minha ação"
-        const aguardandoMinhaAcao = (casosPendentes || []).filter(c => {
-            const ehRegular = c.professor_regular_id === meuId;
-            const ehApoio = c.professor_apoio_id === meuId;
-            const aprovacaoMinha = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
-            const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
-            return !aprovacaoMinha && aprovacaoOutro;
-        });
-
-        // Conta comentários novos dirigidos a mim (onde eu não sou o autor)
-        const { data: comentariosNovos, error: err2 } = await supabase
-            .from('apoio_comentarios')
-            .select('id')
-            .in('apoio_id', (casosPendentes || []).map(c => c.id))
-            .neq('autor_id', meuId);
-
-        if (err2) throw err2;
-
-        // Total = casos aguardando + comentários novos
-        const total = aguardandoMinhaAcao.length + (comentariosNovos?.length || 0);
-
-        console.log('🔔 [BADGE] Casos aguardando:', aguardandoMinhaAcao.length, '| Comentários novos:', comentariosNovos?.length || 0, '| Total:', total);
-
-        if (total > 0) {
-            badge.textContent = total > 99 ? '99+' : total;
+        
+        if (error) throw error;
+        
+        let notificacoesPendentes = 0;
+        
+        if (casos) {
+            casos.forEach(c => {
+                const ehRegular = c.professor_regular_id === meuId;
+                const minhaAprovacao = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
+                const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
+                
+                // Se o outro já aprovou e eu ainda não -> Notificação pendente
+                if (aprovacaoOutro && !minhaAprovacao) {
+                    notificacoesPendentes++;
+                }
+            });
+        }
+        
+        console.log('🔔 [BADGE] Notificações pendentes:', notificacoesPendentes);
+        
+        if (notificacoesPendentes > 0) {
+            badge.textContent = notificacoesPendentes > 99 ? '99+' : notificacoesPendentes;
             badge.style.display = 'inline-block';
             badge.style.animation = 'pulse 2s infinite';
         } else {
@@ -1021,7 +1022,6 @@ async function atualizarBadgeApoio() {
         console.error('❌ [BADGE] Erro:', e);
     }
 }
-
 // Animação de pulso para o badge
 if (!document.getElementById('badge-pulse-style')) {
     const style = document.createElement('style');
