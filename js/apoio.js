@@ -17,41 +17,41 @@ async function carregarListaApoio() {
     console.log('📚 [APOIO] Carregando lista de casos...');
     var container = document.getElementById('listaApoioContainer');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">⏳ Carregando...</p>';
-    
+
     var meuId = localStorage.getItem('sb_uid');
-    
+
     try {
         var r = await supabase
             .from('apoio_pedagogico')
             .select('*')
             .or('professor_regular_id.eq.' + meuId + ',professor_apoio_id.eq.' + meuId + ',criado_por.eq.' + meuId)
             .order('created_at', { ascending: false });
-        
+
         if (r.error) throw r.error;
-        
+
         var perfis = r.data || [];
-        
+
         if (perfis.length === 0) {
             container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento. Clique em "➕ Novo Aluno em Apoio" para começar!</p>';
             return;
         }
-        
+
         // Busca alunos, turmas e professores para montar os nomes
         var rAlunos = await supabase.from('alunos').select('id, nome_completo, numero_chamada');
         var mapaAlunos = {};
         (rAlunos.data || []).forEach(a => mapaAlunos[a.id] = a);
-        
+
         var rTurmas = await supabase.from('turmas').select('id, nome');
         var mapaTurmas = {};
         (rTurmas.data || []).forEach(t => mapaTurmas[t.id] = t);
-        
+
         var rProfs = await supabase.from('perfis').select('id, nome_completo');
         var mapaProfs = {};
         (rProfs.data || []).forEach(p => mapaProfs[p.id] = p);
-        
-        container.innerHTML = perfis.map(function(perfil) {
+
+        container.innerHTML = perfis.map(function (perfil) {
             var aluno = mapaAlunos[perfil.aluno_id];
             var turma = mapaTurmas[perfil.turma_id];
             var profApoio = mapaProfs[perfil.professor_apoio_id];
@@ -61,28 +61,28 @@ async function carregarListaApoio() {
             var apoioNome = profApoio ? profApoio.nome_completo : 'Não definido';
             var vinculoNee = perfil.vinculo_nee ? ' <span style="background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:4px; font-size:11px;">🧩 Também NEE</span>' : '';
             var statusCor = perfil.status_global === 'concluido' ? '#10b981' : (perfil.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
-            
+
             return '<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee;">' +
                 '<div>' +
-                    '<strong style="font-size:16px;">' + escaparHTML(chamada + nome) + vinculoNee + '</strong>' +
-                    '<div style="color:#666; font-size:13px; margin-top:4px;">' +
-                        '🏫 ' + turmaNome + ' | ' +
-                        '🎯 ' + (perfil.ae_defasada || 'AE não informada') + ' | ' +
-                        '📊 Nível: ' + (perfil.nivel_defasagem || '-') + ' | ' +
-                        '📋 ' + (perfil.tipo_apoio || 'reforço') +
-                    '</div>' +
-                    '<div style="color:#888; font-size:12px; margin-top:2px;">🧑‍🏫 Apoio: ' + escaparHTML(apoioNome) + '</div>' +
+                '<strong style="font-size:16px;">' + escaparHTML(chamada + nome) + vinculoNee + '</strong>' +
+                '<div style="color:#666; font-size:13px; margin-top:4px;">' +
+                '🏫 ' + turmaNome + ' | ' +
+                '🎯 ' + (perfil.ae_defasada || 'AE não informada') + ' | ' +
+                '📊 Nível: ' + (perfil.nivel_defasagem || '-') + ' | ' +
+                '📋 ' + (perfil.tipo_apoio || 'reforço') +
+                '</div>' +
+                '<div style="color:#888; font-size:12px; margin-top:2px;">🧑‍🏫 Apoio: ' + escaparHTML(apoioNome) + '</div>' +
                 '</div>' +
                 '<div style="text-align:right;">' +
-                    '<span style="background:' + statusCor + '; color:white; padding:4px 8px; border-radius:12px; font-size:11px; text-transform:uppercase;">' + (perfil.status_global || 'aberto').replace('_', ' ') + '</span>' +
-                    '<div style="display:flex; gap:6px; margin-top:8px; justify-content:flex-end;">' +
-                        '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(\'' + perfil.id + '\')">✏️ Editar</button>' +
-                        '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(\'' + perfil.id + '\')">🗑️ Excluir</button>' +
-                    '</div>' +
+                '<span style="background:' + statusCor + '; color:white; padding:4px 8px; border-radius:12px; font-size:11px; text-transform:uppercase;">' + (perfil.status_global || 'aberto').replace('_', ' ') + '</span>' +
+                '<div style="display:flex; gap:6px; margin-top:8px; justify-content:flex-end;">' +
+                '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(\'' + perfil.id + '\')">✏️ Editar</button>' +
+                '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(\'' + perfil.id + '\')">🗑️ Excluir</button>' +
                 '</div>' +
-            '</div>';
+                '</div>' +
+                '</div>';
         }).join('');
-        
+
         console.log('✅ [APOIO] ' + perfis.length + ' casos carregados');
     } catch (e) {
         console.error('❌ [APOIO] Erro:', e);
@@ -95,7 +95,7 @@ async function carregarListaApoio() {
 // ========================================================================
 async function abrirModalNovoApoio() {
     console.log('➕ [APOIO] Abrindo modal novo aluno...');
-    
+
     // Limpa o formulário
     document.getElementById('apoioAlunoId').value = '';
     document.getElementById('modalApoioTitulo').textContent = '➕ Novo Aluno em Apoio Pedagógico';
@@ -105,11 +105,11 @@ async function abrirModalNovoApoio() {
     document.getElementById('apoioAlunoObs').value = '';
     document.getElementById('apoioAlunoStatus').value = 'aberto';
     document.getElementById('apoioAlunoVinculoNee').checked = false;
-    
+
     // Carrega turmas E professores
     await carregarTurmasSelectApoio();
     await carregarProfessoresSelectApoio();
-    
+
     document.getElementById('modalApoioAluno').style.display = 'block';
 }
 
@@ -118,15 +118,15 @@ async function abrirModalNovoApoio() {
 // ========================================================================
 async function editarAlunoApoio(id) {
     console.log('✏️ [APOIO] Editando caso:', id);
-    
+
     var r = await supabase.from('apoio_pedagogico').select('*').eq('id', id).single();
     if (r.error) {
         alert('❌ Erro ao buscar: ' + r.error.message);
         return;
     }
-    
+
     var perfil = r.data;
-    
+
     document.getElementById('apoioAlunoId').value = perfil.id;
     document.getElementById('modalApoioTitulo').textContent = '✏️ Editar Caso de Apoio';
     document.getElementById('apoioAlunoTipo').value = perfil.tipo_apoio || 'reforço';
@@ -135,10 +135,10 @@ async function editarAlunoApoio(id) {
     document.getElementById('apoioAlunoObs').value = perfil.observacoes || '';
     document.getElementById('apoioAlunoStatus').value = perfil.status_global || 'aberto';
     document.getElementById('apoioAlunoVinculoNee').checked = perfil.vinculo_nee || false;
-    
+
     await carregarTurmasSelectApoio();
     await carregarProfessoresSelectApoio();
-    
+
     if (perfil.turma_id) {
         document.getElementById('apoioAlunoTurma').value = perfil.turma_id;
         await carregarAlunosSelectApoio();
@@ -146,11 +146,11 @@ async function editarAlunoApoio(id) {
             document.getElementById('apoioAlunoSelect').value = perfil.aluno_id;
         }
     }
-    
+
     if (perfil.professor_apoio_id) {
         document.getElementById('apoioAlunoProfessorApoio').value = perfil.professor_apoio_id;
     }
-    
+
     document.getElementById('modalApoioAluno').style.display = 'block';
 }
 
@@ -169,11 +169,11 @@ async function salvarAlunoApoio() {
     var status = document.getElementById('apoioAlunoStatus').value;
     var vinculoNee = document.getElementById('apoioAlunoVinculoNee').checked;
     var meuId = localStorage.getItem('sb_uid');
-    
+
     if (!alunoId) { alert('⚠️ Selecione um aluno!'); return; }
     if (!turmaId) { alert('⚠️ Selecione uma turma!'); return; }
     if (!profApoioId) { alert('⚠️ Selecione o professor de apoio!'); return; }
-    
+
     var dados = {
         aluno_id: parseInt(alunoId),
         turma_id: parseInt(turmaId),
@@ -189,7 +189,7 @@ async function salvarAlunoApoio() {
         aprovacao_regular: false,
         aprovacao_apoio: false
     };
-    
+
     try {
         var r;
         if (id) {
@@ -197,9 +197,9 @@ async function salvarAlunoApoio() {
         } else {
             r = await supabase.from('apoio_pedagogico').insert([dados]);
         }
-        
+
         if (r.error) throw r.error;
-        
+
         alert('✅ Aluno em apoio salvo com sucesso!');
         fecharModalApoio();
         carregarListaApoio();
@@ -400,7 +400,7 @@ async function carregarColaboracaoApoio() {
         return;
     }
     carregandoColab = true;
-    
+
     console.log('🤝 [COLAB] Iniciando carregamento...');
     const container = document.getElementById('listaColaboracaoContainer');
     if (!container) {
@@ -412,7 +412,7 @@ async function carregarColaboracaoApoio() {
 
     const meuId = localStorage.getItem('sb_uid');
     console.log('👤 [COLAB] Meu ID:', meuId);
-    
+
     if (!meuId) {
         container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado.</p>';
         carregandoColab = false;
@@ -466,7 +466,7 @@ async function carregarColaboracaoApoio() {
             const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
             const turma = c.turmas?.nome || '?';
             const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
-            
+
             return `<div class="card-caso-colab" data-caso-id="${c.id}" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;">
                 <div>
                     <strong style="font-size:16px;">${nomeAluno}</strong>
@@ -478,17 +478,17 @@ async function carregarColaboracaoApoio() {
                 </div>
             </div>`;
         }).join('');
-        
+
         document.querySelectorAll('.card-caso-colab').forEach(card => {
-            card.addEventListener('click', function() {
+            card.addEventListener('click', function () {
                 const casoId = this.getAttribute('data-caso-id');
                 console.log('🖱️ [COLAB] Clique no caso:', casoId);
                 window.abrirModalColaboracao(casoId);
             });
-            card.addEventListener('mouseover', function() { this.style.background = '#f3f4f6'; });
-            card.addEventListener('mouseout', function() { this.style.background = 'white'; });
+            card.addEventListener('mouseover', function () { this.style.background = '#f3f4f6'; });
+            card.addEventListener('mouseout', function () { this.style.background = 'white'; });
         });
-        
+
         console.log('✅ [COLAB] Renderização concluída!');
     } catch (e) {
         console.error('❌ [COLAB] Erro inesperado:', e);
@@ -576,7 +576,7 @@ async function abrirModalColaboracao(id) {
             return '<div style="display:flex; flex-direction:column; align-items:' + align + ';">' +
                 '<small style="color:#666; margin-bottom:2px;">' + autorLabel + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
                 '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%; word-wrap:break-word;">' + c.mensagem + '</div>' +
-            '</div>';
+                '</div>';
         }).join('');
     }
 
@@ -601,6 +601,10 @@ async function abrirModalColaboracao(id) {
             html = '<span style="color:#999;">Você não é parte deste caso.</span>';
         }
         areaAprov.innerHTML = html;
+    }
+    // 📊 Carrega as notas do aluno
+    if (caso.aluno_id && caso.turma_id) {
+        carregarNotasAlunoModal(caso.aluno_id, caso.turma_id);
     }
     console.log('✅ [COLAB] Modal preenchido com sucesso!');
 }
@@ -665,31 +669,99 @@ function fecharModalColaboracao() {
 async function carregarProfessoresSelectApoio() {
     var select = document.getElementById('apoioAlunoProfessorApoio');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">Carregando professores...</option>';
-    
+
     try {
         var r = await supabase
             .from('perfis')
             .select('id, nome_completo, email, tipo_usuario')
             .in('tipo_usuario', ['professor', 'gestor', 'admin', 'coordenador', 'aee'])
             .order('nome_completo');
-        
+
         if (r.error) throw r.error;
-        
+
         var professores = r.data || [];
         var meuId = localStorage.getItem('sb_uid');
-        
+
         select.innerHTML = '<option value="">Selecione o professor de apoio...</option>' +
-            professores.map(function(p) {
+            professores.map(function (p) {
                 var ehEu = p.id === meuId ? ' (você)' : '';
                 return '<option value="' + p.id + '">' + (p.nome_completo || p.email) + ehEu + '</option>';
             }).join('');
-        
+
         console.log('✅ [APOIO] ' + professores.length + ' professores carregados');
     } catch (e) {
         console.error('❌ [APOIO] Erro ao carregar professores:', e);
         select.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
+}
+
+// ========================================================================
+// 📊 ITEM 13: CARREGAR NOTAS DO ALUNO NO MODAL
+// ========================================================================
+async function carregarNotasAlunoModal(alunoId, turmaId) {
+    console.log('📊 [NOTAS] Carregando notas do aluno:', alunoId, 'turma:', turmaId);
+    const container = document.getElementById('colabNotasLista');
+    if (!container) return;
+
+    container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
+
+    try {
+        // Busca resultados do aluno + dados da prova
+        let { data: resultados, error } = await supabase
+            .from('resultados')
+            .select('*, avaliacoes(nome, bimestre, data_prova, modo_correcao)')
+            .eq('id_aluno', alunoId)
+            .eq('avaliacoes.id_turma', turmaId)
+            .order('avaliacoes.data_prova', { ascending: false });
+
+        if (error) {
+            console.error('❌ [NOTAS] Erro:', error);
+            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Não foi possível carregar as notas.</p>';
+            return;
+        }
+
+        if (!resultados || resultados.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
+            return;
+        }
+
+        // Renderiza as notas
+        container.innerHTML = '<div style="display:flex; flex-direction:column; gap:8px;">' +
+            resultados.map(r => {
+                const prova = r.avaliacoes;
+                const nota = r.nota_final !== null ? r.nota_final.toFixed(1) : '-';
+                const perc = r.percentual_acerto !== null ? r.percentual_acerto.toFixed(0) + '%' : '-';
+                const nivel = r.nivel_saeb || '-';
+                const data = r.data_correcao ? new Date(r.data_correcao).toLocaleDateString('pt-BR') : '-';
+                const bimestre = prova?.bimestre ? prova.bimestre + 'º Bim' : '';
+
+                // Cor baseada no percentual
+                let corNota = '#10b981'; // verde
+                if (r.percentual_acerto < 50) corNota = '#dc3545'; // vermelho
+                else if (r.percentual_acerto < 70) corNota = '#f59e0b'; // amarelo
+
+                return '<div style="padding:10px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + corNota + ';">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                    '<strong style="font-size:13px;">' + (prova?.nome || 'Avaliação') + '</strong>' +
+                    '<span style="background:' + corNota + '; color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">' + nota + ' pts</span>' +
+                    '</div>' +
+                    '<div style="font-size:12px; color:#666; margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">' +
+                    '<span>📅 ' + data + '</span>' +
+                    (bimestre ? '<span>📆 ' + bimestre + '</span>' : '') +
+                    '<span>🎯 ' + perc + ' acerto</span>' +
+                    '<span>📊 Nível: ' + nivel + '</span>' +
+                    '</div>' +
+                    (r.devolutiva ? '<div style="font-size:12px; color:#4b5563; margin-top:4px; font-style:italic; border-top:1px solid #e5e7eb; padding-top:4px;">💬 ' + r.devolutiva + '</div>' : '') +
+                    '</div>';
+            }).join('') +
+            '</div>';
+
+        console.log('✅ [NOTAS] ' + resultados.length + ' avaliações carregadas');
+    } catch (e) {
+        console.error('❌ [NOTAS] Erro inesperado:', e);
+        container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
     }
 }
 
@@ -699,5 +771,6 @@ window.fecharModalColaboracao = fecharModalColaboracao;
 window.enviarComentarioApoio = enviarComentarioApoio;
 window.aprovarFechamento = aprovarFechamento;
 window.filtrarColaboracao = filtrarColaboracao;
+window.carregarNotasAlunoModal = carregarNotasAlunoModal;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
