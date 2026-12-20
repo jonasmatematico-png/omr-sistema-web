@@ -701,64 +701,95 @@ async function carregarProfessoresSelectApoio() {
 // 📊 ITEM 13: CARREGAR NOTAS DO ALUNO NO MODAL
 // ========================================================================
 async function carregarNotasAlunoModal(alunoId, turmaId) {
-    console.log('📊 [NOTAS] Carregando notas do aluno:', alunoId, 'turma:', turmaId);
+    console.log('📊 [NOTAS] Iniciando - aluno:', alunoId, 'turma:', turmaId);
     const container = document.getElementById('colabNotasLista');
     if (!container) return;
-
+    
     container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
-
+    
     try {
-        // Busca resultados do aluno + dados da prova
-        let { data: resultados, error } = await supabase
-            .from('resultados')
-            .select('*, avaliacoes(nome, bimestre, data_prova, modo_correcao)')
-            .eq('id_aluno', alunoId)
-            .eq('avaliacoes.id_turma', turmaId)
-            .order('avaliacoes.data_prova', { ascending: false });
-
-        if (error) {
-            console.error('❌ [NOTAS] Erro:', error);
-            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Não foi possível carregar as notas.</p>';
+        // 🎯 ETAPA 1: Buscar IDs das avaliações da turma
+        console.log('📊 [NOTAS] Etapa 1: buscando avaliações da turma...');
+        const { data: avaliacoes, error: errAv } = await supabase
+            .from('avaliacoes')
+            .select('id, nome, bimestre, data_prova, modo_correcao')
+            .eq('id_turma', turmaId)
+            .order('data_prova', { ascending: false });
+        
+        if (errAv) {
+            console.error('❌ [NOTAS] Erro ao buscar avaliações:', errAv);
+            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao buscar avaliações: ' + errAv.message + '</p>';
             return;
         }
-
+        
+        console.log('📊 [NOTAS] Etapa 1 OK:', avaliacoes?.length || 0, 'avaliações encontradas');
+        
+        if (!avaliacoes || avaliacoes.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma avaliação registrada para esta turma.</p>';
+            return;
+        }
+        
+        // Pega só os IDs
+        const idsAvaliacoes = avaliacoes.map(a => a.id);
+        console.log('📊 [NOTAS] IDs das avaliações:', idsAvaliacoes);
+        
+        // 🎯 ETAPA 2: Buscar resultados do aluno nessas avaliações
+        console.log('📊 [NOTAS] Etapa 2: buscando resultados do aluno...');
+        const { data: resultados, error: errRes } = await supabase
+            .from('resultados')
+            .select('*')
+            .eq('id_aluno', alunoId)
+            .in('id_avaliacao', idsAvaliacoes)
+            .order('id', { ascending: false });
+        
+        if (errRes) {
+            console.error('❌ [NOTAS] Erro ao buscar resultados:', errRes);
+            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao buscar resultados: ' + errRes.message + '</p>';
+            return;
+        }
+        
+        console.log('📊 [NOTAS] Etapa 2 OK:', resultados?.length || 0, 'resultados encontrados');
+        
         if (!resultados || resultados.length === 0) {
             container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
             return;
         }
-
-        // Renderiza as notas
+        
+        // 🎯 ETAPA 3: Montar mapa de avaliações para exibir os nomes
+        const mapaAvaliacoes = {};
+        avaliacoes.forEach(a => { mapaAvaliacoes[a.id] = a; });
+        
+        // 🎯 RENDERIZAR
         container.innerHTML = '<div style="display:flex; flex-direction:column; gap:8px;">' +
             resultados.map(r => {
-                const prova = r.avaliacoes;
-                const nota = r.nota_final !== null ? r.nota_final.toFixed(1) : '-';
-                const perc = r.percentual_acerto !== null ? r.percentual_acerto.toFixed(0) + '%' : '-';
+                const prova = mapaAvaliacoes[r.id_avaliacao];
+                const nota = r.nota_final !== null ? parseFloat(r.nota_final).toFixed(1) : '-';
+                const perc = r.percentual_acerto !== null ? parseFloat(r.percentual_acerto).toFixed(0) + '%' : '-';
                 const nivel = r.nivel_saeb || '-';
                 const data = r.data_correcao ? new Date(r.data_correcao).toLocaleDateString('pt-BR') : '-';
                 const bimestre = prova?.bimestre ? prova.bimestre + 'º Bim' : '';
-
-                // Cor baseada no percentual
-                let corNota = '#10b981'; // verde
-                if (r.percentual_acerto < 50) corNota = '#dc3545'; // vermelho
-                else if (r.percentual_acerto < 70) corNota = '#f59e0b'; // amarelo
-
+                
+                let corNota = '#10b981';
+                if (r.percentual_acerto < 50) corNota = '#dc3545';
+                else if (r.percentual_acerto < 70) corNota = '#f59e0b';
+                
                 return '<div style="padding:10px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + corNota + ';">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                    '<strong style="font-size:13px;">' + (prova?.nome || 'Avaliação') + '</strong>' +
-                    '<span style="background:' + corNota + '; color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">' + nota + ' pts</span>' +
+                        '<strong style="font-size:13px;">' + (prova?.nome || 'Avaliação #' + r.id_avaliacao) + '</strong>' +
+                        '<span style="background:' + corNota + '; color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">' + nota + ' pts</span>' +
                     '</div>' +
                     '<div style="font-size:12px; color:#666; margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">' +
-                    '<span>📅 ' + data + '</span>' +
-                    (bimestre ? '<span>📆 ' + bimestre + '</span>' : '') +
-                    '<span>🎯 ' + perc + ' acerto</span>' +
-                    '<span>📊 Nível: ' + nivel + '</span>' +
+                        '<span>📅 ' + data + '</span>' +
+                        (bimestre ? '<span>📆 ' + bimestre + '</span>' : '') +
+                        '<span>🎯 ' + perc + ' acerto</span>' +
+                        '<span>📊 Nível: ' + nivel + '</span>' +
                     '</div>' +
                     (r.devolutiva ? '<div style="font-size:12px; color:#4b5563; margin-top:4px; font-style:italic; border-top:1px solid #e5e7eb; padding-top:4px;">💬 ' + r.devolutiva + '</div>' : '') +
-                    '</div>';
+                '</div>';
             }).join('') +
-            '</div>';
-
-        console.log('✅ [NOTAS] ' + resultados.length + ' avaliações carregadas');
+        '</div>';
+        
+        console.log('✅ [NOTAS] Renderização concluída!');
     } catch (e) {
         console.error('❌ [NOTAS] Erro inesperado:', e);
         container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
