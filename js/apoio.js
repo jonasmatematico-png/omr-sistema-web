@@ -1209,8 +1209,16 @@ async function carregarPlanosDoCaso() {
 // Abrir modal de novo plano
 function abrirModalNovoPlano() {
     var apoioId = document.getElementById('planoSelecionarCaso').value;
+    
+    // Se o select estiver vazio, pega o primeiro caso disponível
+    if (!apoioId && casosParaPlano && casosParaPlano.length > 0) {
+        apoioId = casosParaPlano[0].id;
+        document.getElementById('planoSelecionarCaso').value = apoioId;
+        console.log('🎯 [PLANO] Select vazio, usando primeiro caso:', apoioId);
+    }
+    
     if (!apoioId) {
-        alert('⚠️ Selecione um caso de apoio primeiro!');
+        alert('⚠️ Nenhum caso de apoio disponível. Crie um aluno em apoio primeiro!');
         return;
     }
     
@@ -1229,6 +1237,7 @@ function abrirModalNovoPlano() {
     document.getElementById('planoResultados').value = '';
     
     document.getElementById('modalPlano').style.display = 'block';
+    console.log('✅ [PLANO] Modal aberto!');
 }
 
 // Editar plano existente
