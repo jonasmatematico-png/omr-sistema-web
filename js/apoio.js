@@ -631,6 +631,8 @@ async function abrirModalColaboracao(id) {
 
     // 📝 Carrega as atividades de IA salvas no caso
     carregarAtividadesDoCaso(caso.id);
+    // 📝 Carrega o plano de recuperação
+    carregarPlanoDoCaso(caso.id);
     console.log('✅ [COLAB] Modal preenchido com sucesso!');
 }
 
@@ -1393,11 +1395,11 @@ async function abrirModalAplicarPlano(planoId) {
         return '<label style="display:flex; align-items:center; gap:10px; padding:10px; border-bottom:1px solid #f0f0f0; cursor:pointer;' + (ehOriginal ? 'background:#f0fdf4; opacity:0.7;' : '') + '">' +
             '<input type="checkbox" class="chk-aluno-aplicar" value="' + c.id + '" ' + (ehOriginal ? 'disabled checked' : '') + ' style="width:18px; height:18px; cursor:pointer;">' +
             '<div style="flex:1;">' +
-                '<div style="font-weight:600; color:#333;">' + nome + '</div>' +
-                '<div style="font-size:12px; color:#666;">🏫 ' + turma + ' | 🎯 ' + (c.ae_defasada || 'AE não informada') + '</div>' +
+            '<div style="font-weight:600; color:#333;">' + nome + '</div>' +
+            '<div style="font-size:12px; color:#666;">🏫 ' + turma + ' | 🎯 ' + (c.ae_defasada || 'AE não informada') + '</div>' +
             '</div>' +
             badge +
-        '</label>';
+            '</label>';
     }).join('');
 
     document.getElementById('modalAplicarPlano').style.display = 'block';
@@ -1469,6 +1471,68 @@ function fecharModalAplicarPlano() {
     planoOriginalId = null;
 }
 
+// ========================================================================
+// 📝 CARREGAR PLANO NO MODAL DE COLABORAÇÃO
+// ========================================================================
+async function carregarPlanoDoCaso(casoId) {
+    console.log('📝 [PLANO-COLAB] Carregando plano do caso:', casoId);
+
+    const container = document.getElementById('colabPlanoLista');
+    if (!container) return;
+
+    container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
+
+    try {
+        ades
+        const { data: planos, error } = await supabase
+            .from('apoio_planos')
+            .select('*')
+            .eq('apoio_id', casoId)
+            .order('created_at', { ascending: false })
+            .limit(1); // Pega o mais recente
+
+        if (error) {
+            console.error('❌ [PLANO-COLAB] Erro:', error);
+            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao carregar plano.</p>';
+            return;
+        }
+
+        if (!planos || planos.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhum plano criado ainda. <a href="#" onclick="navegarPara(\'view-apoio-plano\')" style="color:#4A148C; font-weight:bold;">Criar plano →</a></p>';
+            return;
+        }
+
+        const p = planos[0];
+        const statusInfo = {
+            'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
+            'em_execucao': { cor: '#f59e0b', label: '🔄 Em Execução' },
+            'avaliando': { cor: '#8b5cf6', label: '🔍 Avaliando' },
+            'concluido': { cor: '#10b981', label: '✅ Concluído' }
+        };
+        const info = statusInfo[p.status] || statusInfo['planejamento'];
+
+        container.innerHTML =
+            '<div style="padding:12px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + info.cor + ';">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+            '<strong style="font-size:13px; color:#4A148C;">' + (p.titulo || 'Sem título') + '</strong>' +
+            '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px;">' + info.label + '</span>' +
+            '</div>' +
+            (p.objetivo ? '<div style="font-size:12px; color:#666; margin-bottom:6px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>' : '') +
+            (p.estrategias ? '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>🧠 Estratégias:</strong> ' + p.estrategias.substring(0, 150) + (p.estrategias.length > 150 ? '...' : '') + '</div>' : '') +
+            (p.cronograma ? '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>📅 Cronograma:</strong> ' + p.cronograma.substring(0, 100) + (p.cronograma.length > 100 ? '...' : '') + '</div>' : '') +
+            '<div style="font-size:11px; color:#999; margin-top:8px;">' +
+            (p.data_inicio ? '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
+            (p.data_prevista_fim ? ' | Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR') : '') +
+            '</div>' +
+            '</div>';
+
+        console.log('✅ [PLANO-COLAB] Plano carregado:', p.titulo);
+    } catch (e) {
+        console.error('❌ [PLANO-COLAB] Erro inesperado:', e);
+        container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
+    }
+}
+
 // 🌐 Torna as funções de colaboração acessíveis globalmente
 window.abrirModalColaboracao = abrirModalColaboracao;
 window.fecharModalColaboracao = fecharModalColaboracao;
@@ -1493,5 +1557,6 @@ window.selecionarTodosAlunos = selecionarTodosAlunos;
 window.desmarcarTodosAlunos = desmarcarTodosAlunos;
 window.confirmarAplicacaoPlano = confirmarAplicacaoPlano;
 window.fecharModalAplicarPlano = fecharModalAplicarPlano;
+window.carregarPlanoDoCaso = carregarPlanoDoCaso;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
