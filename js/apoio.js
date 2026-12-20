@@ -359,57 +359,87 @@ var casoAtualId = null;
 
 // 1. Carregar a lista de casos
 async function carregarColaboracaoApoio() {
-    console.log('🤝 [COLAB] Carregando casos...');
+    console.log('🤝 [COLAB] Iniciando carregamento...');
     const container = document.getElementById('listaColaboracaoContainer');
-    if (!container) return;
+    if (!container) {
+        console.error('❌ [COLAB] Container não encontrado!');
+        return;
+    }
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
 
     const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
+    console.log('👤 [COLAB] Meu ID:', meuId);
     
-    // Busca casos onde sou Regular OU Apoio
-    let { data: casos, error } = await supabase
-        .from('apoio_pedagogico')
-        .select('*, alunos(nome_completo, numero_chamada), turmas(nome)')
-        .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
-        .order('created_at', { ascending: false });
-
-    if (error) { console.error(error); container.innerHTML = '❌ Erro ao carregar.'; return; }
-
-    // Filtragem
-    let casosFiltrados = casos.filter(c => {
-        const ehRegular = c.professor_regular_id === meuId;
-        const ehApoio = c.professor_apoio_id === meuId;
-        const concluido = c.status_global === 'concluido';
-        const aprovacaoMinha = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
-        const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
-
-        if (filtroColaboracaoAtual === 'concluidos') return concluido;
-        if (filtroColaboracaoAtual === 'pendentes') return !concluido && !aprovacaoMinha && aprovacaoOutro; // Outro já aprovou, falta eu
-        if (filtroColaboracaoAtual === 'meus') return !concluido && (ehRegular || ehApoio); // Todos que estou envolvido e não acabaram
-        return true;
-    });
-
-    if (casosFiltrados.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+    if (!meuId) {
+        container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado. Faça login novamente.</p>';
         return;
     }
 
-    container.innerHTML = casosFiltrados.map(c => {
-        const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
-        const turma = c.turmas?.nome || '?';
-        const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
+    try {
+        // Tenta com JOIN primeiro
+        console.log('🔍 [COLAB] Buscando casos no Supabase...');
+        let { data: casos, error } = await supabase
+            .from('apoio_pedagogico')
+            .select('*, alunos(nome_completo, numero_chamada), turmas(nome)')
+            .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error('❌ [COLAB] Erro na query:', error);
+            container.innerHTML = `<p style="text-align:center; color:#dc3545;">❌ Erro: ${error.message}</p>`;
+            return;
+        }
+
+        console.log('📦 [COLAB] Casos recebidos:', casos?.length || 0);
+
+        if (!casos || casos.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            return;
+        }
+
+        // Filtragem
+        let casosFiltrados = casos.filter(c => {
+            const ehRegular = c.professor_regular_id === meuId;
+            const ehApoio = c.professor_apoio_id === meuId;
+            const concluido = c.status_global === 'concluido';
+            const aprovacaoMinha = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
+            const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
+
+            if (filtroColaboracaoAtual === 'concluidos') return concluido;
+            if (filtroColaboracaoAtual === 'pendentes') return !concluido && !aprovacaoMinha && aprovacaoOutro;
+            if (filtroColaboracaoAtual === 'meus') return !concluido && (ehRegular || ehApoio);
+            return true;
+        });
+
+        console.log('🔍 [COLAB] Casos filtrados:', casosFiltrados.length);
+
+        if (casosFiltrados.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            return;
+        }
+
+        container.innerHTML = casosFiltrados.map(c => {
+            const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
+            const turma = c.turmas?.nome || '?';
+            const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
+            
+            return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'" onclick="abrirModalColaboracao('${c.id}')">
+                <div>
+                    <strong style="font-size:16px;">${nomeAluno}</strong>
+                    <div style="color:#666; font-size:13px; margin-top:4px;">🏫 ${turma} | 🎯 ${c.ae_defasada || 'AE não informada'}</div>
+                </div>
+                <div style="text-align:right;">
+                    <span style="background:${statusCor}; color:white; padding:4px 8px; border-radius:12px; font-size:11px; text-transform:uppercase;">${c.status_global.replace('_', ' ')}</span>
+                    <div style="font-size:11px; color:#999; margin-top:4px;">Clique para abrir o chat ➔</div>
+                </div>
+            </div>`;
+        }).join('');
         
-        return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'" onclick="abrirModalColaboracao('${c.id}')">
-            <div>
-                <strong style="font-size:16px;">${nomeAluno}</strong>
-                <div style="color:#666; font-size:13px; margin-top:4px;">🏫 ${turma} | 🎯 ${c.ae_defasada || 'AE não informada'}</div>
-            </div>
-            <div style="text-align:right;">
-                <span style="background:${statusCor}; color:white; padding:4px 8px; border-radius:12px; font-size:11px; text-transform:uppercase;">${c.status_global.replace('_', ' ')}</span>
-                <div style="font-size:11px; color:#999; margin-top:4px;">Clique para abrir o chat ➔</div>
-            </div>
-        </div>`;
-    }).join('');
+        console.log('✅ [COLAB] Renderização concluída!');
+    } catch (e) {
+        console.error('❌ [COLAB] Erro inesperado:', e);
+        container.innerHTML = `<p style="text-align:center; color:#dc3545;">❌ Erro: ${e.message}</p>`;
+    }
 }
 
 function filtrarColaboracao(filtro, btn) {
