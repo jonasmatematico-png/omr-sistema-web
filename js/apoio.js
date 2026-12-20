@@ -356,16 +356,24 @@ async function gerarReforcoIA() {
         var r = await fetch(API_BASE_URL + '/api/gerar_reforco', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id_aluno: parseInt(alunoId), ae_defasada: ae, contexto: contexto })
+            body: JSON.stringify({ id_aluno: alunoId, ae_defasada: ae, contexto: contexto })
         });
 
         var j = await r.json();
 
         if (j.sucesso && j.atividade) {
-            resultado.innerHTML = '<div style="background: #f0f4ff; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea;">' +
-                '<h4 style="color: #4A148C; margin-top: 0;">📝 Atividade de Reforço Gerada</h4>' +
+            // 🎯 NOVO: Adiciona botão de salvar ao lado da atividade
+            resultado.innerHTML =
+                '<div style="background: #f0f4ff; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+                '<h4 style="color: #4A148C; margin: 0;">📝 Atividade de Reforço Gerada</h4>' +
+                '<button onclick="salvarAtividadeNoCaso(\'' + alunoId + '\', \'' + ae.replace(/'/g, "\\'") + '\', \'' + contexto.replace(/'/g, "\\'") + '\')" ' +
+                'style="background:#10b981; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:13px;">' +
+                '💾 Salvar no caso do aluno' +
+                '</button>' +
+                '</div>' +
                 '<div style="white-space: pre-wrap; line-height: 1.8;">' + j.atividade + '</div>' +
-                '<p style="text-align: right; font-size: 11px; color: #999; margin-top: 12px;">Gerado por IA</p>' +
+                '<p style="text-align: right; font-size: 11px; color: #999; margin-top: 12px;">Gerado por IA • ' + new Date().toLocaleString('pt-BR') + '</p>' +
                 '</div>';
         } else {
             throw new Error(j.erro || 'Falha ao gerar');
@@ -606,6 +614,9 @@ async function abrirModalColaboracao(id) {
     if (caso.aluno_id && caso.turma_id) {
         carregarNotasAlunoModal(caso.aluno_id, caso.turma_id);
     }
+
+    // 📝 Carrega as atividades de IA salvas no caso
+    carregarAtividadesDoCaso(caso.id);
     console.log('✅ [COLAB] Modal preenchido com sucesso!');
 }
 
@@ -704,9 +715,9 @@ async function carregarNotasAlunoModal(alunoId, turmaId) {
     console.log('📊 [NOTAS] Iniciando - aluno:', alunoId, 'turma:', turmaId);
     const container = document.getElementById('colabNotasLista');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
-    
+
     try {
         // 🎯 ETAPA 1: Buscar IDs das avaliações da turma
         console.log('📊 [NOTAS] Etapa 1: buscando avaliações da turma...');
@@ -715,24 +726,24 @@ async function carregarNotasAlunoModal(alunoId, turmaId) {
             .select('id, nome, bimestre, data_prova, modo_correcao')
             .eq('id_turma', turmaId)
             .order('data_prova', { ascending: false });
-        
+
         if (errAv) {
             console.error('❌ [NOTAS] Erro ao buscar avaliações:', errAv);
             container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao buscar avaliações: ' + errAv.message + '</p>';
             return;
         }
-        
+
         console.log('📊 [NOTAS] Etapa 1 OK:', avaliacoes?.length || 0, 'avaliações encontradas');
-        
+
         if (!avaliacoes || avaliacoes.length === 0) {
             container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma avaliação registrada para esta turma.</p>';
             return;
         }
-        
+
         // Pega só os IDs
         const idsAvaliacoes = avaliacoes.map(a => a.id);
         console.log('📊 [NOTAS] IDs das avaliações:', idsAvaliacoes);
-        
+
         // 🎯 ETAPA 2: Buscar resultados do aluno nessas avaliações
         console.log('📊 [NOTAS] Etapa 2: buscando resultados do aluno...');
         const { data: resultados, error: errRes } = await supabase
@@ -741,24 +752,24 @@ async function carregarNotasAlunoModal(alunoId, turmaId) {
             .eq('id_aluno', alunoId)
             .in('id_avaliacao', idsAvaliacoes)
             .order('id', { ascending: false });
-        
+
         if (errRes) {
             console.error('❌ [NOTAS] Erro ao buscar resultados:', errRes);
             container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao buscar resultados: ' + errRes.message + '</p>';
             return;
         }
-        
+
         console.log('📊 [NOTAS] Etapa 2 OK:', resultados?.length || 0, 'resultados encontrados');
-        
+
         if (!resultados || resultados.length === 0) {
             container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
             return;
         }
-        
+
         // 🎯 ETAPA 3: Montar mapa de avaliações para exibir os nomes
         const mapaAvaliacoes = {};
         avaliacoes.forEach(a => { mapaAvaliacoes[a.id] = a; });
-        
+
         // 🎯 RENDERIZAR
         container.innerHTML = '<div style="display:flex; flex-direction:column; gap:8px;">' +
             resultados.map(r => {
@@ -768,30 +779,173 @@ async function carregarNotasAlunoModal(alunoId, turmaId) {
                 const nivel = r.nivel_saeb || '-';
                 const data = r.data_correcao ? new Date(r.data_correcao).toLocaleDateString('pt-BR') : '-';
                 const bimestre = prova?.bimestre ? prova.bimestre + 'º Bim' : '';
-                
+
                 let corNota = '#10b981';
                 if (r.percentual_acerto < 50) corNota = '#dc3545';
                 else if (r.percentual_acerto < 70) corNota = '#f59e0b';
-                
+
                 return '<div style="padding:10px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + corNota + ';">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                        '<strong style="font-size:13px;">' + (prova?.nome || 'Avaliação #' + r.id_avaliacao) + '</strong>' +
-                        '<span style="background:' + corNota + '; color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">' + nota + ' pts</span>' +
+                    '<strong style="font-size:13px;">' + (prova?.nome || 'Avaliação #' + r.id_avaliacao) + '</strong>' +
+                    '<span style="background:' + corNota + '; color:white; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:bold;">' + nota + ' pts</span>' +
                     '</div>' +
                     '<div style="font-size:12px; color:#666; margin-top:4px; display:flex; gap:10px; flex-wrap:wrap;">' +
-                        '<span>📅 ' + data + '</span>' +
-                        (bimestre ? '<span>📆 ' + bimestre + '</span>' : '') +
-                        '<span>🎯 ' + perc + ' acerto</span>' +
-                        '<span>📊 Nível: ' + nivel + '</span>' +
+                    '<span>📅 ' + data + '</span>' +
+                    (bimestre ? '<span>📆 ' + bimestre + '</span>' : '') +
+                    '<span>🎯 ' + perc + ' acerto</span>' +
+                    '<span>📊 Nível: ' + nivel + '</span>' +
                     '</div>' +
                     (r.devolutiva ? '<div style="font-size:12px; color:#4b5563; margin-top:4px; font-style:italic; border-top:1px solid #e5e7eb; padding-top:4px;">💬 ' + r.devolutiva + '</div>' : '') +
-                '</div>';
+                    '</div>';
             }).join('') +
-        '</div>';
-        
+            '</div>';
+
         console.log('✅ [NOTAS] Renderização concluída!');
     } catch (e) {
         console.error('❌ [NOTAS] Erro inesperado:', e);
+        container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
+    }
+}
+
+// ========================================================================
+// 💾 ITEM 8: SALVAR ATIVIDADE GERADA PELA IA NO CASO DE APOIO
+// ========================================================================
+async function salvarAtividadeNoCaso(alunoId, ae, contexto) {
+    console.log('💾 [ATIVIDADE] Salvando atividade no caso do aluno:', alunoId);
+
+    const meuId = localStorage.getItem('sb_uid');
+
+    // 🎯 ETAPA 1: Descobrir o ID do caso de apoio deste aluno
+    const { data: caso, error: errCaso } = await supabase
+        .from('apoio_pedagogico')
+        .select('id, aluno_id')
+        .eq('aluno_id', parseInt(alunoId))
+        .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+    if (errCaso || !caso) {
+        alert('⚠️ Não encontrei um caso de apoio aberto para este aluno. Crie um caso primeiro em "Alunos em Acompanhamento".');
+        console.error('❌ [ATIVIDADE] Erro ao buscar caso:', errCaso);
+        return;
+    }
+
+    console.log('✅ [ATIVIDADE] Caso encontrado:', caso.id);
+
+    // 🎯 ETAPA 2: Pegar o texto da atividade gerada
+    const divAtividade = document.querySelector('#apoioResultadoIA > div > div[style*="white-space"]');
+    if (!divAtividade) {
+        alert('⚠️ Não encontrei a atividade gerada na tela.');
+        return;
+    }
+    const atividadeTexto = divAtividade.innerText;
+
+    // 🎯 ETAPA 3: Montar o prompt usado (para auditoria)
+    const promptUsado = `Você é um professor especialista em recuperação de aprendizagem. Gere uma atividade de reforço personalizada. AE defasada: ${ae}. Contexto: ${contexto || 'Sem contexto adicional'}.`;
+
+    // 🎯 ETAPA 4: Salvar no Supabase
+    const { error: errInsert } = await supabase
+        .from('apoio_atividades')
+        .insert([{
+            apoio_id: caso.id,
+            professor_id: meuId,
+            ae_defasada: ae,
+            contexto: contexto,
+            atividade_texto: atividadeTexto,
+            modelo_ia: 'qwen/qwen3.8-27b',
+            prompt_usado: promptUsado
+        }]);
+
+    if (errInsert) {
+        console.error('❌ [ATIVIDADE] Erro ao salvar:', errInsert);
+        alert('❌ Erro ao salvar: ' + errInsert.message);
+        return;
+    }
+
+    console.log('✅ [ATIVIDADE] Atividade salva com sucesso!');
+    alert('✅ Atividade salva no caso do aluno!\n\nAgora o outro professor pode vê-la na aba de Colaboração.');
+
+    // 🎯 ETAPA 5: Mudar status do caso para "em_andamento" automaticamente
+    await supabase
+        .from('apoio_pedagogico')
+        .update({ status_global: 'em_andamento' })
+        .eq('id', caso.id)
+        .eq('status_global', 'aberto'); // só muda se ainda estiver aberto
+
+    // 🎯 ETAPA 6: Desabilitar o botão para não duplicar
+    const btnSalvar = document.querySelector('#apoioResultadoIA button[onclick*="salvarAtividadeNoCaso"]');
+    if (btnSalvar) {
+        btnSalvar.textContent = '✅ Salva!';
+        btnSalvar.style.background = '#6b7280';
+        btnSalvar.disabled = true;
+    }
+}
+
+// ========================================================================
+// 📝 ITEM 8: CARREGAR ATIVIDADES SALVAS NO CASO
+// ========================================================================
+async function carregarAtividadesDoCaso(casoId) {
+    console.log('📝 [ATIVIDADES] Carregando atividades do caso:', casoId);
+    
+    // Cria a seção no modal (se não existir)
+    let container = document.getElementById('colabAtividadesArea');
+    if (!container) {
+        // Cria a seção dinamicamente entre o Histórico de Notas e o Chat
+        const chatArea = document.getElementById('colabChatArea');
+        if (!chatArea) return;
+        
+        container = document.createElement('div');
+        container.id = 'colabAtividadesArea';
+        container.style.cssText = 'background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #8b5cf6;';
+        chatArea.parentNode.insertBefore(container, chatArea);
+    }
+    
+    container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando atividades...</p>';
+    
+    try {
+        const { data: atividades, error } = await supabase
+            .from('apoio_atividades')
+            .select('*')
+            .eq('apoio_id', casoId)
+            .order('created_at', { ascending: false });
+        
+        if (error) {
+            console.error('❌ [ATIVIDADES] Erro:', error);
+            container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao carregar atividades.</p>';
+            return;
+        }
+        
+        if (!atividades || atividades.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma atividade de reforço gerada ainda para este caso.</p>';
+            return;
+        }
+        
+        container.innerHTML = 
+            '<h4 style="margin:0 0 10px 0; color:#5b21b6; font-size:14px;">📝 Atividades de Reforço Geradas (' + atividades.length + ')</h4>' +
+            '<div style="display:flex; flex-direction:column; gap:10px;">' +
+            atividades.map((a, idx) => {
+                const data = new Date(a.created_at).toLocaleString('pt-BR');
+                const preview = a.atividade_texto.substring(0, 200) + (a.atividade_texto.length > 200 ? '...' : '');
+                return '<div style="padding:12px; background:#f5f3ff; border-radius:6px; border-left:3px solid #8b5cf6;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                        '<strong style="font-size:13px; color:#5b21b6;">Atividade #' + (atividades.length - idx) + '</strong>' +
+                        '<span style="font-size:11px; color:#666;">📅 ' + data + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:12px; color:#666; margin-bottom:6px;">' +
+                        '🎯 AE: ' + (a.ae_defasada || '-') + ' | 🤖 Modelo: ' + (a.modelo_ia || 'IA') +
+                    '</div>' +
+                    '<details style="font-size:12px; color:#4b5563;">' +
+                        '<summary style="cursor:pointer; font-weight:600; color:#6d28d9;">Ver atividade completa</summary>' +
+                        '<div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:white; border-radius:4px; max-height:300px; overflow-y:auto;">' + a.atividade_texto + '</div>' +
+                    '</details>' +
+                '</div>';
+            }).join('') +
+            '</div>';
+        
+        console.log('✅ [ATIVIDADES] ' + atividades.length + ' atividades carregadas');
+    } catch (e) {
+        console.error('❌ [ATIVIDADES] Erro inesperado:', e);
         container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
     }
 }
@@ -803,5 +957,7 @@ window.enviarComentarioApoio = enviarComentarioApoio;
 window.aprovarFechamento = aprovarFechamento;
 window.filtrarColaboracao = filtrarColaboracao;
 window.carregarNotasAlunoModal = carregarNotasAlunoModal;
+window.salvarAtividadeNoCaso = salvarAtividadeNoCaso;
+window.carregarAtividadesDoCaso = carregarAtividadesDoCaso;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
