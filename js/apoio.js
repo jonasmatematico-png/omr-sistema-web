@@ -455,7 +455,7 @@ async function carregarColaboracaoApoio() {
             const turma = c.turmas?.nome || '?';
             const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
 
-            return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'" onclick="abrirModalColaboracao('${c.id}')">
+            return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'onclick="window.abrirModalColaboracao('${c.id}')">
                 <div>
                     <strong style="font-size:16px;">${nomeAluno}</strong>
                     <div style="color:#666; font-size:13px; margin-top:4px;">🏫 ${turma} | 🎯 ${c.ae_defasada || 'AE não informada'}</div>
@@ -644,3 +644,12 @@ async function carregarProfessoresSelectApoio() {
         select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
 }
+
+// 🌐 Torna as funções de colaboração acessíveis globalmente
+window.abrirModalColaboracao = abrirModalColaboracao;
+window.fecharModalColaboracao = fecharModalColaboracao;
+window.enviarComentarioApoio = enviarComentarioApoio;
+window.aprovarFechamento = aprovarFechamento;
+window.filtrarColaboracao = filtrarColaboracao;
+
+console.log('✅ [COLAB] Funções exportadas para o escopo global!');
