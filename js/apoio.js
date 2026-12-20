@@ -1090,6 +1090,235 @@ async function excluirCasoApoio(id) {
     }
 }
 
+// ========================================================================
+// 🎯 ITEM 6: PLANO DE RECUPERAÇÃO
+// ========================================================================
+var casosParaPlano = [];
+
+// Carrega a lista de casos no select da View de Planos
+async function carregarCasosParaPlano() {
+    console.log('🎯 [PLANO] Carregando casos...');
+    var select = document.getElementById('planoSelecionarCaso');
+    if (!select) return;
+    
+    select.innerHTML = '<option value="">Carregando...</option>';
+    var meuId = localStorage.getItem('sb_uid');
+    
+    try {
+        var r = await supabase
+            .from('apoio_pedagogico')
+            .select('id, aluno_id, turma_id, ae_defasada, status_global')
+            .or('professor_regular_id.eq.' + meuId + ',professor_apoio_id.eq.' + meuId + ',criado_por.eq.' + meuId)
+            .neq('status_global', 'concluido')
+            .order('created_at', { ascending: false });
+        
+        if (r.error) throw r.error;
+        
+        casosParaPlano = r.data || [];
+        
+        if (casosParaPlano.length === 0) {
+            select.innerHTML = '<option value="">Nenhum caso ativo. Crie um aluno em apoio primeiro.</option>';
+            return;
+        }
+        
+        // Busca nomes dos alunos
+        var rAlunos = await supabase.from('alunos').select('id, nome_completo');
+        var mapaAlunos = {};
+        (rAlunos.data || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+        
+        select.innerHTML = '<option value="">Selecione o caso...</option>' +
+            casosParaPlano.map(function(c) {
+                var nome = mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id;
+                return '<option value="' + c.id + '">' + nome + ' | ' + (c.ae_defasada || 'AE não informada') + '</option>';
+            }).join('');
+    } catch (e) {
+        console.error('❌ [PLANO] Erro:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
+}
+
+// Carrega os planos do caso selecionado
+async function carregarPlanosDoCaso() {
+    var apoioId = document.getElementById('planoSelecionarCaso').value;
+    var container = document.getElementById('listaPlanosContainer');
+    if (!container) return;
+    
+    if (!apoioId) {
+        container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os planos.</p>';
+        return;
+    }
+    
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando planos...</p>';
+    
+    try {
+        var r = await supabase
+            .from('apoio_planos')
+            .select('*')
+            .eq('apoio_id', apoioId)
+            .order('created_at', { ascending: false });
+        
+        if (r.error) throw r.error;
+        
+        var planos = r.data || [];
+        
+        if (planos.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#666; padding:40px; background:#f9fafb; border-radius:8px;">' +
+                '📭 Nenhum plano criado para este caso.<br><br>' +
+                '<button onclick="abrirModalNovoPlano()" style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer;">➕ Criar Primeiro Plano</button>' +
+            '</div>';
+            return;
+        }
+        
+        var statusInfo = {
+            'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
+            'em_execucao': { cor: '#f59e0b', label: '🔄 Em Execução' },
+            'avaliando': { cor: '#8b5cf6', label: '🔍 Avaliando' },
+            'concluido': { cor: '#10b981', label: '✅ Concluído' }
+        };
+        
+        container.innerHTML = planos.map(function(p) {
+            var info = statusInfo[p.status] || statusInfo['planejamento'];
+            return '<div style="background:white; padding:20px; border-radius:8px; margin-bottom:15px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid ' + info.cor + ';">' +
+                '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">' +
+                    '<div>' +
+                        '<h4 style="margin:0; color:#4A148C;">' + (p.titulo || 'Sem título') + '</h4>' +
+                        '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px; display:inline-block; margin-top:4px;">' + info.label + '</span>' +
+                    '</div>' +
+                    '<div style="display:flex; gap:6px;">' +
+                        '<button onclick="editarPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">✏️ Editar</button>' +
+                        '<button onclick="excluirPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">🗑️</button>' +
+                    '</div>' +
+                '</div>' +
+                (p.objetivo ? '<div style="margin-bottom:8px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>' : '') +
+                (p.estrategias ? '<div style="margin-bottom:8px; white-space:pre-wrap;"><strong>🧠 Estratégias:</strong> ' + p.estrategias + '</div>' : '') +
+                (p.cronograma ? '<div style="margin-bottom:8px; white-space:pre-wrap;"><strong>📅 Cronograma:</strong> ' + p.cronograma + '</div>' : '') +
+                (p.indicadores ? '<div style="margin-bottom:8px;"><strong>📏 Indicadores:</strong> ' + p.indicadores + '</div>' : '') +
+                (p.resultados ? '<div style="background:#d1fae5; padding:10px; border-radius:6px; margin-top:10px;"><strong>🏆 Resultados:</strong> ' + p.resultados + '</div>' : '') +
+                '<div style="font-size:12px; color:#999; margin-top:10px;">' +
+                    (p.data_inicio ? '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
+                    (p.data_prevista_fim ? ' | 📆 Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR') : '') +
+                '</div>' +
+            '</div>';
+        }).join('');
+    } catch (e) {
+        console.error('❌ [PLANO] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545;">❌ ' + e.message + '</p>';
+    }
+}
+
+// Abrir modal de novo plano
+function abrirModalNovoPlano() {
+    var apoioId = document.getElementById('planoSelecionarCaso').value;
+    if (!apoioId) {
+        alert('⚠️ Selecione um caso de apoio primeiro!');
+        return;
+    }
+    
+    document.getElementById('planoId').value = '';
+    document.getElementById('planoApoioId').value = apoioId;
+    document.getElementById('modalPlanoTitulo').textContent = '➕ Novo Plano de Recuperação';
+    document.getElementById('planoTitulo').value = '';
+    document.getElementById('planoObjetivo').value = '';
+    document.getElementById('planoEstrategias').value = '';
+    document.getElementById('planoRecursos').value = '';
+    document.getElementById('planoCronograma').value = '';
+    document.getElementById('planoIndicadores').value = '';
+    document.getElementById('planoStatus').value = 'planejamento';
+    document.getElementById('planoInicio').value = new Date().toISOString().split('T')[0];
+    document.getElementById('planoFim').value = '';
+    document.getElementById('planoResultados').value = '';
+    
+    document.getElementById('modalPlano').style.display = 'block';
+}
+
+// Editar plano existente
+async function editarPlano(id) {
+    var r = await supabase.from('apoio_planos').select('*').eq('id', id).single();
+    if (r.error) {
+        alert('❌ Erro: ' + r.error.message);
+        return;
+    }
+    
+    var p = r.data;
+    document.getElementById('planoId').value = p.id;
+    document.getElementById('planoApoioId').value = p.apoio_id;
+    document.getElementById('modalPlanoTitulo').textContent = '✏️ Editar Plano';
+    document.getElementById('planoTitulo').value = p.titulo || '';
+    document.getElementById('planoObjetivo').value = p.objetivo || '';
+    document.getElementById('planoEstrategias').value = p.estrategias || '';
+    document.getElementById('planoRecursos').value = p.recursos || '';
+    document.getElementById('planoCronograma').value = p.cronograma || '';
+    document.getElementById('planoIndicadores').value = p.indicadores || '';
+    document.getElementById('planoStatus').value = p.status || 'planejamento';
+    document.getElementById('planoInicio').value = p.data_inicio || '';
+    document.getElementById('planoFim').value = p.data_prevista_fim || '';
+    document.getElementById('planoResultados').value = p.resultados || '';
+    
+    document.getElementById('modalPlano').style.display = 'block';
+}
+
+// Salvar plano
+async function salvarPlano() {
+    var id = document.getElementById('planoId').value;
+    var apoioId = document.getElementById('planoApoioId').value;
+    var meuId = localStorage.getItem('sb_uid');
+    
+    var dados = {
+        apoio_id: apoioId,
+        professor_id: meuId,
+        titulo: document.getElementById('planoTitulo').value.trim(),
+        objetivo: document.getElementById('planoObjetivo').value.trim(),
+        estrategias: document.getElementById('planoEstrategias').value.trim(),
+        recursos: document.getElementById('planoRecursos').value.trim(),
+        cronograma: document.getElementById('planoCronograma').value.trim(),
+        indicadores: document.getElementById('planoIndicadores').value.trim(),
+        status: document.getElementById('planoStatus').value,
+        data_inicio: document.getElementById('planoInicio').value || null,
+        data_prevista_fim: document.getElementById('planoFim').value || null,
+        resultados: document.getElementById('planoResultados').value.trim()
+    };
+    
+    if (!dados.titulo) {
+        alert('⚠️ Preencha o título do plano!');
+        return;
+    }
+    
+    try {
+        var r;
+        if (id) {
+            r = await supabase.from('apoio_planos').update(dados).eq('id', id);
+        } else {
+            r = await supabase.from('apoio_planos').insert([dados]);
+        }
+        
+        if (r.error) throw r.error;
+        
+        alert('✅ Plano salvo!');
+        fecharModalPlano();
+        carregarPlanosDoCaso();
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+// Excluir plano
+async function excluirPlano(id) {
+    if (!confirm('Excluir este plano?')) return;
+    
+    var r = await supabase.from('apoio_planos').delete().eq('id', id);
+    if (r.error) {
+        alert('❌ Erro: ' + r.error.message);
+        return;
+    }
+    
+    alert('✅ Plano excluído!');
+    carregarPlanosDoCaso();
+}
+
+function fecharModalPlano() {
+    document.getElementById('modalPlano').style.display = 'none';
+}
+
 // 🌐 Torna as funções de colaboração acessíveis globalmente
 window.abrirModalColaboracao = abrirModalColaboracao;
 window.fecharModalColaboracao = fecharModalColaboracao;
@@ -1102,5 +1331,12 @@ window.carregarAtividadesDoCaso = carregarAtividadesDoCaso;
 window.atualizarBadgeApoio = atualizarBadgeApoio;
 window.excluirCasoApoio = excluirCasoApoio;
 window.excluirAlunoApoio = excluirAlunoApoio;
+window.carregarCasosParaPlano = carregarCasosParaPlano;
+window.carregarPlanosDoCaso = carregarPlanosDoCaso;
+window.abrirModalNovoPlano = abrirModalNovoPlano;
+window.editarPlano = editarPlano;
+window.salvarPlano = salvarPlano;
+window.excluirPlano = excluirPlano;
+window.fecharModalPlano = fecharModalPlano;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');

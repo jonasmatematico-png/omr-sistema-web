@@ -5975,6 +5975,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
                         atualizarBadgeApoio(true); // forcarVisao = true
                     }
                 }
+                if (id === 'view-apoio-plano' && typeof carregarCasosParaPlano === 'function') {
+                    carregarCasosParaPlano();
+                }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
     });
