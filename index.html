@@ -269,8 +269,8 @@
                         📈 Relatórios de Progresso
                     </div>
                     <div class="omr-folha" data-view="view-apoio-colaboracao"
-                            onclick="navegarPara('view-apoio-colaboracao', this)">
-                            🤝 Colaboração Sala Regular + Apoio
+                        onclick="navegarPara('view-apoio-colaboracao', this)">
+                        🤝 Colaboração Sala Regular + Apoio
                     </div>
                 </div>
 
@@ -3595,10 +3595,13 @@
         <!-- ==================================================================
         MODAL: NOVO/EDITAR ALUNO EM APOIO
         ================================================================== -->
-        <div id="modalApoioAluno" class="modal"
+        <!-- ==================================================================
+        MODAL: NOVO/EDITAR ALUNO EM APOIO (VERSÃO CORRETA - APOIO PEDAGÓGICO)
+        ================================================================== -->
+        <div id="modalApoioAluno"
             style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; overflow-y:auto;">
             <div
-                style="max-width:600px; margin:40px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                style="max-width:620px; margin:40px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
                     <h3 id="modalApoioTitulo" style="margin:0; color:#4A148C;">➕ Novo Aluno em Apoio</h3>
                     <button onclick="fecharModalApoio()"
@@ -3607,58 +3610,96 @@
 
                 <input type="hidden" id="apoioAlunoId">
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>🏫 Turma</label>
-                    <select id="apoioAlunoTurma" onchange="carregarAlunosSelectApoio()">
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">🏫 Turma</label>
+                    <select id="apoioAlunoTurma" onchange="carregarAlunosSelectApoio()"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
                         <option value="">Carregando turmas...</option>
                     </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>👤 Aluno</label>
-                    <select id="apoioAlunoSelect">
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">👤 Aluno</label>
+                    <select id="apoioAlunoSelect"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
                         <option value="">Selecione a turma primeiro...</option>
                     </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>🧩 Tipo de NEE</label>
-                    <select id="apoioAlunoTipo">
-                        <option value="">Selecione...</option>
-                        <option value="TEA">TEA (Transtorno do Espectro Autista)</option>
-                        <option value="TDAH">TDAH (Déficit de Atenção e Hiperatividade)</option>
-                        <option value="TEA_TDAH">TEA + TDAH</option>
-                        <option value="DISCALCULIA">Discalculia</option>
-                        <option value="DISLEXIA">Dislexia</option>
-                        <option value="OUTRO">Outro</option>
+                <!-- 🎯 CAMPO NOVO: PROFESSOR DE APOIO (o coração da colaboração!) -->
+                <div
+                    style="margin-bottom:15px; padding:12px; background:#f0f4ff; border-radius:8px; border-left:4px solid #667eea;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#4A148C;">🧑‍🏫 Quem fará o
+                        atendimento no contraturno?</label>
+                    <select id="apoioAlunoProfessorApoio"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="">Carregando professores...</option>
+                    </select>
+                    <small style="color:#666; display:block; margin-top:4px;">
+                        Selecione o professor que vai acompanhar este aluno no Apoio Pedagógico (pode ser você mesmo ou
+                        outro colega).
+                    </small>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">📋 Tipo de
+                        Apoio</label>
+                    <select id="apoioAlunoTipo"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="reforço">📚 Reforço (defasagem pontual)</option>
+                        <option value="recuperacao">🔄 Recuperação (defasagem acumulada)</option>
+                        <option value="nivelamento">📊 Nivelamento (turma heterogênea)</option>
                     </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>📊 Nível de Suporte (1-5)</label>
-                    <select id="apoioAlunoNivel">
-                        <option value="1">1 - Suporte leve</option>
-                        <option value="2">2 - Suporte moderado</option>
-                        <option value="3" selected>3 - Suporte substancial</option>
-                        <option value="4">4 - Suporte muito substancial</option>
-                        <option value="5">5 - Suporte muito intenso</option>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">📊 Nível de Defasagem
+                        (1-5)</label>
+                    <select id="apoioAlunoNivel"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="1">1 - Defasagem leve</option>
+                        <option value="2">2 - Defasagem moderada</option>
+                        <option value="3" selected>3 - Defasagem substancial</option>
+                        <option value="4">4 - Defasagem grave</option>
+                        <option value="5">5 - Defasagem muito grave</option>
                     </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>⏰ Tempo Adicional (minutos)</label>
-                    <input type="number" id="apoioAlunoTempo" value="0" min="0" max="60">
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">🎯 AE Defasada
+                        (Habilidade BNCC)</label>
+                    <input type="text" id="apoioAlunoAE" placeholder="Ex: EF06MA01 - Números naturais"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>🎯 AE Defasada (Habilidade BNCC)</label>
-                    <input type="text" id="apoioAlunoAE" placeholder="Ex: EF06MA01 - Números naturais">
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">📊 Status</label>
+                    <select id="apoioAlunoStatus"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="aberto">🔵 Aberto (aguardando atendimento)</option>
+                        <option value="em_andamento">🟡 Em andamento</option>
+                        <option value="concluido">🟢 Concluído</option>
+                    </select>
                 </div>
 
-                <div class="form-group" style="margin-bottom:15px;">
-                    <label>📝 Observações / Contexto do Aluno</label>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600; color:#333;">📝 Observações /
+                        Contexto do Aluno</label>
                     <textarea id="apoioAlunoObs" rows="3"
-                        placeholder="Ex: Aluno tem dificuldade com frações, gosta de futebol..."></textarea>
+                        placeholder="Ex: Aluno tem dificuldade com frações, precisa de material concreto..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <!-- 🧩 CAMPO NOVO: VÍNCULO COM NEE -->
+                <div
+                    style="margin-bottom:15px; padding:12px; background:#fef3c7; border-radius:6px; border-left:4px solid #f59e0b;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="apoioAlunoVinculoNee" style="width:18px; height:18px;">
+                        <span>🧩 <strong>Este aluno também tem perfil NEE</strong> (atendido pelo AEE)</span>
+                    </label>
+                    <small style="color:#92400e; display:block; margin-top:4px;">
+                        Marque se o aluno também está cadastrado no módulo <strong>Inclusão → Perfis de Alunos</strong>.
+                    </small>
                 </div>
 
                 <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
