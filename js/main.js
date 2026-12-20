@@ -5597,7 +5597,7 @@ const __estruturaInterval = setInterval(() => {
     const navOriginal = window.navegarPara;
     window.navegarPara = function (viewId, el) {
         if (typeof navOriginal === 'function') {
-            try { navOriginal.apply(this, arguments); } catch (e) {}
+            try { navOriginal.apply(this, arguments); } catch (e) { }
         }
         isolarView(viewId);
     };
@@ -5677,7 +5677,7 @@ async function carregarMatrizIA() {
             if (matrizHabilidades.length === 0) {
                 container.innerHTML = '<p style="color:#666; text-align:center;">Nenhuma habilidade encontrada.</p>';
             } else {
-                container.innerHTML = matrizHabilidades.map(function(item) {
+                container.innerHTML = matrizHabilidades.map(function (item) {
                     return '<label class="habilidade-item"><input type="checkbox" value="' + item.codigo + '"> <strong>' + item.codigo + '</strong>: ' + item.habilidade + '</label>';
                 }).join('');
             }
@@ -5691,7 +5691,7 @@ async function carregarMatrizIA() {
 
 async function gerarQuestoesIA() {
     var checkboxes = document.querySelectorAll('#iaListaHabilidades input[type="checkbox"]:checked');
-    var codigos = Array.from(checkboxes).map(function(cb) { return cb.value; });
+    var codigos = Array.from(checkboxes).map(function (cb) { return cb.value; });
     if (codigos.length === 0) { toast('Selecione pelo menos 1 habilidade!', 'error'); return; }
     var btn = document.getElementById('btnGerarIA');
     btn.textContent = '⏳ Gerando...'; btn.disabled = true;
@@ -5716,8 +5716,8 @@ async function gerarQuestoesIA() {
         var j = await r.json();
         if (j.sucesso && j.questoes) {
             var html = '<h4 style="margin-bottom:8px;">Questões Geradas:</h4>';
-            j.questoes.forEach(function(q, idx) {
-                html += '<div class="ia-preview-card"><strong>' + q.codigo + '</strong> (Questão ' + (idx+1) + ')<br>';
+            j.questoes.forEach(function (q, idx) {
+                html += '<div class="ia-preview-card"><strong>' + q.codigo + '</strong> (Questão ' + (idx + 1) + ')<br>';
                 html += '<p style="font-size:13px; margin: 6px 0;"><strong>Enunciado:</strong> ' + q.enunciado + '</p>';
                 if (q.alternativas) {
                     html += '<div style="margin-left: 10px; font-size: 13px;">';
@@ -5795,7 +5795,7 @@ async function identificarHabilidadeIA() {
         var j = await r.json();
         if (j.sucesso && j.resultados) {
             var html = '<h4 style="margin-bottom:8px;">Habilidades Identificadas:</h4>';
-            j.resultados.forEach(function(res) {
+            j.resultados.forEach(function (res) {
                 html += '<div class="ia-preview-card"><strong>' + res.codigo + '</strong> - Aderência: <strong>' + res.aderencia + '%</strong><br><p style="font-size:13px; margin: 6px 0; font-style:italic;">' + res.justificativa + '</p></div>';
             });
             document.getElementById('iaResultadoIdentificar').innerHTML = html;
@@ -5837,7 +5837,7 @@ async function gerarPlanoAula() {
             html += '<h4 style="color:#6f42c1; margin-bottom:8px;">📝 Passo a Passo da Aula:</h4>';
             (p.passo_a_passo || []).forEach((etapa, idx) => {
                 html += '<div style="background:white; padding:12px; margin-bottom:10px; border-radius:6px; border-left:4px solid #6f42c1;">';
-                html += '<strong style="color:#4A148C;">' + (etapa.tempo || '') + ' - ' + (etapa.etapa || 'Etapa ' + (idx+1)) + '</strong><br>';
+                html += '<strong style="color:#4A148C;">' + (etapa.tempo || '') + ' - ' + (etapa.etapa || 'Etapa ' + (idx + 1)) + '</strong><br>';
                 html += '<span style="font-size:14px; color:#333;">' + (etapa.acao || '') + '</span></div>';
             });
             html += '<p style="text-align: center; color: #999; font-size: 11px; margin-top: 16px;">Gerado por IA</p></div>';
@@ -5948,7 +5948,7 @@ console.log('✅ [IA] Funções de IA carregadas!');
 // ========================================================================
 (function gatilhoApoio() {
     // Observa mudanças na classe .active das views do apoio
-    const viewsApoio = ['view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios'];
+    const viewsApoio = ['view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios', 'view-apoio-colaboracao'];
     const jaCarregadas = {};
 
     const observer = new MutationObserver(function (mutacoes) {
@@ -5974,6 +5974,10 @@ console.log('✅ [IA] Funções de IA carregadas!');
             if (id === 'view-apoio-gerar') {
                 if (typeof carregarTurmasApoio === 'function') {
                     carregarTurmasApoio();
+                }
+
+                if (id === 'view-apoio-colaboracao') {
+                    if (typeof carregarColaboracaoApoio === 'function') carregarColaboracaoApoio();
                 }
             }
 
