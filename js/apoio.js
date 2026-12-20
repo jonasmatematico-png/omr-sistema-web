@@ -1476,32 +1476,31 @@ function fecharModalAplicarPlano() {
 // ========================================================================
 async function carregarPlanoDoCaso(casoId) {
     console.log('📝 [PLANO-COLAB] Carregando plano do caso:', casoId);
-
+    
     const container = document.getElementById('colabPlanoLista');
     if (!container) return;
-
+    
     container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
-
+    
     try {
-        ades
         const { data: planos, error } = await supabase
             .from('apoio_planos')
             .select('*')
             .eq('apoio_id', casoId)
             .order('created_at', { ascending: false })
-            .limit(1); // Pega o mais recente
-
+            .limit(1);
+        
         if (error) {
-            console.error('❌ [PLANO-COLAB] Erro:', error);
+            console.error('❌ [PLANO-COLAB] Erro Supabase:', error);
             container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao carregar plano.</p>';
             return;
         }
-
+        
         if (!planos || planos.length === 0) {
-            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhum plano criado ainda. <a href="#" onclick="navegarPara(\'view-apoio-plano\')" style="color:#4A148C; font-weight:bold;">Criar plano →</a></p>';
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhum plano criado ainda.</p>';
             return;
         }
-
+        
         const p = planos[0];
         const statusInfo = {
             'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
@@ -1510,22 +1509,35 @@ async function carregarPlanoDoCaso(casoId) {
             'concluido': { cor: '#10b981', label: '✅ Concluído' }
         };
         const info = statusInfo[p.status] || statusInfo['planejamento'];
-
-        container.innerHTML =
-            '<div style="padding:12px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + info.cor + ';">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-            '<strong style="font-size:13px; color:#4A148C;">' + (p.titulo || 'Sem título') + '</strong>' +
-            '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px;">' + info.label + '</span>' +
-            '</div>' +
-            (p.objetivo ? '<div style="font-size:12px; color:#666; margin-bottom:6px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>' : '') +
-            (p.estrategias ? '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>🧠 Estratégias:</strong> ' + p.estrategias.substring(0, 150) + (p.estrategias.length > 150 ? '...' : '') + '</div>' : '') +
-            (p.cronograma ? '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>📅 Cronograma:</strong> ' + p.cronograma.substring(0, 100) + (p.cronograma.length > 100 ? '...' : '') + '</div>' : '') +
-            '<div style="font-size:11px; color:#999; margin-top:8px;">' +
-            (p.data_inicio ? '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
-            (p.data_prevista_fim ? ' | Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR') : '') +
-            '</div>' +
-            '</div>';
-
+        
+        let html = '<div style="padding:12px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + info.cor + ';">';
+        html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">';
+        html += '<strong style="font-size:13px; color:#4A148C;">' + (p.titulo || 'Sem título') + '</strong>';
+        html += '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px;">' + info.label + '</span>';
+        html += '</div>';
+        
+        if (p.objetivo) {
+            html += '<div style="font-size:12px; color:#666; margin-bottom:6px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>';
+        }
+        if (p.estrategias) {
+            const estrat = p.estrategias.length > 150 ? p.estrategias.substring(0, 150) + '...' : p.estrategias;
+            html += '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>🧠 Estratégias:</strong> ' + estrat + '</div>';
+        }
+        if (p.cronograma) {
+            const cron = p.cronograma.length > 100 ? p.cronograma.substring(0, 100) + '...' : p.cronograma;
+            html += '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>📅 Cronograma:</strong> ' + cron + '</div>';
+        }
+        
+        html += '<div style="font-size:11px; color:#999; margin-top:8px;">';
+        if (p.data_inicio) {
+            html += '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR');
+        }
+        if (p.data_prevista_fim) {
+            html += ' | Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR');
+        }
+        html += '</div></div>';
+        
+        container.innerHTML = html;
         console.log('✅ [PLANO-COLAB] Plano carregado:', p.titulo);
     } catch (e) {
         console.error('❌ [PLANO-COLAB] Erro inesperado:', e);
