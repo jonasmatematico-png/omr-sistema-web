@@ -3,6 +3,13 @@
 // ========================================================================
 console.log('📚 [APOIO] Módulo de Apoio Pedagógico carregado!');
 
+// 🔔 Carrega o badge após 2 segundos (espera o DOM estabilizar)
+setTimeout(function () {
+    if (typeof atualizarBadgeApoio === 'function') {
+        atualizarBadgeApoio();
+    }
+}, 2000);
+
 // 🛡️ Guarda contra chamadas simultâneas
 var carregandoColab = false;
 var carregandoListaApoio = false;
@@ -642,6 +649,8 @@ async function enviarComentarioApoio() {
 
     document.getElementById('colabInputMsg').value = '';
     abrirModalColaboracao(casoAtualId); // Recarrega modal
+    // Atualiza o badge após enviar comentário
+    if (typeof atualizarBadgeApoio === 'function') atualizarBadgeApoio();
 }
 
 // 4. Aprovar Fechamento
@@ -672,6 +681,8 @@ async function aprovarFechamento(tipo) {
 function fecharModalColaboracao() {
     document.getElementById('modalColaboracaoApoio').style.display = 'none';
     casoAtualId = null;
+    // Atualiza o badge após aprovar
+    if (typeof atualizarBadgeApoio === 'function') atualizarBadgeApoio();
 }
 
 // ========================================================================
@@ -887,41 +898,41 @@ async function salvarAtividadeNoCaso(alunoId, ae, contexto) {
 // ========================================================================
 async function carregarAtividadesDoCaso(casoId) {
     console.log('📝 [ATIVIDADES] Carregando atividades do caso:', casoId);
-    
+
     // Cria a seção no modal (se não existir)
     let container = document.getElementById('colabAtividadesArea');
     if (!container) {
         // Cria a seção dinamicamente entre o Histórico de Notas e o Chat
         const chatArea = document.getElementById('colabChatArea');
         if (!chatArea) return;
-        
+
         container = document.createElement('div');
         container.id = 'colabAtividadesArea';
         container.style.cssText = 'background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #8b5cf6;';
         chatArea.parentNode.insertBefore(container, chatArea);
     }
-    
+
     container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando atividades...</p>';
-    
+
     try {
         const { data: atividades, error } = await supabase
             .from('apoio_atividades')
             .select('*')
             .eq('apoio_id', casoId)
             .order('created_at', { ascending: false });
-        
+
         if (error) {
             console.error('❌ [ATIVIDADES] Erro:', error);
             container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao carregar atividades.</p>';
             return;
         }
-        
+
         if (!atividades || atividades.length === 0) {
             container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhuma atividade de reforço gerada ainda para este caso.</p>';
             return;
         }
-        
-        container.innerHTML = 
+
+        container.innerHTML =
             '<h4 style="margin:0 0 10px 0; color:#5b21b6; font-size:14px;">📝 Atividades de Reforço Geradas (' + atividades.length + ')</h4>' +
             '<div style="display:flex; flex-direction:column; gap:10px;">' +
             atividades.map((a, idx) => {
@@ -929,25 +940,100 @@ async function carregarAtividadesDoCaso(casoId) {
                 const preview = a.atividade_texto.substring(0, 200) + (a.atividade_texto.length > 200 ? '...' : '');
                 return '<div style="padding:12px; background:#f5f3ff; border-radius:6px; border-left:3px solid #8b5cf6;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
-                        '<strong style="font-size:13px; color:#5b21b6;">Atividade #' + (atividades.length - idx) + '</strong>' +
-                        '<span style="font-size:11px; color:#666;">📅 ' + data + '</span>' +
+                    '<strong style="font-size:13px; color:#5b21b6;">Atividade #' + (atividades.length - idx) + '</strong>' +
+                    '<span style="font-size:11px; color:#666;">📅 ' + data + '</span>' +
                     '</div>' +
                     '<div style="font-size:12px; color:#666; margin-bottom:6px;">' +
-                        '🎯 AE: ' + (a.ae_defasada || '-') + ' | 🤖 Modelo: ' + (a.modelo_ia || 'IA') +
+                    '🎯 AE: ' + (a.ae_defasada || '-') + ' | 🤖 Modelo: ' + (a.modelo_ia || 'IA') +
                     '</div>' +
                     '<details style="font-size:12px; color:#4b5563;">' +
-                        '<summary style="cursor:pointer; font-weight:600; color:#6d28d9;">Ver atividade completa</summary>' +
-                        '<div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:white; border-radius:4px; max-height:300px; overflow-y:auto;">' + a.atividade_texto + '</div>' +
+                    '<summary style="cursor:pointer; font-weight:600; color:#6d28d9;">Ver atividade completa</summary>' +
+                    '<div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:white; border-radius:4px; max-height:300px; overflow-y:auto;">' + a.atividade_texto + '</div>' +
                     '</details>' +
-                '</div>';
+                    '</div>';
             }).join('') +
             '</div>';
-        
+
         console.log('✅ [ATIVIDADES] ' + atividades.length + ' atividades carregadas');
     } catch (e) {
         console.error('❌ [ATIVIDADES] Erro inesperado:', e);
         container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ Erro: ' + e.message + '</p>';
     }
+}
+
+// ========================================================================
+// 🔔 ITEM 9: BADGE DE NOTIFICAÇÃO NO MENU
+// ========================================================================
+async function atualizarBadgeApoio() {
+    console.log('🔔 [BADGE] Atualizando notificações...');
+    const badge = document.getElementById('badgeApoioColab');
+    if (!badge) {
+        console.warn('⚠️ [BADGE] Elemento não encontrado no DOM');
+        return;
+    }
+
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+
+    try {
+        // Conta casos "Aguardando Minha Ação":
+        // - Não concluídos
+        // - O outro professor já aprovou, mas eu ainda não
+        const { data: casosPendentes, error: err1 } = await supabase
+            .from('apoio_pedagogico')
+            .select('id')
+            .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
+            .neq('status_global', 'concluido');
+
+        if (err1) throw err1;
+
+        // Filtra os que estão "aguardando minha ação"
+        const aguardandoMinhaAcao = (casosPendentes || []).filter(c => {
+            const ehRegular = c.professor_regular_id === meuId;
+            const ehApoio = c.professor_apoio_id === meuId;
+            const aprovacaoMinha = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
+            const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
+            return !aprovacaoMinha && aprovacaoOutro;
+        });
+
+        // Conta comentários novos dirigidos a mim (onde eu não sou o autor)
+        const { data: comentariosNovos, error: err2 } = await supabase
+            .from('apoio_comentarios')
+            .select('id')
+            .in('apoio_id', (casosPendentes || []).map(c => c.id))
+            .neq('autor_id', meuId);
+
+        if (err2) throw err2;
+
+        // Total = casos aguardando + comentários novos
+        const total = aguardandoMinhaAcao.length + (comentariosNovos?.length || 0);
+
+        console.log('🔔 [BADGE] Casos aguardando:', aguardandoMinhaAcao.length, '| Comentários novos:', comentariosNovos?.length || 0, '| Total:', total);
+
+        if (total > 0) {
+            badge.textContent = total > 99 ? '99+' : total;
+            badge.style.display = 'inline-block';
+            badge.style.animation = 'pulse 2s infinite';
+        } else {
+            badge.style.display = 'none';
+        }
+    } catch (e) {
+        console.error('❌ [BADGE] Erro:', e);
+    }
+}
+
+// Animação de pulso para o badge
+if (!document.getElementById('badge-pulse-style')) {
+    const style = document.createElement('style');
+    style.id = 'badge-pulse-style';
+    style.textContent = `
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 // 🌐 Torna as funções de colaboração acessíveis globalmente
@@ -959,5 +1045,6 @@ window.filtrarColaboracao = filtrarColaboracao;
 window.carregarNotasAlunoModal = carregarNotasAlunoModal;
 window.salvarAtividadeNoCaso = salvarAtividadeNoCaso;
 window.carregarAtividadesDoCaso = carregarAtividadesDoCaso;
+window.atualizarBadgeApoio = atualizarBadgeApoio;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');

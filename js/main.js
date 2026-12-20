@@ -5957,9 +5957,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
             if (viewsApoio.indexOf(id) < 0) return;
 
             // 🎯 SEMPRE recarrega quando a view fica active (com delay para esperar o movimento)
-            setTimeout(function() {
+            setTimeout(function () {
                 console.log('📚 [GATILHO] View ' + id + ' ativa, carregando dados...');
-                
+
                 if (id === 'view-apoio-alunos' && typeof carregarListaApoio === 'function') {
                     carregarListaApoio();
                 }
@@ -5968,6 +5968,10 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 }
                 if (id === 'view-apoio-colaboracao' && typeof carregarColaboracaoApoio === 'function') {
                     carregarColaboracaoApoio();
+                }
+                // Atualiza o badge sempre que qualquer view do apoio abrir
+                if (typeof atualizarBadgeApoio === 'function') {
+                    atualizarBadgeApoio();
                 }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
