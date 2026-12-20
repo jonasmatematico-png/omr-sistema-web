@@ -3,6 +3,10 @@
 // ========================================================================
 console.log('📚 [APOIO] Módulo de Apoio Pedagógico carregado!');
 
+// 🛡️ Guarda contra chamadas simultâneas
+var carregandoColab = false;
+var carregandoListaApoio = false;
+
 var apoioAlunos = [];
 var apoioTurmas = [];
 
@@ -386,24 +390,32 @@ console.log('✅ [APOIO] Todas as funções carregadas!');
 // 🤝 VIEW 3: COLABORAÇÃO (LÓGICA COMPLETA)
 // ========================================================================
 
-var filtroColaboracaoAtual = 'pendentes';
+var filtroColaboracaoAtual = 'meus';
 var casoAtualId = null;
 
 // 1. Carregar a lista de casos
 async function carregarColaboracaoApoio() {
+    if (carregandoColab) {
+        console.log('⏳ [COLAB] Já está carregando, ignorando...');
+        return;
+    }
+    carregandoColab = true;
+    
     console.log('🤝 [COLAB] Iniciando carregamento...');
     const container = document.getElementById('listaColaboracaoContainer');
     if (!container) {
         console.error('❌ [COLAB] Container não encontrado!');
+        carregandoColab = false;
         return;
     }
-    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando casos...</p>';
 
     const meuId = localStorage.getItem('sb_uid');
     console.log('👤 [COLAB] Meu ID:', meuId);
     
     if (!meuId) {
         container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado.</p>';
+        carregandoColab = false;
         return;
     }
 
@@ -417,6 +429,7 @@ async function carregarColaboracaoApoio() {
         if (error) {
             console.error('❌ [COLAB] Erro na query:', error);
             container.innerHTML = `<p style="text-align:center; color:#dc3545;">❌ Erro: ${error.message}</p>`;
+            carregandoColab = false;
             return;
         }
 
@@ -424,6 +437,7 @@ async function carregarColaboracaoApoio() {
 
         if (!casos || casos.length === 0) {
             container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            carregandoColab = false;
             return;
         }
 
@@ -444,10 +458,10 @@ async function carregarColaboracaoApoio() {
 
         if (casosFiltrados.length === 0) {
             container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            carregandoColab = false;
             return;
         }
 
-        // 🎯 RENDERIZA OS CARDS SEM onclick INLINE
         container.innerHTML = casosFiltrados.map(c => {
             const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
             const turma = c.turmas?.nome || '?';
@@ -465,7 +479,6 @@ async function carregarColaboracaoApoio() {
             </div>`;
         }).join('');
         
-        // 🎯 ADICIONA EVENT LISTENERS DEPOIS DE RENDERIZAR
         document.querySelectorAll('.card-caso-colab').forEach(card => {
             card.addEventListener('click', function() {
                 const casoId = this.getAttribute('data-caso-id');
@@ -480,6 +493,8 @@ async function carregarColaboracaoApoio() {
     } catch (e) {
         console.error('❌ [COLAB] Erro inesperado:', e);
         container.innerHTML = `<p style="text-align:center; color:#dc3545;">❌ Erro: ${e.message}</p>`;
+    } finally {
+        carregandoColab = false;
     }
 }
 
