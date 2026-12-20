@@ -1476,12 +1476,12 @@ function fecharModalAplicarPlano() {
 // ========================================================================
 async function carregarPlanoDoCaso(casoId) {
     console.log('📝 [PLANO-COLAB] Carregando plano do caso:', casoId);
-    
+
     const container = document.getElementById('colabPlanoLista');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
-    
+
     try {
         const { data: planos, error } = await supabase
             .from('apoio_planos')
@@ -1489,18 +1489,18 @@ async function carregarPlanoDoCaso(casoId) {
             .eq('apoio_id', casoId)
             .order('created_at', { ascending: false })
             .limit(1);
-        
+
         if (error) {
             console.error('❌ [PLANO-COLAB] Erro Supabase:', error);
             container.innerHTML = '<p style="color:#dc3545; font-size:13px;">⚠️ Erro ao carregar plano.</p>';
             return;
         }
-        
+
         if (!planos || planos.length === 0) {
             container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhum plano criado ainda.</p>';
             return;
         }
-        
+
         const p = planos[0];
         const statusInfo = {
             'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
@@ -1509,13 +1509,13 @@ async function carregarPlanoDoCaso(casoId) {
             'concluido': { cor: '#10b981', label: '✅ Concluído' }
         };
         const info = statusInfo[p.status] || statusInfo['planejamento'];
-        
+
         let html = '<div style="padding:12px; background:#f9fafb; border-radius:6px; border-left:3px solid ' + info.cor + ';">';
         html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">';
         html += '<strong style="font-size:13px; color:#4A148C;">' + (p.titulo || 'Sem título') + '</strong>';
         html += '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px;">' + info.label + '</span>';
         html += '</div>';
-        
+
         if (p.objetivo) {
             html += '<div style="font-size:12px; color:#666; margin-bottom:6px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>';
         }
@@ -1527,7 +1527,7 @@ async function carregarPlanoDoCaso(casoId) {
             const cron = p.cronograma.length > 100 ? p.cronograma.substring(0, 100) + '...' : p.cronograma;
             html += '<div style="font-size:12px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>📅 Cronograma:</strong> ' + cron + '</div>';
         }
-        
+
         html += '<div style="font-size:11px; color:#999; margin-top:8px;">';
         if (p.data_inicio) {
             html += '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR');
@@ -1536,7 +1536,7 @@ async function carregarPlanoDoCaso(casoId) {
             html += ' | Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR');
         }
         html += '</div></div>';
-        
+
         container.innerHTML = html;
         console.log('✅ [PLANO-COLAB] Plano carregado:', p.titulo);
     } catch (e) {
@@ -1561,20 +1561,20 @@ async function carregarBiblioteca() {
     console.log('📚 [BIBLIOTECA] Carregando atividades...');
     const container = document.getElementById('bibliaListaAtividades');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
-    
+
     try {
         const { data: atividades, error } = await supabase
             .from('apoio_biblioteca')
             .select('*')
             .order('created_at', { ascending: false });
-        
+
         if (error) throw error;
-        
+
         bibliotecaAtividades = atividades || [];
         renderizarBiblioteca(bibliotecaAtividades);
-        
+
         console.log('✅ [BIBLIOTECA] ' + bibliotecaAtividades.length + ' atividades carregadas');
     } catch (e) {
         console.error('❌ [BIBLIOTECA] Erro:', e);
@@ -1585,57 +1585,62 @@ async function carregarBiblioteca() {
 function renderizarBiblioteca(atividades) {
     const container = document.getElementById('bibliaListaAtividades');
     if (!container) return;
-    
+
     if (atividades.length === 0) {
         container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma atividade encontrada. Clique em "➕ Nova Atividade" para criar a primeira!</p>';
         return;
     }
-    
+
     const meuId = localStorage.getItem('sb_uid');
-    
+
     container.innerHTML = atividades.map(a => {
         const ehMinha = a.professor_id === meuId;
         const tipoIcon = {
             'jogo': '🎲', 'exercicios': '📝', 'problemas': '🧩',
             'atividade_manual': '✂️', 'digital': '💻', 'avaliacao': '📊', 'outro': '📦'
         }[a.tipo_atividade] || '📦';
-        
+        const visibilidadeIcon = {
+            'privado': '🔒',
+            'compartilhado': '🤝',
+            'publico': '🌍'
+        }[a.visibilidade] || '🔒';
+
         return '<div style="background:white; padding:15px; border-radius:8px; margin-bottom:12px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid #10b981;">' +
             '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
-                '<div style="flex:1;">' +
-                    '<h4 style="margin:0; color:#10b981;">' + tipoIcon + ' ' + (a.titulo || 'Sem título') + '</h4>' +
-                    '<div style="font-size:12px; color:#666; margin-top:4px;">' +
-                        (a.ano_escolar ? '📚 ' + a.ano_escolar + ' Ano | ' : '') +
-                        (a.ae_defasada ? '🎯 ' + a.ae_defasada + ' | ' : '') +
-                        '👤 ' + (ehMinha ? 'Você' : 'Outro professor') +
-                    '</div>' +
-                '</div>' +
-                (ehMinha ? '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
+            '<div style="flex:1;">' +
+            '<h4 style="margin:0; color:#10b981;">' + tipoIcon + ' ' + (a.titulo || 'Sem título') + ' ' + visibilidadeIcon + '</h4>' +
+            '<div style="font-size:12px; color:#666; margin-top:4px;">' +
+            (a.ano_escolar ? '📚 ' + a.ano_escolar + ' Ano | ' : '') +
+            (a.ae_defasada ? '🎯 ' + a.ae_defasada + ' | ' : '') +
+            '👤 ' + (ehMinha ? 'Você' : 'Outro professor') +
+            '</div>' +
+            '</div>' +
+            (ehMinha ? '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
             '</div>' +
             (a.descricao ? '<div style="font-size:13px; color:#333; margin-bottom:8px;">' + a.descricao + '</div>' : '') +
             (a.conteudo ? '<details style="font-size:12px; color:#666;"><summary style="cursor:pointer; font-weight:600; color:#10b981;">Ver conteúdo completo</summary><div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:#f9fafb; border-radius:4px;">' + a.conteudo + '</div></details>' : '') +
             (a.link_arquivo ? '<div style="margin-top:8px;"><a href="' + a.link_arquivo + '" target="_blank" style="color:#3b82f6; text-decoration:none; font-weight:600;">🔗 Abrir arquivo</a></div>' : '') +
             (a.tags ? '<div style="margin-top:8px; font-size:11px; color:#999;">🏷️ ' + a.tags + '</div>' : '') +
             '<div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">' +
-                '<button onclick="copiarAtividadeBiblioteca(\'' + a.id + '\')" style="padding:6px 12px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">📋 Usar com meu aluno</button>' +
+            '<button onclick="copiarAtividadeBiblioteca(\'' + a.id + '\')" style="padding:6px 12px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">📋 Usar com meu aluno</button>' +
             '</div>' +
-        '</div>';
+            '</div>';
     }).join('');
 }
 
 function filtrarBiblioteca() {
     const busca = document.getElementById('bibliaFiltroBusca').value.toLowerCase();
     const ano = document.getElementById('bibliaFiltroAno').value;
-    
+
     const filtradas = bibliotecaAtividades.filter(a => {
-        const matchBusca = !busca || 
+        const matchBusca = !busca ||
             (a.titulo && a.titulo.toLowerCase().includes(busca)) ||
             (a.ae_defasada && a.ae_defasada.toLowerCase().includes(busca)) ||
             (a.tags && a.tags.toLowerCase().includes(busca));
         const matchAno = !ano || a.ano_escolar === ano;
         return matchBusca && matchAno;
     });
-    
+
     renderizarBiblioteca(filtradas);
 }
 
@@ -1653,7 +1658,7 @@ function abrirModalNovaAtividadeBiblioteca() {
 
 async function salvarAtividadeBiblioteca() {
     const meuId = localStorage.getItem('sb_uid');
-    
+
     const dados = {
         professor_id: meuId,
         titulo: document.getElementById('bibliaAtivTitulo').value.trim(),
@@ -1664,18 +1669,19 @@ async function salvarAtividadeBiblioteca() {
         conteudo: document.getElementById('bibliaAtivConteudo').value.trim(),
         link_arquivo: document.getElementById('bibliaAtivLink').value.trim(),
         tags: document.getElementById('bibliaAtivTags').value.trim(),
+        visibilidade: document.querySelector('input[name="bibliaVisibilidade"]:checked').value,
         uso_count: 0
     };
-    
+
     if (!dados.titulo) {
         alert('⚠️ Preencha o título!');
         return;
     }
-    
+
     try {
         const { error } = await supabase.from('apoio_biblioteca').insert([dados]);
         if (error) throw error;
-        
+
         alert('✅ Atividade publicada na biblioteca!');
         fecharModalNovaAtividadeBiblioteca();
         await carregarBiblioteca();
@@ -1690,16 +1696,16 @@ async function copiarAtividadeBiblioteca(atividadeId) {
         alert('❌ Atividade não encontrada.');
         return;
     }
-    
+
     // Salva como atividade no caso atual (se houver)
     const casoId = casoAtualId; // do modal de colaboração
     if (!casoId) {
         alert('⚠️ Abra um caso de colaboração primeiro para vincular esta atividade.');
         return;
     }
-    
+
     const meuId = localStorage.getItem('sb_uid');
-    
+
     const dados = {
         apoio_id: casoId,
         professor_id: meuId,
@@ -1709,14 +1715,14 @@ async function copiarAtividadeBiblioteca(atividadeId) {
         modelo_ia: 'Biblioteca Compartilhada',
         prompt_usado: 'Copiado da biblioteca: ' + atividade.titulo
     };
-    
+
     try {
         const { error } = await supabase.from('apoio_atividades').insert([dados]);
         if (error) throw error;
-        
+
         // Incrementa contador de uso
         await supabase.from('apoio_biblioteca').update({ uso_count: (atividade.uso_count || 0) + 1 }).eq('id', atividadeId);
-        
+
         alert('✅ Atividade adicionada ao caso!');
         fecharBiblioteca();
         // Recarrega o modal de colaboração
@@ -1728,11 +1734,11 @@ async function copiarAtividadeBiblioteca(atividadeId) {
 
 async function excluirAtividadeBiblioteca(id) {
     if (!confirm('Excluir esta atividade da biblioteca?')) return;
-    
+
     try {
         const { error } = await supabase.from('apoio_biblioteca').delete().eq('id', id);
         if (error) throw error;
-        
+
         alert('✅ Atividade excluída!');
         await carregarBiblioteca();
     } catch (e) {

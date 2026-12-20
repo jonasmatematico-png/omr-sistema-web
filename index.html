@@ -4042,6 +4042,40 @@
                         style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
                 </div>
 
+                <div
+                    style="margin-bottom:15px; padding:12px; background:#fef3c7; border-radius:8px; border-left:4px solid #f59e0b;">
+                    <label style="display:block; margin-bottom:8px; font-weight:600; color:#92400e;">🔒 Visibilidade da
+                        Atividade</label>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="bibliaVisibilidade" value="privado" checked
+                                style="width:18px; height:18px;">
+                            <div>
+                                <strong style="color:#333;">🔒 Privado (só eu)</strong>
+                                <div style="font-size:11px; color:#666;">Apenas você pode ver e usar</div>
+                            </div>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="bibliaVisibilidade" value="compartilhado"
+                                style="width:18px; height:18px;">
+                            <div>
+                                <strong style="color:#333;">🤝 Compartilhar com pares</strong>
+                                <div style="font-size:11px; color:#666;">Professores Regular e Apoio dos mesmos alunos
+                                    podem ver</div>
+                            </div>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="bibliaVisibilidade" value="publico"
+                                style="width:18px; height:18px;">
+                            <div>
+                                <strong style="color:#333;">🌍 Público (todos os professores)</strong>
+                                <div style="font-size:11px; color:#666;">Qualquer professor do sistema pode ver e usar
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
                 <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
                     <button onclick="fecharModalNovaAtividadeBiblioteca()"
                         style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
