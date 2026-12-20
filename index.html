@@ -2867,108 +2867,6 @@
                 </div>
 
                 <!-- ==================================================================
-                MODAL: NOVO/EDITAR PLANO
-                ================================================================== -->
-                <div id="modalPlano"
-                    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; overflow-y:auto;">
-                    <div
-                        style="max-width:700px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
-                        <div
-                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                            <h3 id="modalPlanoTitulo" style="margin:0; color:#4A148C;">➕ Novo Plano de Recuperação</h3>
-                            <button onclick="fecharModalPlano()"
-                                style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
-                        </div>
-
-                        <input type="hidden" id="planoId">
-                        <input type="hidden" id="planoApoioId">
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">📌 Título do Plano</label>
-                            <input type="text" id="planoTitulo" placeholder="Ex: Recuperação de Frações - 1º Ciclo"
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">🎯 Objetivo Geral</label>
-                            <textarea id="planoObjetivo" rows="2"
-                                placeholder="Ex: Recuperar a habilidade de identificar e comparar frações equivalentes até o final do 4º bimestre."
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">🧠 Estratégias
-                                Pedagógicas</label>
-                            <textarea id="planoEstrategias" rows="3"
-                                placeholder="Ex: - Material dourado para representação concreta&#10;- Jogos de frações equivalentes&#10;- Resolução de problemas contextualizados"
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">📦 Recursos e
-                                Materiais</label>
-                            <textarea id="planoRecursos" rows="2"
-                                placeholder="Ex: Material dourado, cartolinas, jogos impressos, aplicativo GeoGebra"
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">📅 Cronograma
-                                (fases)</label>
-                            <textarea id="planoCronograma" rows="3"
-                                placeholder="Ex: Semana 1: Diagnóstico&#10;Semanas 2-4: Intervenção&#10;Semana 5: Reavaliação"
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">📏 Indicadores de
-                                Progresso</label>
-                            <textarea id="planoIndicadores" rows="2"
-                                placeholder="Ex: Acertar 70% dos exercícios de fração equivalente na reavaliação."
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600;">📊 Status</label>
-                                <select id="planoStatus"
-                                    style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
-                                    <option value="planejamento">📝 Planejamento</option>
-                                    <option value="em_execucao">🔄 Em Execução</option>
-                                    <option value="avaliando">🔍 Avaliando</option>
-                                    <option value="concluido">✅ Concluído</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label style="display:block; margin-bottom:6px; font-weight:600;">📆 Datas</label>
-                                <div style="display:flex; gap:8px;">
-                                    <input type="date" id="planoInicio"
-                                        style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
-                                    <input type="date" id="planoFim"
-                                        style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom:15px;">
-                            <label style="display:block; margin-bottom:6px; font-weight:600;">🏆 Resultados (preencher
-                                ao final)</label>
-                            <textarea id="planoResultados" rows="2"
-                                placeholder="Ex: Aluno recuperou a habilidade. Passou de 3.0 para 7.5 na reavaliação."
-                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
-                        </div>
-
-                        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
-                            <button onclick="fecharModalPlano()"
-                                style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
-                            <button onclick="salvarPlano()"
-                                style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
-                                SALVAR PLANO</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ==================================================================
                 VIEW: APOIO PEDAGÓGICO - RELATÓRIOS
                 ================================================================== -->
                 <div id="view-apoio-relatorios" class="view">
@@ -3836,6 +3734,107 @@
                         style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #eee; padding-top:15px;">
                         <!-- Botões injetados via JS -->
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: NOVO/EDITAR PLANO
+        ================================================================== -->
+        <div id="modalPlano"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; overflow-y:auto;">
+            <div
+                style="max-width:700px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h3 id="modalPlanoTitulo" style="margin:0; color:#4A148C;">➕ Novo Plano de Recuperação</h3>
+                    <button onclick="fecharModalPlano()"
+                        style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                </div>
+
+                <input type="hidden" id="planoId">
+                <input type="hidden" id="planoApoioId">
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📌 Título do Plano</label>
+                    <input type="text" id="planoTitulo" placeholder="Ex: Recuperação de Frações - 1º Ciclo"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🎯 Objetivo Geral</label>
+                    <textarea id="planoObjetivo" rows="2"
+                        placeholder="Ex: Recuperar a habilidade de identificar e comparar frações equivalentes até o final do 4º bimestre."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🧠 Estratégias
+                        Pedagógicas</label>
+                    <textarea id="planoEstrategias" rows="3"
+                        placeholder="Ex: - Material dourado para representação concreta&#10;- Jogos de frações equivalentes&#10;- Resolução de problemas contextualizados"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📦 Recursos e
+                        Materiais</label>
+                    <textarea id="planoRecursos" rows="2"
+                        placeholder="Ex: Material dourado, cartolinas, jogos impressos, aplicativo GeoGebra"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📅 Cronograma
+                        (fases)</label>
+                    <textarea id="planoCronograma" rows="3"
+                        placeholder="Ex: Semana 1: Diagnóstico&#10;Semanas 2-4: Intervenção&#10;Semana 5: Reavaliação"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📏 Indicadores de
+                        Progresso</label>
+                    <textarea id="planoIndicadores" rows="2"
+                        placeholder="Ex: Acertar 70% dos exercícios de fração equivalente na reavaliação."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📊 Status</label>
+                        <select id="planoStatus"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="planejamento">📝 Planejamento</option>
+                            <option value="em_execucao">🔄 Em Execução</option>
+                            <option value="avaliando">🔍 Avaliando</option>
+                            <option value="concluido">✅ Concluído</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📆 Datas</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="date" id="planoInicio"
+                                style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
+                            <input type="date" id="planoFim"
+                                style="flex:1; padding:8px; border:1px solid #ddd; border-radius:6px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🏆 Resultados (preencher
+                        ao final)</label>
+                    <textarea id="planoResultados" rows="2"
+                        placeholder="Ex: Aluno recuperou a habilidade. Passou de 3.0 para 7.5 na reavaliação."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                    <button onclick="fecharModalPlano()"
+                        style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    <button onclick="salvarPlano()"
+                        style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                        SALVAR PLANO</button>
                 </div>
             </div>
         </div>
