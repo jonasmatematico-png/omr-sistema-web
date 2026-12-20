@@ -367,7 +367,7 @@ async function carregarColaboracaoApoio() {
     }
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
 
-    const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
+    const meuId = localStorage.getItem('sb_uid');
     console.log('👤 [COLAB] Meu ID:', meuId);
 
     if (!meuId) {
@@ -457,7 +457,7 @@ async function abrirModalColaboracao(id) {
 
     // 🎯 CAÇA-ID: Tenta várias chaves possíveis
     const meuId =
-        localStorage.getItem('professor_id') ||
+        localStorage.getItem('sb_uid') ||
         localStorage.getItem('userId') ||
         localStorage.getItem('user_id') ||
         localStorage.getItem('id') ||
@@ -530,7 +530,7 @@ async function enviarComentarioApoio() {
     const msg = document.getElementById('colabInputMsg').value.trim();
     if (!msg) return;
 
-    const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
+    const meuId = localStorage.getItem('sb_uid');
 
     // Descobre meu tipo neste caso
     let { data: caso } = await supabase.from('apoio_pedagogico').select('professor_regular_id').eq('id', casoAtualId).single();
