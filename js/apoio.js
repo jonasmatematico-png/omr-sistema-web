@@ -216,21 +216,28 @@ async function salvarAlunoApoio() {
     }
 }
 
-// ========================================================================
-// 🗑️ Excluir aluno
-// ========================================================================
 async function excluirAlunoApoio(id) {
-    if (!confirm('Tem certeza que deseja excluir este aluno do apoio?')) return;
-
+    console.log('🗑️ [EXCLUIR] Chamado com ID:', id);
+    
+    if (!confirm('⚠️ Tem certeza que deseja excluir este caso?')) return;
+    
     try {
-        var r = await supabase.from('perfis_nee').delete().eq('id', id);
-        if (r.error) throw r.error;
-
-        alert('✅ Aluno excluído!');
+        await supabase.from('apoio_atividades').delete().eq('apoio_id', id);
+        await supabase.from('apoio_comentarios').delete().eq('apoio_id', id);
+        
+        const { error } = await supabase.from('apoio_pedagogico').delete().eq('id', id);
+        
+        if (error) {
+            alert('❌ Erro: ' + error.message);
+            return;
+        }
+        
+        alert('✅ Caso excluído!');
         carregarListaApoio();
+        carregarColaboracaoApoio();
+        atualizarBadgeApoio();
     } catch (e) {
-        console.error('❌ [APOIO] Erro ao excluir:', e);
-        alert('❌ Erro ao excluir: ' + e.message);
+        alert('❌ Erro: ' + e.message);
     }
 }
 
@@ -1094,5 +1101,6 @@ window.salvarAtividadeNoCaso = salvarAtividadeNoCaso;
 window.carregarAtividadesDoCaso = carregarAtividadesDoCaso;
 window.atualizarBadgeApoio = atualizarBadgeApoio;
 window.excluirCasoApoio = excluirCasoApoio;
+window.excluirAlunoApoio = excluirAlunoApoio;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
