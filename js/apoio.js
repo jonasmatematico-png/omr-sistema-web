@@ -218,20 +218,20 @@ async function salvarAlunoApoio() {
 
 async function excluirAlunoApoio(id) {
     console.log('🗑️ [EXCLUIR] Chamado com ID:', id);
-    
+
     if (!confirm('⚠️ Tem certeza que deseja excluir este caso?')) return;
-    
+
     try {
         await supabase.from('apoio_atividades').delete().eq('apoio_id', id);
         await supabase.from('apoio_comentarios').delete().eq('apoio_id', id);
-        
+
         const { error } = await supabase.from('apoio_pedagogico').delete().eq('id', id);
-        
+
         if (error) {
             alert('❌ Erro: ' + error.message);
             return;
         }
-        
+
         alert('✅ Caso excluído!');
         carregarListaApoio();
         carregarColaboracaoApoio();
@@ -978,10 +978,10 @@ async function atualizarBadgeApoio(forcarVisao = false) {
     console.log('🔔 [BADGE] Verificando notificações... forcarVisao:', forcarVisao);
     const badge = document.getElementById('badgeApoioColab');
     if (!badge) return;
-    
+
     const meuId = localStorage.getItem('sb_uid');
     if (!meuId) return;
-    
+
     try {
         // Se forcarVisao = true, significa que o professor abriu a view
         // Então zera o badge imediatamente
@@ -991,33 +991,33 @@ async function atualizarBadgeApoio(forcarVisao = false) {
             badge.textContent = '0';
             return;
         }
-        
+
         // Caso contrário, conta as notificações pendentes
         const { data: casos, error } = await supabase
             .from('apoio_pedagogico')
             .select('id, professor_regular_id, professor_apoio_id, aprovacao_regular, aprovacao_apoio, status_global')
             .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`)
             .neq('status_global', 'concluido');
-        
+
         if (error) throw error;
-        
+
         let notificacoesPendentes = 0;
-        
+
         if (casos) {
             casos.forEach(c => {
                 const ehRegular = c.professor_regular_id === meuId;
                 const minhaAprovacao = ehRegular ? c.aprovacao_regular : c.aprovacao_apoio;
                 const aprovacaoOutro = ehRegular ? c.aprovacao_apoio : c.aprovacao_regular;
-                
+
                 // Se o outro já aprovou e eu ainda não -> Notificação pendente
                 if (aprovacaoOutro && !minhaAprovacao) {
                     notificacoesPendentes++;
                 }
             });
         }
-        
+
         console.log('🔔 [BADGE] Notificações pendentes:', notificacoesPendentes);
-        
+
         if (notificacoesPendentes > 0) {
             badge.textContent = notificacoesPendentes > 99 ? '99+' : notificacoesPendentes;
             badge.style.display = 'inline-block';
@@ -1048,39 +1048,39 @@ if (!document.getElementById('badge-pulse-style')) {
 // ========================================================================
 async function excluirCasoApoio(id) {
     console.log('🗑️ [EXCLUIR] Tentando excluir caso:', id);
-    
+
     if (!confirm('Tem certeza que deseja excluir este caso? Esta ação não pode ser desfeita.')) {
         return;
     }
-    
+
     try {
         // Primeiro exclui os comentários
         const { error: errCom } = await supabase
             .from('apoio_comentarios')
             .delete()
             .eq('apoio_id', id);
-        
+
         if (errCom) {
             console.error('❌ [EXCLUIR] Erro ao excluir comentários:', errCom);
             alert('Erro ao excluir comentários: ' + errCom.message);
             return;
         }
-        
+
         // Depois exclui o caso
         const { error: errCaso } = await supabase
             .from('apoio_pedagogico')
             .delete()
             .eq('id', id);
-        
+
         if (errCaso) {
             console.error('❌ [EXCLUIR] Erro ao excluir caso:', errCaso);
             alert('Erro ao excluir caso: ' + errCaso.message);
             return;
         }
-        
+
         console.log('✅ [EXCLUIR] Caso excluído com sucesso!');
         alert('✅ Caso excluído!');
-        
+
         // Recarrega a lista
         if (typeof carregarListaApoio === 'function') carregarListaApoio();
         if (typeof carregarColaboracaoApoio === 'function') carregarColaboracaoApoio();
@@ -1100,10 +1100,10 @@ async function carregarCasosParaPlano() {
     console.log('🎯 [PLANO] Carregando casos...');
     var select = document.getElementById('planoSelecionarCaso');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">Carregando...</option>';
     var meuId = localStorage.getItem('sb_uid');
-    
+
     try {
         var r = await supabase
             .from('apoio_pedagogico')
@@ -1111,23 +1111,23 @@ async function carregarCasosParaPlano() {
             .or('professor_regular_id.eq.' + meuId + ',professor_apoio_id.eq.' + meuId + ',criado_por.eq.' + meuId)
             .neq('status_global', 'concluido')
             .order('created_at', { ascending: false });
-        
+
         if (r.error) throw r.error;
-        
+
         casosParaPlano = r.data || [];
-        
+
         if (casosParaPlano.length === 0) {
             select.innerHTML = '<option value="">Nenhum caso ativo. Crie um aluno em apoio primeiro.</option>';
             return;
         }
-        
+
         // Busca nomes dos alunos
         var rAlunos = await supabase.from('alunos').select('id, nome_completo');
         var mapaAlunos = {};
         (rAlunos.data || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
-        
+
         select.innerHTML = '<option value="">Selecione o caso...</option>' +
-            casosParaPlano.map(function(c) {
+            casosParaPlano.map(function (c) {
                 var nome = mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id;
                 return '<option value="' + c.id + '">' + nome + ' | ' + (c.ae_defasada || 'AE não informada') + '</option>';
             }).join('');
@@ -1142,52 +1142,53 @@ async function carregarPlanosDoCaso() {
     var apoioId = document.getElementById('planoSelecionarCaso').value;
     var container = document.getElementById('listaPlanosContainer');
     if (!container) return;
-    
+
     if (!apoioId) {
         container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os planos.</p>';
         return;
     }
-    
+
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando planos...</p>';
-    
+
     try {
         var r = await supabase
             .from('apoio_planos')
             .select('*')
             .eq('apoio_id', apoioId)
             .order('created_at', { ascending: false });
-        
+
         if (r.error) throw r.error;
-        
+
         var planos = r.data || [];
-        
+
         if (planos.length === 0) {
             container.innerHTML = '<div style="text-align:center; color:#666; padding:40px; background:#f9fafb; border-radius:8px;">' +
                 '📭 Nenhum plano criado para este caso.<br><br>' +
                 '<button onclick="abrirModalNovoPlano()" style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer;">➕ Criar Primeiro Plano</button>' +
-            '</div>';
+                '</div>';
             return;
         }
-        
+
         var statusInfo = {
             'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
             'em_execucao': { cor: '#f59e0b', label: '🔄 Em Execução' },
             'avaliando': { cor: '#8b5cf6', label: '🔍 Avaliando' },
             'concluido': { cor: '#10b981', label: '✅ Concluído' }
         };
-        
-        container.innerHTML = planos.map(function(p) {
+
+        container.innerHTML = planos.map(function (p) {
             var info = statusInfo[p.status] || statusInfo['planejamento'];
             return '<div style="background:white; padding:20px; border-radius:8px; margin-bottom:15px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid ' + info.cor + ';">' +
                 '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">' +
-                    '<div>' +
-                        '<h4 style="margin:0; color:#4A148C;">' + (p.titulo || 'Sem título') + '</h4>' +
-                        '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px; display:inline-block; margin-top:4px;">' + info.label + '</span>' +
-                    '</div>' +
-                    '<div style="display:flex; gap:6px;">' +
-                        '<button onclick="editarPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">✏️ Editar</button>' +
-                        '<button onclick="excluirPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">🗑️</button>' +
-                    '</div>' +
+                '<div>' +
+                '<h4 style="margin:0; color:#4A148C;">' + (p.titulo || 'Sem título') + '</h4>' +
+                '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px; display:inline-block; margin-top:4px;">' + info.label + '</span>' +
+                '</div>' +
+                '<div style="display:flex; gap:6px;">' +
+                '<button onclick="abrirModalAplicarPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;" title="Aplicar este plano a outros alunos">📋 Aplicar a outros</button>' +
+                '<button onclick="editarPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">✏️ Editar</button>' +
+                '<button onclick="excluirPlano(\'' + p.id + '\')" style="padding:6px 12px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">🗑️</button>' +
+                '</div>' +
                 '</div>' +
                 (p.objetivo ? '<div style="margin-bottom:8px;"><strong>🎯 Objetivo:</strong> ' + p.objetivo + '</div>' : '') +
                 (p.estrategias ? '<div style="margin-bottom:8px; white-space:pre-wrap;"><strong>🧠 Estratégias:</strong> ' + p.estrategias + '</div>' : '') +
@@ -1195,10 +1196,10 @@ async function carregarPlanosDoCaso() {
                 (p.indicadores ? '<div style="margin-bottom:8px;"><strong>📏 Indicadores:</strong> ' + p.indicadores + '</div>' : '') +
                 (p.resultados ? '<div style="background:#d1fae5; padding:10px; border-radius:6px; margin-top:10px;"><strong>🏆 Resultados:</strong> ' + p.resultados + '</div>' : '') +
                 '<div style="font-size:12px; color:#999; margin-top:10px;">' +
-                    (p.data_inicio ? '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
-                    (p.data_prevista_fim ? ' | 📆 Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR') : '') +
+                (p.data_inicio ? '📆 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
+                (p.data_prevista_fim ? ' | 📆 Fim previsto: ' + new Date(p.data_prevista_fim).toLocaleDateString('pt-BR') : '') +
                 '</div>' +
-            '</div>';
+                '</div>';
         }).join('');
     } catch (e) {
         console.error('❌ [PLANO] Erro:', e);
@@ -1209,19 +1210,19 @@ async function carregarPlanosDoCaso() {
 // Abrir modal de novo plano
 function abrirModalNovoPlano() {
     var apoioId = document.getElementById('planoSelecionarCaso').value;
-    
+
     // Se o select estiver vazio, pega o primeiro caso disponível
     if (!apoioId && casosParaPlano && casosParaPlano.length > 0) {
         apoioId = casosParaPlano[0].id;
         document.getElementById('planoSelecionarCaso').value = apoioId;
         console.log('🎯 [PLANO] Select vazio, usando primeiro caso:', apoioId);
     }
-    
+
     if (!apoioId) {
         alert('⚠️ Nenhum caso de apoio disponível. Crie um aluno em apoio primeiro!');
         return;
     }
-    
+
     document.getElementById('planoId').value = '';
     document.getElementById('planoApoioId').value = apoioId;
     document.getElementById('modalPlanoTitulo').textContent = '➕ Novo Plano de Recuperação';
@@ -1235,7 +1236,7 @@ function abrirModalNovoPlano() {
     document.getElementById('planoInicio').value = new Date().toISOString().split('T')[0];
     document.getElementById('planoFim').value = '';
     document.getElementById('planoResultados').value = '';
-    
+
     document.getElementById('modalPlano').style.display = 'block';
     console.log('✅ [PLANO] Modal aberto!');
 }
@@ -1247,7 +1248,7 @@ async function editarPlano(id) {
         alert('❌ Erro: ' + r.error.message);
         return;
     }
-    
+
     var p = r.data;
     document.getElementById('planoId').value = p.id;
     document.getElementById('planoApoioId').value = p.apoio_id;
@@ -1262,7 +1263,7 @@ async function editarPlano(id) {
     document.getElementById('planoInicio').value = p.data_inicio || '';
     document.getElementById('planoFim').value = p.data_prevista_fim || '';
     document.getElementById('planoResultados').value = p.resultados || '';
-    
+
     document.getElementById('modalPlano').style.display = 'block';
 }
 
@@ -1271,7 +1272,7 @@ async function salvarPlano() {
     var id = document.getElementById('planoId').value;
     var apoioId = document.getElementById('planoApoioId').value;
     var meuId = localStorage.getItem('sb_uid');
-    
+
     var dados = {
         apoio_id: apoioId,
         professor_id: meuId,
@@ -1286,12 +1287,12 @@ async function salvarPlano() {
         data_prevista_fim: document.getElementById('planoFim').value || null,
         resultados: document.getElementById('planoResultados').value.trim()
     };
-    
+
     if (!dados.titulo) {
         alert('⚠️ Preencha o título do plano!');
         return;
     }
-    
+
     try {
         var r;
         if (id) {
@@ -1299,9 +1300,9 @@ async function salvarPlano() {
         } else {
             r = await supabase.from('apoio_planos').insert([dados]);
         }
-        
+
         if (r.error) throw r.error;
-        
+
         alert('✅ Plano salvo!');
         fecharModalPlano();
         carregarPlanosDoCaso();
@@ -1313,19 +1314,159 @@ async function salvarPlano() {
 // Excluir plano
 async function excluirPlano(id) {
     if (!confirm('Excluir este plano?')) return;
-    
+
     var r = await supabase.from('apoio_planos').delete().eq('id', id);
     if (r.error) {
         alert('❌ Erro: ' + r.error.message);
         return;
     }
-    
+
     alert('✅ Plano excluído!');
     carregarPlanosDoCaso();
 }
 
 function fecharModalPlano() {
     document.getElementById('modalPlano').style.display = 'none';
+}
+
+// ========================================================================
+// 📋 APLICAR PLANO A OUTROS ALUNOS (REUTILIZAÇÃO)
+// ========================================================================
+var planoOriginalId = null;
+
+async function abrirModalAplicarPlano(planoId) {
+    console.log('📋 [APLICAR] Abrindo modal para plano:', planoId);
+    planoOriginalId = planoId;
+
+    // Busca o plano original
+    const { data: plano, error } = await supabase
+        .from('apoio_planos')
+        .select('*')
+        .eq('id', planoId)
+        .single();
+
+    if (error || !plano) {
+        alert('❌ Erro ao carregar plano: ' + (error?.message || 'não encontrado'));
+        return;
+    }
+
+    document.getElementById('aplicarPlanoTitulo').textContent = plano.titulo;
+
+    // Busca TODOS os casos de apoio ativos (alunos)
+    const meuId = localStorage.getItem('sb_uid');
+    const { data: casos } = await supabase
+        .from('apoio_pedagogico')
+        .select('id, aluno_id, turma_id, ae_defasada, status_global')
+        .neq('status_global', 'concluido')
+        .order('aluno_id');
+
+    // Busca alunos e turmas para nome
+    const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+    const { data: turmas } = await supabase.from('turmas').select('id, nome');
+    const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+    const mapaTurmas = {}; (turmas || []).forEach(t => mapaTurmas[t.id] = t.nome);
+
+    // Busca quais casos JÁ têm um plano com o MESMO título (para avisar)
+    const { data: planosExistentes } = await supabase
+        .from('apoio_planos')
+        .select('apoio_id, titulo')
+        .eq('titulo', plano.titulo);
+    const jaTemPlano = new Set((planosExistentes || []).map(p => p.apoio_id));
+
+    const container = document.getElementById('listaAlunosAplicar');
+    if (!casos || casos.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666;">📭 Nenhum aluno em apoio ativo.</p>';
+        document.getElementById('modalAplicarPlano').style.display = 'block';
+        return;
+    }
+
+    container.innerHTML = casos.map(c => {
+        const nome = mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id;
+        const turma = mapaTurmas[c.turma_id] || '?';
+        const ehOriginal = c.id === plano.apoio_id;
+        const temSimilar = jaTemPlano.has(c.id);
+
+        let badge = '';
+        if (ehOriginal) badge = '<span style="background:#10b981; color:white; padding:2px 6px; border-radius:4px; font-size:10px;">✅ origem</span>';
+        else if (temSimilar) badge = '<span style="background:#f59e0b; color:white; padding:2px 6px; border-radius:4px; font-size:10px;">⚠️ já tem</span>';
+
+        return '<label style="display:flex; align-items:center; gap:10px; padding:10px; border-bottom:1px solid #f0f0f0; cursor:pointer;' + (ehOriginal ? 'background:#f0fdf4; opacity:0.7;' : '') + '">' +
+            '<input type="checkbox" class="chk-aluno-aplicar" value="' + c.id + '" ' + (ehOriginal ? 'disabled checked' : '') + ' style="width:18px; height:18px; cursor:pointer;">' +
+            '<div style="flex:1;">' +
+                '<div style="font-weight:600; color:#333;">' + nome + '</div>' +
+                '<div style="font-size:12px; color:#666;">🏫 ' + turma + ' | 🎯 ' + (c.ae_defasada || 'AE não informada') + '</div>' +
+            '</div>' +
+            badge +
+        '</label>';
+    }).join('');
+
+    document.getElementById('modalAplicarPlano').style.display = 'block';
+}
+
+function selecionarTodosAlunos() {
+    document.querySelectorAll('.chk-aluno-aplicar:not(:disabled)').forEach(c => c.checked = true);
+}
+
+function desmarcarTodosAlunos() {
+    document.querySelectorAll('.chk-aluno-aplicar').forEach(c => c.checked = false);
+}
+
+async function confirmarAplicacaoPlano() {
+    const selecionados = Array.from(document.querySelectorAll('.chk-aluno-aplicar:checked:not(:disabled)'))
+        .map(c => c.value);
+
+    if (selecionados.length === 0) {
+        alert('⚠️ Selecione pelo menos um aluno!');
+        return;
+    }
+
+    if (!confirm('Aplicar este plano para ' + selecionados.length + ' aluno(s)?')) return;
+
+    const meuId = localStorage.getItem('sb_uid');
+
+    // Busca o plano original completo
+    const { data: plano } = await supabase
+        .from('apoio_planos')
+        .select('*')
+        .eq('id', planoOriginalId)
+        .single();
+
+    if (!plano) {
+        alert('❌ Erro ao reler plano original.');
+        return;
+    }
+
+    // Monta as cópias (sem id, sem created_at, com novo apoio_id)
+    const copias = selecionados.map(apoioId => ({
+        apoio_id: apoioId,
+        professor_id: meuId,
+        titulo: plano.titulo,
+        objetivo: plano.objetivo,
+        estrategias: plano.estrategias,
+        recursos: plano.recursos,
+        cronograma: plano.cronograma,
+        indicadores: plano.indicadores,
+        status: 'planejamento',
+        data_inicio: new Date().toISOString().split('T')[0],
+        data_prevista_fim: plano.data_prevista_fim,
+        resultados: ''
+    }));
+
+    const { error } = await supabase.from('apoio_planos').insert(copias);
+
+    if (error) {
+        alert('❌ Erro ao aplicar: ' + error.message);
+        return;
+    }
+
+    alert('✅ Plano aplicado para ' + selecionados.length + ' aluno(s) com sucesso!');
+    fecharModalAplicarPlano();
+    carregarPlanosDoCaso();
+}
+
+function fecharModalAplicarPlano() {
+    document.getElementById('modalAplicarPlano').style.display = 'none';
+    planoOriginalId = null;
 }
 
 // 🌐 Torna as funções de colaboração acessíveis globalmente
@@ -1347,5 +1488,10 @@ window.editarPlano = editarPlano;
 window.salvarPlano = salvarPlano;
 window.excluirPlano = excluirPlano;
 window.fecharModalPlano = fecharModalPlano;
+window.abrirModalAplicarPlano = abrirModalAplicarPlano;
+window.selecionarTodosAlunos = selecionarTodosAlunos;
+window.desmarcarTodosAlunos = desmarcarTodosAlunos;
+window.confirmarAplicacaoPlano = confirmarAplicacaoPlano;
+window.fecharModalAplicarPlano = fecharModalAplicarPlano;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
