@@ -13,43 +13,43 @@ async function carregarListaApoio() {
     console.log('📚 [APOIO] Carregando lista de alunos...');
     var container = document.getElementById('listaApoioContainer');
     if (!container) return;
-    
+
     container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">⏳ Carregando...</p>';
-    
+
     try {
         var r = await supabase.from('perfis_nee').select('*').order('created_at', { ascending: false });
         if (r.error) throw r.error;
-        
+
         var perfis = r.data || [];
-        
+
         if (perfis.length === 0) {
             container.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">📭 Nenhum aluno em acompanhamento. Clique em "➕ Novo Aluno em Apoio" para começar!</p>';
             return;
         }
-        
+
         // Busca alunos para fazer JOIN manual
         var rAlunos = await supabase.from('alunos').select('id, nome_completo, numero_chamada');
         var mapaAlunos = {};
         (rAlunos.data || []).forEach(a => mapaAlunos[a.id] = a);
-        
-        container.innerHTML = perfis.map(function(perfil) {
+
+        container.innerHTML = perfis.map(function (perfil) {
             var alunoId = perfil.aluno_id || perfil.id_aluno;
             var aluno = alunoId ? mapaAlunos[alunoId] : null;
             var nome = aluno ? aluno.nome_completo : (perfil.nome || 'Aluno #' + (perfil.id || '?'));
             var chamada = aluno && aluno.numero_chamada ? aluno.numero_chamada + '. ' : '';
-            
+
             return '<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee;">' +
                 '<div>' +
-                    '<strong style="font-size:16px;">' + escaparHTML(chamada + nome) + '</strong>' +
-                    '<div style="color:#666; font-size:13px; margin-top:4px;">Tipo: ' + (perfil.tipo_nee || 'Não informado') + ' | Nível: ' + (perfil.nivel_suporte || '-') + ' | Tempo extra: ' + (perfil.tempo_adicional || 0) + 'min</div>' +
+                '<strong style="font-size:16px;">' + escaparHTML(chamada + nome) + '</strong>' +
+                '<div style="color:#666; font-size:13px; margin-top:4px;">Tipo: ' + (perfil.tipo_nee || 'Não informado') + ' | Nível: ' + (perfil.nivel_suporte || '-') + ' | Tempo extra: ' + (perfil.tempo_adicional || 0) + 'min</div>' +
                 '</div>' +
                 '<div style="display:flex;gap:6px;">' +
-                    '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + perfil.id + ')">✏️ Editar</button>' +
-                    '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(' + perfil.id + ')">🗑️ Excluir</button>' +
+                '<button class="btn btn-primary btn-sm" onclick="editarAlunoApoio(' + perfil.id + ')">✏️ Editar</button>' +
+                '<button class="btn btn-danger btn-sm" onclick="excluirAlunoApoio(' + perfil.id + ')">🗑️ Excluir</button>' +
                 '</div>' +
-            '</div>';
+                '</div>';
         }).join('');
-        
+
         console.log('✅ [APOIO] ' + perfis.length + ' alunos carregados');
     } catch (e) {
         console.error('❌ [APOIO] Erro:', e);
@@ -62,7 +62,7 @@ async function carregarListaApoio() {
 // ========================================================================
 async function abrirModalNovoApoio() {
     console.log('➕ [APOIO] Abrindo modal novo aluno...');
-    
+
     // Limpa o formulário
     document.getElementById('apoioAlunoId').value = '';
     document.getElementById('modalApoioTitulo').textContent = '➕ Novo Aluno em Apoio';
@@ -71,10 +71,10 @@ async function abrirModalNovoApoio() {
     document.getElementById('apoioAlunoTempo').value = '0';
     document.getElementById('apoioAlunoAE').value = '';
     document.getElementById('apoioAlunoObs').value = '';
-    
+
     // Carrega turmas
     await carregarTurmasSelectApoio();
-    
+
     // Mostra o modal
     document.getElementById('modalApoioAluno').style.display = 'block';
 }
@@ -84,16 +84,16 @@ async function abrirModalNovoApoio() {
 // ========================================================================
 async function editarAlunoApoio(id) {
     console.log('✏️ [APOIO] Editando aluno:', id);
-    
+
     // Busca o perfil
     var r = await supabase.from('perfis_nee').select('*').eq('id', id).single();
     if (r.error) {
         alert('❌ Erro ao buscar aluno: ' + r.error.message);
         return;
     }
-    
+
     var perfil = r.data;
-    
+
     // Preenche o formulário
     document.getElementById('apoioAlunoId').value = perfil.id;
     document.getElementById('modalApoioTitulo').textContent = '✏️ Editar Aluno em Apoio';
@@ -102,10 +102,10 @@ async function editarAlunoApoio(id) {
     document.getElementById('apoioAlunoTempo').value = perfil.tempo_adicional || 0;
     document.getElementById('apoioAlunoAE').value = perfil.ae_defasada || '';
     document.getElementById('apoioAlunoObs').value = perfil.observacoes || '';
-    
+
     // Carrega turmas e seleciona a correta
     await carregarTurmasSelectApoio();
-    
+
     // Se tem aluno_id, seleciona a turma e o aluno
     var alunoId = perfil.aluno_id || perfil.id_aluno;
     if (alunoId) {
@@ -117,7 +117,7 @@ async function editarAlunoApoio(id) {
             document.getElementById('apoioAlunoSelect').value = alunoId;
         }
     }
-    
+
     // Mostra o modal
     document.getElementById('modalApoioAluno').style.display = 'block';
 }
@@ -133,7 +133,7 @@ async function salvarAlunoApoio() {
     var tempo = document.getElementById('apoioAlunoTempo').value;
     var ae = document.getElementById('apoioAlunoAE').value;
     var obs = document.getElementById('apoioAlunoObs').value;
-    
+
     if (!alunoId) {
         alert('⚠️ Selecione um aluno!');
         return;
@@ -142,7 +142,7 @@ async function salvarAlunoApoio() {
         alert('⚠️ Selecione o tipo de NEE!');
         return;
     }
-    
+
     var dados = {
         aluno_id: parseInt(alunoId),
         tipo_nee: tipo,
@@ -151,7 +151,7 @@ async function salvarAlunoApoio() {
         ae_defasada: ae,
         observacoes: obs
     };
-    
+
     try {
         var r;
         if (id) {
@@ -161,9 +161,9 @@ async function salvarAlunoApoio() {
             // NOVO
             r = await supabase.from('perfis_nee').insert([dados]);
         }
-        
+
         if (r.error) throw r.error;
-        
+
         alert('✅ Aluno salvo com sucesso!');
         fecharModalApoio();
         carregarListaApoio(); // Recarrega a lista
@@ -178,11 +178,11 @@ async function salvarAlunoApoio() {
 // ========================================================================
 async function excluirAlunoApoio(id) {
     if (!confirm('Tem certeza que deseja excluir este aluno do apoio?')) return;
-    
+
     try {
         var r = await supabase.from('perfis_nee').delete().eq('id', id);
         if (r.error) throw r.error;
-        
+
         alert('✅ Aluno excluído!');
         carregarListaApoio();
     } catch (e) {
@@ -204,13 +204,13 @@ function fecharModalApoio() {
 async function carregarTurmasSelectApoio() {
     var select = document.getElementById('apoioAlunoTurma');
     select.innerHTML = '<option value="">Carregando turmas...</option>';
-    
+
     try {
         var r = await supabase.from('turmas').select('id, nome').order('nome');
         if (r.error) throw r.error;
-        
+
         apoioTurmas = r.data || [];
-        select.innerHTML = '<option value="">Selecione a turma...</option>' + 
+        select.innerHTML = '<option value="">Selecione a turma...</option>' +
             apoioTurmas.map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
     } catch (e) {
         console.error('❌ [APOIO] Erro ao carregar turmas:', e);
@@ -224,21 +224,21 @@ async function carregarTurmasSelectApoio() {
 async function carregarAlunosSelectApoio() {
     var turmaId = document.getElementById('apoioAlunoTurma').value;
     var select = document.getElementById('apoioAlunoSelect');
-    
+
     if (!turmaId) {
         select.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-    
+
     select.innerHTML = '<option value="">Carregando...</option>';
-    
+
     try {
         var r = await supabase.from('alunos').select('id, nome_completo, numero_chamada')
             .eq('id_turma', turmaId)
             .order('numero_chamada');
-        
+
         if (r.error) throw r.error;
-        
+
         var alunos = r.data || [];
         select.innerHTML = '<option value="">Selecione o aluno...</option>' +
             alunos.map(a => '<option value="' + a.id + '">' + (a.numero_chamada || '') + '. ' + (a.nome_completo || 'Sem nome') + '</option>').join('');
@@ -255,15 +255,15 @@ async function carregarTurmasApoio() {
     console.log('📚 [APOIO] Carregando turmas para gerar reforço...');
     var select = document.getElementById('apoioTurma');
     if (!select) return;
-    
+
     select.innerHTML = '<option value="">Carregando turmas...</option>';
-    
+
     try {
         var r = await supabase.from('turmas').select('id, nome').order('nome');
         if (r.error) throw r.error;
-        
+
         apoioTurmas = r.data || [];
-        select.innerHTML = '<option value="">Selecione a turma...</option>' + 
+        select.innerHTML = '<option value="">Selecione a turma...</option>' +
             apoioTurmas.map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
     } catch (e) {
         console.error('❌ [APOIO] Erro:', e);
@@ -278,21 +278,21 @@ async function carregarAlunosApoioSelect() {
     var turmaId = document.getElementById('apoioTurma').value;
     var select = document.getElementById('apoioAluno');
     if (!select) return;
-    
+
     if (!turmaId) {
         select.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-    
+
     select.innerHTML = '<option value="">Carregando...</option>';
-    
+
     try {
         var r = await supabase.from('alunos').select('id, nome_completo, numero_chamada')
             .eq('id_turma', turmaId)
             .order('numero_chamada');
-        
+
         if (r.error) throw r.error;
-        
+
         var alunos = r.data || [];
         select.innerHTML = '<option value="">Selecione o aluno...</option>' +
             alunos.map(a => '<option value="' + a.id + '">' + (a.numero_chamada || '') + '. ' + (a.nome_completo || 'Sem nome') + '</option>').join('');
@@ -310,21 +310,21 @@ async function gerarReforcoIA() {
     var ae = document.getElementById('apoioAE').value.trim();
     var contexto = document.getElementById('apoioContexto').value.trim();
     var resultado = document.getElementById('apoioResultadoIA');
-    
+
     if (!alunoId) { alert('⚠️ Selecione um aluno!'); return; }
     if (!ae) { alert('⚠️ Informe a AE defasada!'); return; }
-    
+
     resultado.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">🤖 Gerando atividade de reforço...</p>';
-    
+
     try {
         var r = await fetch(API_BASE_URL + '/api/gerar_reforco', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id_aluno: parseInt(alunoId), ae_defasada: ae, contexto: contexto })
         });
-        
+
         var j = await r.json();
-        
+
         if (j.sucesso && j.atividade) {
             resultado.innerHTML = '<div style="background: #f0f4ff; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea;">' +
                 '<h4 style="color: #4A148C; margin-top: 0;">📝 Atividade de Reforço Gerada</h4>' +
@@ -369,7 +369,7 @@ async function carregarColaboracaoApoio() {
 
     const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
     console.log('👤 [COLAB] Meu ID:', meuId);
-    
+
     if (!meuId) {
         container.innerHTML = '<p style="text-align:center; color:#dc3545;">❌ Professor não identificado. Faça login novamente.</p>';
         return;
@@ -422,7 +422,7 @@ async function carregarColaboracaoApoio() {
             const nomeAluno = c.alunos?.nome_completo || 'Aluno não identificado';
             const turma = c.turmas?.nome || '?';
             const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
-            
+
             return `<div class="prova-item" style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'" onclick="abrirModalColaboracao('${c.id}')">
                 <div>
                     <strong style="font-size:16px;">${nomeAluno}</strong>
@@ -434,7 +434,7 @@ async function carregarColaboracaoApoio() {
                 </div>
             </div>`;
         }).join('');
-        
+
         console.log('✅ [COLAB] Renderização concluída!');
     } catch (e) {
         console.error('❌ [COLAB] Erro inesperado:', e);
@@ -454,8 +454,17 @@ async function abrirModalColaboracao(id) {
     casoAtualId = id;
     document.getElementById('modalColaboracaoApoio').style.display = 'flex';
     document.getElementById('colabChatArea').innerHTML = '<p style="text-align:center; color:#666;">Carregando histórico...</p>';
-    
-    const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
+
+    // 🎯 CAÇA-ID: Tenta várias chaves possíveis
+    const meuId =
+        localStorage.getItem('professor_id') ||
+        localStorage.getItem('userId') ||
+        localStorage.getItem('user_id') ||
+        localStorage.getItem('id') ||
+        sessionStorage.getItem('professor_id') ||
+        sessionStorage.getItem('userId') ||
+        (window.usuarioLogado && window.usuarioLogado.id) ||
+        null;
 
     // Busca dados do caso + comentários
     let { data: caso } = await supabase.from('apoio_pedagogico').select('*, alunos(nome_completo), turmas(nome)').eq('id', id).single();
@@ -495,7 +504,7 @@ async function abrirModalColaboracao(id) {
     const ehRegular = caso.professor_regular_id === meuId;
     const ehApoio = caso.professor_apoio_id === meuId;
     const areaAprov = document.getElementById('colabAprovacaoArea');
-    
+
     if (caso.status_global === 'concluido') {
         areaAprov.innerHTML = '<span style="color:#10b981; font-weight:bold; font-size:16px;">✅ Caso Encerrado com Sucesso!</span>';
     } else {
@@ -522,7 +531,7 @@ async function enviarComentarioApoio() {
     if (!msg) return;
 
     const meuId = localStorage.getItem('professor_id') || sessionStorage.getItem('professor_id');
-    
+
     // Descobre meu tipo neste caso
     let { data: caso } = await supabase.from('apoio_pedagogico').select('professor_regular_id').eq('id', casoAtualId).single();
     const meuTipo = (caso.professor_regular_id === meuId) ? 'regular' : 'apoio';
@@ -535,7 +544,7 @@ async function enviarComentarioApoio() {
     }]);
 
     if (error) { alert('Erro ao enviar: ' + error.message); return; }
-    
+
     document.getElementById('colabInputMsg').value = '';
     abrirModalColaboracao(casoAtualId); // Recarrega modal
 }
@@ -550,16 +559,16 @@ async function aprovarFechamento(tipo) {
 
     // Busca estado atual para ver se fecha o caso
     let { data: caso } = await supabase.from('apoio_pedagogico').select('aprovacao_regular, aprovacao_apoio').eq('id', casoAtualId).single();
-    
+
     if ((tipo === 'regular' && caso.aprovacao_apoio) || (tipo === 'apoio' && caso.aprovacao_regular)) {
         updateData.status_global = 'concluido';
         updateData.data_fechamento = new Date().toISOString();
     }
 
     const { error } = await supabase.from('apoio_pedagogico').update(updateData).eq('id', casoAtualId);
-    
+
     if (error) { alert('Erro: ' + error.message); return; }
-    
+
     alert('✅ Aprovação registrada!');
     abrirModalColaboracao(casoAtualId);
     carregarColaboracaoApoio(); // Atualiza lista fundo
