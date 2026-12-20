@@ -5966,12 +5966,14 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 if (id === 'view-apoio-gerar' && typeof carregarTurmasApoio === 'function') {
                     carregarTurmasApoio();
                 }
-                if (id === 'view-apoio-colaboracao' && typeof carregarColaboracaoApoio === 'function') {
-                    carregarColaboracaoApoio();
-                }
-                // Atualiza o badge sempre que qualquer view do apoio abrir
-                if (typeof atualizarBadgeApoio === 'function') {
-                    atualizarBadgeApoio();
+                if (id === 'view-apoio-colaboracao') {
+                    if (typeof carregarColaboracaoApoio === 'function') {
+                        carregarColaboracaoApoio();
+                    }
+                    // 🎯 Badge some quando o professor abre a view
+                    if (typeof atualizarBadgeApoio === 'function') {
+                        atualizarBadgeApoio(true); // forcarVisao = true
+                    }
                 }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
