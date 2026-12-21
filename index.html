@@ -4351,16 +4351,19 @@
                 style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:25px;">
             </div>
 
-            <!-- Gráficos lado a lado -->
-            <div style="display:flex; gap:20px; margin-bottom:25px; flex-wrap:wrap;">
-                <div
-                    style="flex:1 1 320px; min-width:0; background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); min-height:360px;">
-                    <h4 style="margin:0 0 15px 0; color:#92400e;">🧩 Distribuição por Tipo de NEE</h4>
-                    <div style="position:relative; height:300px; width:100%;"><canvas id="graficoNEE"></canvas></div>
-                </div>
-                <div style="flex:1 1 320px; min-width:0; background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); min-height:360px;">
-                    <h4 style="margin:0 0 15px 0; color:#92400e;">📋 Status dos PEIs</h4>
-                    <div style="position:relative; height:300px; width:100%;"><canvas id="graficoStatusPEI"></canvas>
+            <!-- Gráficos lado a lado (UM card só, sem faixa cinza) -->
+            <div
+                style="background:white; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:25px; overflow:hidden;">
+                <div style="display:flex; flex-wrap:wrap;">
+                    <div style="flex:1 1 320px; min-width:0; padding:20px; border-right:1px solid #eee;">
+                        <h4 style="margin:0 0 15px 0; color:#92400e;">🧩 Distribuição por Tipo de NEE</h4>
+                        <div style="position:relative; height:300px; width:100%;"><canvas id="graficoNEE"></canvas>
+                        </div>
+                    </div>
+                    <div style="flex:1 1 320px; min-width:0; padding:20px;">
+                        <h4 style="margin:0 0 15px 0; color:#92400e;">📋 Status dos PEIs</h4>
+                        <div style="position:relative; height:300px; width:100%;"><canvas
+                                id="graficoStatusPEI"></canvas></div>
                     </div>
                 </div>
             </div>
