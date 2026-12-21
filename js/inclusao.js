@@ -1365,9 +1365,9 @@ async function abrirDetalhesAEE(casoId) {
         }
         areaAprov.innerHTML = html;
     }
+
     // 📋 Carrega os PEIs do caso
     carregarPEIsDoCaso(casoId);
-
     document.getElementById('modalDetalhesAEE').style.display = 'block';
 }
 
@@ -1503,10 +1503,27 @@ async function salvarPEI() {
 
 async function carregarPEIsDoCaso(casoId) {
     console.log('📋 [PEI] Carregando PEIs do caso:', casoId);
-    const container = document.getElementById('modalAEEPEILista');
-    if (!container) return;
 
-    container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
+    // Garante que a seção existe (injeta se não tiver)
+    let container = document.getElementById('modalAEEPEILista');
+    if (!container) {
+        const chatDiv = document.getElementById('modalAEEChat');
+        if (!chatDiv) { console.error('❌ [PEI] modalAEEChat não encontrado'); return; }
+
+        const area = document.createElement('div');
+        area.id = 'modalAEEPEIArea';
+        area.style.cssText = 'background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #f59e0b;';
+        area.innerHTML =
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<h4 style="margin:0; color:#92400e; font-size:14px;">📋 PEI - Plano Educacional Individualizado</h4>' +
+            '<button onclick="abrirModalNovoPEI()" style="padding:6px 12px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;">➕ Novo PEI</button>' +
+            '</div>' +
+            '<div id="modalAEEPEILista"><p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p></div>';
+
+        chatDiv.parentNode.insertBefore(area, chatDiv);
+        container = document.getElementById('modalAEEPEILista');
+        console.log('✅ [PEI] Seção injetada no modal!');
+    }
 
     try {
         const { data: peis, error } = await supabase
@@ -1551,6 +1568,8 @@ async function carregarPEIsDoCaso(casoId) {
                 '</div>' +
                 '</div>';
         }).join('');
+
+        console.log('✅ [PEI] ' + peis.length + ' PEI(s) exibido(s)');
     } catch (e) {
         console.error('❌ [PEI] Erro:', e);
         container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ ' + e.message + '</p>';
