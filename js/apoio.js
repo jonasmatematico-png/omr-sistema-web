@@ -628,6 +628,10 @@ async function abrirModalColaboracao(id) {
     if (caso.aluno_id && caso.turma_id) {
         carregarNotasAlunoModal(caso.aluno_id, caso.turma_id);
     }
+    // 📈 Carrega o gráfico de evolução
+    if (caso.aluno_id && caso.turma_id) {
+        carregarGraficoEvolucao(caso.aluno_id, caso.turma_id);
+    }
 
     // 📝 Carrega as atividades de IA salvas no caso
     carregarAtividadesDoCaso(caso.id);
@@ -1616,7 +1620,7 @@ function renderizarBiblioteca(atividades) {
             '</div>' +
             '</div>' +
             (ehMinha ? '<button onclick="editarAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#3b82f6; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px; margin-right:4px;">✏️ Editar</button>' +
-            '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
+                '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
             '</div>' +
             (a.descricao ? '<div style="font-size:13px; color:#333; margin-bottom:8px;">' + a.descricao + '</div>' : '') +
             (a.conteudo ? '<details style="font-size:12px; color:#666;"><summary style="cursor:pointer; font-weight:600; color:#10b981;">Ver conteúdo completo</summary><div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:#f9fafb; border-radius:4px;">' + a.conteudo + '</div></details>' : '') +
@@ -1647,8 +1651,8 @@ function filtrarBiblioteca() {
 
 function abrirModalNovaAtividadeBiblioteca() {
     // Limpa o ID (modo criação)
-    document.getElementById('bibliaAtivId').value = ''; 
-    
+    document.getElementById('bibliaAtivId').value = '';
+
     // Limpa os campos
     document.getElementById('bibliaAtivTitulo').value = '';
     document.getElementById('bibliaAtivDescricao').value = '';
@@ -1658,7 +1662,7 @@ function abrirModalNovaAtividadeBiblioteca() {
     document.getElementById('bibliaAtivConteudo').value = '';
     document.getElementById('bibliaAtivLink').value = '';
     document.getElementById('bibliaAtivTags').value = '';
-    
+
     // Reseta para "Privado"
     const radioPrivado = document.querySelector('input[name="bibliaVisibilidade"][value="privado"]');
     if (radioPrivado) radioPrivado.checked = true;
@@ -1666,7 +1670,7 @@ function abrirModalNovaAtividadeBiblioteca() {
     // Reseta o visual do modal
     document.getElementById('tituloModalBiblioteca').textContent = '➕ Nova Atividade para Biblioteca';
     document.getElementById('btnSalvarBiblioteca').textContent = '💾 Publicar na Biblioteca';
-    
+
     document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'block';
 }
 
@@ -1693,7 +1697,7 @@ async function salvarAtividadeBiblioteca() {
 
     try {
         let error;
-        
+
         if (id) {
             // 🔄 MODO EDIÇÃO: Atualiza o registro existente
             const res = await supabase.from('apoio_biblioteca').update(dados).eq('id', id);
@@ -1711,7 +1715,7 @@ async function salvarAtividadeBiblioteca() {
         alert(id ? '✅ Atividade atualizada com sucesso!' : '✅ Atividade publicada na biblioteca!');
         fecharModalNovaAtividadeBiblioteca();
         await carregarBiblioteca(); // Recarrega a lista
-        
+
     } catch (e) {
         alert('❌ Erro: ' + e.message);
     }
@@ -1783,14 +1787,14 @@ function fecharModalNovaAtividadeBiblioteca() {
 
 async function editarAtividadeBiblioteca(id) {
     console.log('✏️ [BIBLIOTECA] Editando atividade:', id);
-    
+
     // Busca os dados atualizados no banco
     const { data: ativ, error } = await supabase
         .from('apoio_biblioteca')
         .select('*')
         .eq('id', id)
         .single();
-    
+
     if (error || !ativ) {
         alert('❌ Erro ao buscar atividade.');
         return;
@@ -1815,8 +1819,192 @@ async function editarAtividadeBiblioteca(id) {
     // Muda o visual do modal para modo "Edição"
     document.getElementById('tituloModalBiblioteca').textContent = '✏️ Editar Atividade da Biblioteca';
     document.getElementById('btnSalvarBiblioteca').textContent = '💾 Salvar Alterações';
-    
+
     document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'block';
+}
+
+// ========================================================================
+// 📈 ITEM 10: GRÁFICO DE EVOLUÇÃO DO ALUNO
+// ========================================================================
+var graficoEvolucaoInstance = null;
+
+async function carregarGraficoEvolucao(alunoId, turmaId) {
+    console.log('📈 [EVOLUÇÃO] Carregando gráfico - aluno:', alunoId, 'turma:', turmaId);
+
+    try {
+        // Busca resultados + dados da prova
+        const { data: resultados, error } = await supabase
+            .from('resultados')
+            .select('*, avaliacoes(nome, bimestre, data_prova)')
+            .eq('id_aluno', alunoId)
+            .eq('avaliacoes.id_turma', turmaId)
+            .order('avaliacoes.data_prova', { ascending: true });
+
+        if (error) {
+            console.error('❌ [EVOLUÇÃO] Erro:', error);
+            return;
+        }
+
+        if (!resultados || resultados.length === 0) {
+            document.getElementById('colabResumoEvolucao').style.display = 'none';
+            const canvas = document.getElementById('graficoEvolucao');
+            if (canvas) {
+                canvas.parentElement.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
+            }
+            return;
+        }
+
+        // Prepara os dados do gráfico
+        const labels = resultados.map(r => {
+            const prova = r.avaliacoes;
+            const data = prova?.data_prova ? new Date(prova.data_prova).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+            return (prova?.nome || 'Prova') + '\n' + data;
+        });
+
+        const percentuais = resultados.map(r => r.percentual_acerto ? parseFloat(r.percentual_acerto) : 0);
+        const notas = resultados.map(r => r.nota_final ? parseFloat(r.nota_final) : 0);
+
+        // Cores dos pontos baseado no percentual
+        const coresPontos = percentuais.map(p => {
+            if (p < 50) return '#dc3545'; // vermelho
+            if (p < 70) return '#f59e0b'; // amarelo
+            return '#10b981'; // verde
+        });
+
+        // Resumo estatístico
+        const notaInicial = notas[0];
+        const notaAtual = notas[notas.length - 1];
+        const variacao = notaAtual - notaInicial;
+        const variacaoPercentual = percentuais[percentuais.length - 1] - percentuais[0];
+
+        // Tendência (compara últimas 3 notas)
+        let tendencia = '➡️';
+        let corTendencia = '#667eea';
+        if (notas.length >= 3) {
+            const ultimas3 = notas.slice(-3);
+            const mediaAnterior = (ultimas3[0] + ultimas3[1]) / 2;
+            const ultima = ultimas3[2];
+            if (ultima > mediaAnterior + 0.5) {
+                tendencia = '📈 Subindo';
+                corTendencia = '#10b981';
+            } else if (ultima < mediaAnterior - 0.5) {
+                tendencia = '📉 Caindo';
+                corTendencia = '#dc3545';
+            } else {
+                tendencia = '➡️ Estável';
+                corTendencia = '#f59e0b';
+            }
+        }
+
+        // Atualiza o resumo
+        document.getElementById('evolucaoNotaInicial').textContent = notaInicial.toFixed(1);
+        document.getElementById('evolucaoNotaAtual').textContent = notaAtual.toFixed(1);
+
+        const elemVariacao = document.getElementById('evolucaoVariacao');
+        elemVariacao.textContent = (variacao >= 0 ? '+' : '') + variacao.toFixed(1);
+        elemVariacao.style.color = variacao >= 0 ? '#10b981' : '#dc3545';
+
+        const elemTendencia = document.getElementById('evolucaoTendencia');
+        elemTendencia.textContent = tendencia;
+        elemTendencia.style.color = corTendencia;
+
+        // Destroi gráfico anterior se existir
+        if (graficoEvolucaoInstance) {
+            graficoEvolucaoInstance.destroy();
+        }
+
+        // Cria o gráfico
+        const ctx = document.getElementById('graficoEvolucao').getContext('2d');
+        graficoEvolucaoInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '% de Acerto',
+                    data: percentuais,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    pointBackgroundColor: coresPontos,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleFont: { size: 13 },
+                        bodyFont: { size: 12 },
+                        padding: 10,
+                        callbacks: {
+                            label: function (context) {
+                                const idx = context.dataIndex;
+                                return [
+                                    '% Acerto: ' + percentuais[idx].toFixed(0) + '%',
+                                    'Nota: ' + notas[idx].toFixed(1) + ' pts'
+                                ];
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function (value) {
+                                return value + '%';
+                            },
+                            font: { size: 11 }
+                        },
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: { size: 10 },
+                            maxRotation: 45
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                annotation: {
+                    annotations: {
+                        linhaMeta: {
+                            type: 'line',
+                            yMin: 70,
+                            yMax: 70,
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            label: {
+                                display: true,
+                                content: 'Meta: 70%',
+                                position: 'end'
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        console.log('✅ [EVOLUÇÃO] Gráfico renderizado com ' + resultados.length + ' pontos');
+    } catch (e) {
+        console.error('❌ [EVOLUÇÃO] Erro inesperado:', e);
+    }
 }
 
 // 🌐 Torna as funções de colaboração acessíveis globalmente
@@ -1853,5 +2041,6 @@ window.copiarAtividadeBiblioteca = copiarAtividadeBiblioteca;
 window.excluirAtividadeBiblioteca = excluirAtividadeBiblioteca;
 window.fecharBiblioteca = fecharBiblioteca;
 window.fecharModalNovaAtividadeBiblioteca = fecharModalNovaAtividadeBiblioteca;
+window.carregarGraficoEvolucao = carregarGraficoEvolucao;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');

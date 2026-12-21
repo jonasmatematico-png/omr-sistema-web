@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 </head>
 
@@ -3719,6 +3720,47 @@
                         <div id="colabNotasLista">
                             <p style="color:#666; font-size:13px; margin:0;">Carregando notas...</p>
                         </div>
+                    </div>
+
+                    <!-- 📈 SEÇÃO: GRÁFICO DE EVOLUÇÃO -->
+                    <div id="colabGraficoArea"
+                        style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #667eea;">
+                        <h4 style="margin:0 0 10px 0; color:#4A148C; font-size:14px;">📈 Evolução do Aluno</h4>
+
+                        <!-- Resumo Estatístico -->
+                        <div id="colabResumoEvolucao"
+                            style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:15px;">
+                            <div style="background:#f0f4ff; padding:10px; border-radius:6px; text-align:center;">
+                                <div style="font-size:11px; color:#666;">📉 Nota Inicial</div>
+                                <div id="evolucaoNotaInicial" style="font-size:20px; font-weight:bold; color:#dc3545;">-
+                                </div>
+                            </div>
+                            <div style="background:#f0f4ff; padding:10px; border-radius:6px; text-align:center;">
+                                <div style="font-size:11px; color:#666;">📊 Nota Atual</div>
+                                <div id="evolucaoNotaAtual" style="font-size:20px; font-weight:bold; color:#3b82f6;">-
+                                </div>
+                            </div>
+                            <div style="background:#f0f4ff; padding:10px; border-radius:6px; text-align:center;">
+                                <div style="font-size:11px; color:#666;">📈 Variação</div>
+                                <div id="evolucaoVariacao" style="font-size:20px; font-weight:bold; color:#10b981;">-
+                                </div>
+                            </div>
+                            <div style="background:#f0f4ff; padding:10px; border-radius:6px; text-align:center;">
+                                <div style="font-size:11px; color:#666;">🎯 Tendência</div>
+                                <div id="evolucaoTendencia" style="font-size:20px; font-weight:bold; color:#667eea;">-
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gráfico -->
+                        <div style="position:relative; height:250px;">
+                            <canvas id="graficoEvolucao"></canvas>
+                        </div>
+
+                        <p style="font-size:11px; color:#999; margin-top:8px; text-align:center;">
+                            📊 Linha tracejada = meta de 70% de acerto | Cores: 🔴 abaixo de 50% | 🟡 50-70% | 🟢 acima
+                            de 70%
+                        </p>
                     </div>
 
                     <!-- Área de Comentários (Chat) -->
