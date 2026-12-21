@@ -1615,7 +1615,8 @@ function renderizarBiblioteca(atividades) {
             '👤 ' + (ehMinha ? 'Você' : 'Outro professor') +
             '</div>' +
             '</div>' +
-            (ehMinha ? '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
+            (ehMinha ? '<button onclick="editarAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#3b82f6; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px; margin-right:4px;">✏️ Editar</button>' +
+            '<button onclick="excluirAtividadeBiblioteca(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
             '</div>' +
             (a.descricao ? '<div style="font-size:13px; color:#333; margin-bottom:8px;">' + a.descricao + '</div>' : '') +
             (a.conteudo ? '<details style="font-size:12px; color:#666;"><summary style="cursor:pointer; font-weight:600; color:#10b981;">Ver conteúdo completo</summary><div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:#f9fafb; border-radius:4px;">' + a.conteudo + '</div></details>' : '') +
@@ -1645,6 +1646,10 @@ function filtrarBiblioteca() {
 }
 
 function abrirModalNovaAtividadeBiblioteca() {
+    // Limpa o ID (modo criação)
+    document.getElementById('bibliaAtivId').value = ''; 
+    
+    // Limpa os campos
     document.getElementById('bibliaAtivTitulo').value = '';
     document.getElementById('bibliaAtivDescricao').value = '';
     document.getElementById('bibliaAtivAE').value = '';
@@ -1653,14 +1658,23 @@ function abrirModalNovaAtividadeBiblioteca() {
     document.getElementById('bibliaAtivConteudo').value = '';
     document.getElementById('bibliaAtivLink').value = '';
     document.getElementById('bibliaAtivTags').value = '';
+    
+    // Reseta para "Privado"
+    const radioPrivado = document.querySelector('input[name="bibliaVisibilidade"][value="privado"]');
+    if (radioPrivado) radioPrivado.checked = true;
+
+    // Reseta o visual do modal
+    document.getElementById('tituloModalBiblioteca').textContent = '➕ Nova Atividade para Biblioteca';
+    document.getElementById('btnSalvarBiblioteca').textContent = '💾 Publicar na Biblioteca';
+    
     document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'block';
 }
 
 async function salvarAtividadeBiblioteca() {
     const meuId = localStorage.getItem('sb_uid');
+    const id = document.getElementById('bibliaAtivId').value; // Se tiver ID, é edição!
 
     const dados = {
-        professor_id: meuId,
         titulo: document.getElementById('bibliaAtivTitulo').value.trim(),
         descricao: document.getElementById('bibliaAtivDescricao').value.trim(),
         ae_defasada: document.getElementById('bibliaAtivAE').value.trim(),
@@ -1669,8 +1683,7 @@ async function salvarAtividadeBiblioteca() {
         conteudo: document.getElementById('bibliaAtivConteudo').value.trim(),
         link_arquivo: document.getElementById('bibliaAtivLink').value.trim(),
         tags: document.getElementById('bibliaAtivTags').value.trim(),
-        visibilidade: document.querySelector('input[name="bibliaVisibilidade"]:checked').value,
-        uso_count: 0
+        visibilidade: document.querySelector('input[name="bibliaVisibilidade"]:checked')?.value || 'privado'
     };
 
     if (!dados.titulo) {
@@ -1679,12 +1692,26 @@ async function salvarAtividadeBiblioteca() {
     }
 
     try {
-        const { error } = await supabase.from('apoio_biblioteca').insert([dados]);
+        let error;
+        
+        if (id) {
+            // 🔄 MODO EDIÇÃO: Atualiza o registro existente
+            const res = await supabase.from('apoio_biblioteca').update(dados).eq('id', id);
+            error = res.error;
+        } else {
+            // ➕ MODO CRIAÇÃO: Insere um novo registro
+            dados.professor_id = meuId;
+            dados.uso_count = 0;
+            const res = await supabase.from('apoio_biblioteca').insert([dados]);
+            error = res.error;
+        }
+
         if (error) throw error;
 
-        alert('✅ Atividade publicada na biblioteca!');
+        alert(id ? '✅ Atividade atualizada com sucesso!' : '✅ Atividade publicada na biblioteca!');
         fecharModalNovaAtividadeBiblioteca();
-        await carregarBiblioteca();
+        await carregarBiblioteca(); // Recarrega a lista
+        
     } catch (e) {
         alert('❌ Erro: ' + e.message);
     }
@@ -1752,6 +1779,44 @@ function fecharBiblioteca() {
 
 function fecharModalNovaAtividadeBiblioteca() {
     document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'none';
+}
+
+async function editarAtividadeBiblioteca(id) {
+    console.log('✏️ [BIBLIOTECA] Editando atividade:', id);
+    
+    // Busca os dados atualizados no banco
+    const { data: ativ, error } = await supabase
+        .from('apoio_biblioteca')
+        .select('*')
+        .eq('id', id)
+        .single();
+    
+    if (error || !ativ) {
+        alert('❌ Erro ao buscar atividade.');
+        return;
+    }
+
+    // Preenche o formulário
+    document.getElementById('bibliaAtivId').value = ativ.id;
+    document.getElementById('bibliaAtivTitulo').value = ativ.titulo || '';
+    document.getElementById('bibliaAtivDescricao').value = ativ.descricao || '';
+    document.getElementById('bibliaAtivAE').value = ativ.ae_defasada || '';
+    document.getElementById('bibliaAtivAno').value = ativ.ano_escolar || '';
+    document.getElementById('bibliaAtivTipo').value = ativ.tipo_atividade || 'outro';
+    document.getElementById('bibliaAtivConteudo').value = ativ.conteudo || '';
+    document.getElementById('bibliaAtivLink').value = ativ.link_arquivo || '';
+    document.getElementById('bibliaAtivTags').value = ativ.tags || '';
+
+    // Marca o radio button de visibilidade correto
+    const visibilidade = ativ.visibilidade || 'privado';
+    const radio = document.querySelector(`input[name="bibliaVisibilidade"][value="${visibilidade}"]`);
+    if (radio) radio.checked = true;
+
+    // Muda o visual do modal para modo "Edição"
+    document.getElementById('tituloModalBiblioteca').textContent = '✏️ Editar Atividade da Biblioteca';
+    document.getElementById('btnSalvarBiblioteca').textContent = '💾 Salvar Alterações';
+    
+    document.getElementById('modalNovaAtividadeBiblioteca').style.display = 'block';
 }
 
 // 🌐 Torna as funções de colaboração acessíveis globalmente
