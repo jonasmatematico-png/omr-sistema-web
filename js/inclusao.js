@@ -1223,23 +1223,34 @@ function filtrarAEE(filtro) {
 }
 
 async function abrirModalNovoCasoAEE() {
-    document.getElementById('casoAEEId').value = '';
-    document.getElementById('casoAEETurma').value = '';
-    document.getElementById('casoAEEAluno').innerHTML = '<option value="">Selecione a turma primeiro...</option>';
-    document.getElementById('casoAEETipoNEE').value = '';
-    document.getElementById('casoAEEObs').value = '';
-    
-    // Carrega turmas
-    const { data: turmas } = await supabase.from('turmas').select('id, nome').order('nome');
-    const selTurma = document.getElementById('casoAEETurma');
-    selTurma.innerHTML = '<option value="">Selecione a turma...</option>' + (turmas || []).map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
-    
-    // Carrega professores AEE
-    const { data: profs } = await supabase.from('perfis').select('id, nome_completo').in('tipo_usuario', ['professor', 'aee', 'coordenador']).order('nome_completo');
-    const selProf = document.getElementById('casoAEEProfessor');
-    selProf.innerHTML = '<option value="">Selecione o professor AEE...</option>' + (profs || []).map(p => '<option value="' + p.id + '">' + (p.nome_completo || p.id) + '</option>').join('');
-    
-    document.getElementById('modalNovoCasoAEE').style.display = 'block';
+    console.log('➕ [AEE] Abrindo modal novo caso...');
+    try {
+        // Mostra o modal PRIMEIRO (não deixa travar atrás de query)
+        document.getElementById('modalNovoCasoAEE').style.display = 'block';
+        document.getElementById('casoAEEId').value = '';
+        document.getElementById('casoAEEObs').value = '';
+        document.getElementById('casoAEEAluno').innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+
+        // Carrega turmas
+        const { data: turmas, error: errT } = await supabase.from('turmas').select('id, nome').order('nome');
+        if (errT) console.warn('⚠️ [AEE] Erro turmas:', errT.message);
+        const selTurma = document.getElementById('casoAEETurma');
+        selTurma.innerHTML = '<option value="">Selecione a turma...</option>' +
+            (turmas || []).map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
+
+        // Carrega professores (tenta colunas flexíveis)
+        const selProf = document.getElementById('casoAEEProfessor');
+        selProf.innerHTML = '<option value="">Carregando...</option>';
+        const { data: profs, error: errP } = await supabase.from('perfis').select('*');
+        if (errP) console.warn('⚠️ [AEE] Erro perfis:', errP.message);
+        selProf.innerHTML = '<option value="">Selecione o professor AEE...</option>' +
+            (profs || []).map(p => '<option value="' + p.id + '">' + (p.nome_completo || p.nome || p.email || p.id) + '</option>').join('');
+
+        console.log('✅ [AEE] Modal aberto! Turmas:', turmas?.length, '| Profs:', profs?.length);
+    } catch (e) {
+        console.error('❌ [AEE] Erro ao abrir modal:', e);
+        alert('❌ Erro: ' + e.message);
+    }
 }
 
 async function carregarAlunosAEE() {
