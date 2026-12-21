@@ -1829,57 +1829,101 @@ async function editarAtividadeBiblioteca(id) {
 var graficoEvolucaoInstance = null;
 
 async function carregarGraficoEvolucao(alunoId, turmaId) {
-    console.log('📈 [EVOLUÇÃO] Carregando gráfico - aluno:', alunoId, 'turma:', turmaId);
-
+    console.log('📈 [EVOLUÇÃO] Iniciando - aluno:', alunoId, 'turma:', turmaId);
+    
+    // Verifica se Chart.js carregou
+    if (typeof Chart === 'undefined') {
+        console.error('❌ [EVOLUÇÃO] Chart.js não carregou!');
+        return;
+    }
+    
+    const canvas = document.getElementById('graficoEvolucao');
+    if (!canvas) {
+        console.error('❌ [EVOLUÇÃO] Canvas não encontrado');
+        return;
+    }
+    
     try {
-        // Busca resultados + dados da prova
-        const { data: resultados, error } = await supabase
+        // ETAPA 1: Buscar avaliações da turma
+        console.log('📈 [EVOLUÇÃO] Etapa 1: buscando avaliações...');
+        const { data: avaliacoes, error: errAv } = await supabase
+            .from('avaliacoes')
+            .select('id, nome, bimestre, data_prova')
+            .eq('id_turma', turmaId)
+            .order('data_prova', { ascending: true });
+        
+        if (errAv) {
+            console.error('❌ [EVOLUÇÃO] Erro avaliações:', errAv);
+            return;
+        }
+        
+        console.log('📈 [EVOLUÇÃO] Avaliações encontradas:', avaliacoes?.length || 0);
+        
+        if (!avaliacoes || avaliacoes.length === 0) {
+            canvas.parentElement.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma avaliação registrada para esta turma.</p>';
+            return;
+        }
+        
+        // ETAPA 2: Buscar resultados do aluno nessas avaliações
+        const idsAvaliacoes = avaliacoes.map(a => a.id);
+        console.log('📈 [EVOLUÇÃO] Etapa 2: buscando resultados para IDs:', idsAvaliacoes);
+        
+        const { data: resultados, error: errRes } = await supabase
             .from('resultados')
-            .select('*, avaliacoes(nome, bimestre, data_prova)')
+            .select('*')
             .eq('id_aluno', alunoId)
-            .eq('avaliacoes.id_turma', turmaId)
-            .order('avaliacoes.data_prova', { ascending: true });
-
-        if (error) {
-            console.error('❌ [EVOLUÇÃO] Erro:', error);
+            .in('id_avaliacao', idsAvaliacoes);
+        
+        if (errRes) {
+            console.error('❌ [EVOLUÇÃO] Erro resultados:', errRes);
             return;
         }
-
+        
+        console.log('📈 [EVOLUÇÃO] Resultados encontrados:', resultados?.length || 0);
+        
         if (!resultados || resultados.length === 0) {
-            document.getElementById('colabResumoEvolucao').style.display = 'none';
-            const canvas = document.getElementById('graficoEvolucao');
-            if (canvas) {
-                canvas.parentElement.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
-            }
+            canvas.parentElement.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhuma avaliação registrada para este aluno nesta turma.</p>';
             return;
         }
-
-        // Prepara os dados do gráfico
+        
+        // ETAPA 3: Montar dados ordenados por data
+        const mapaAvaliacoes = {};
+        avaliacoes.forEach(a => { mapaAvaliacoes[a.id] = a; });
+        
+        // Ordena resultados pela data da prova
+        resultados.sort((a, b) => {
+            const dataA = mapaAvaliacoes[a.id_avaliacao]?.data_prova || '';
+            const dataB = mapaAvaliacoes[b.id_avaliacao]?.data_prova || '';
+            return new Date(dataA) - new Date(dataB);
+        });
+        
         const labels = resultados.map(r => {
-            const prova = r.avaliacoes;
+            const prova = mapaAvaliacoes[r.id_avaliacao];
             const data = prova?.data_prova ? new Date(prova.data_prova).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
             return (prova?.nome || 'Prova') + '\n' + data;
         });
-
+        
         const percentuais = resultados.map(r => r.percentual_acerto ? parseFloat(r.percentual_acerto) : 0);
         const notas = resultados.map(r => r.nota_final ? parseFloat(r.nota_final) : 0);
-
-        // Cores dos pontos baseado no percentual
+        
+        console.log('📈 [EVOLUÇÃO] Labels:', labels);
+        console.log('📈 [EVOLUÇÃO] Percentuais:', percentuais);
+        console.log('📈 [EVOLUÇÃO] Notas:', notas);
+        
+        // Cores dos pontos
         const coresPontos = percentuais.map(p => {
-            if (p < 50) return '#dc3545'; // vermelho
-            if (p < 70) return '#f59e0b'; // amarelo
-            return '#10b981'; // verde
+            if (p < 50) return '#dc3545';
+            if (p < 70) return '#f59e0b';
+            return '#10b981';
         });
-
+        
         // Resumo estatístico
         const notaInicial = notas[0];
         const notaAtual = notas[notas.length - 1];
         const variacao = notaAtual - notaInicial;
-        const variacaoPercentual = percentuais[percentuais.length - 1] - percentuais[0];
-
-        // Tendência (compara últimas 3 notas)
-        let tendencia = '➡️';
-        let corTendencia = '#667eea';
+        
+        let tendencia = '➡️ Estável';
+        let corTendencia = '#f59e0b';
         if (notas.length >= 3) {
             const ultimas3 = notas.slice(-3);
             const mediaAnterior = (ultimas3[0] + ultimas3[1]) / 2;
@@ -1890,31 +1934,31 @@ async function carregarGraficoEvolucao(alunoId, turmaId) {
             } else if (ultima < mediaAnterior - 0.5) {
                 tendencia = '📉 Caindo';
                 corTendencia = '#dc3545';
-            } else {
-                tendencia = '➡️ Estável';
-                corTendencia = '#f59e0b';
             }
         }
-
-        // Atualiza o resumo
+        
+        // Atualiza os cards
         document.getElementById('evolucaoNotaInicial').textContent = notaInicial.toFixed(1);
+        document.getElementById('evolucaoNotaInicial').style.color = notaInicial < 5 ? '#dc3545' : '#10b981';
+        
         document.getElementById('evolucaoNotaAtual').textContent = notaAtual.toFixed(1);
-
-        const elemVariacao = document.getElementById('evolucaoVariacao');
-        elemVariacao.textContent = (variacao >= 0 ? '+' : '') + variacao.toFixed(1);
-        elemVariacao.style.color = variacao >= 0 ? '#10b981' : '#dc3545';
-
-        const elemTendencia = document.getElementById('evolucaoTendencia');
-        elemTendencia.textContent = tendencia;
-        elemTendencia.style.color = corTendencia;
-
-        // Destroi gráfico anterior se existir
+        document.getElementById('evolucaoNotaAtual').style.color = notaAtual < 5 ? '#dc3545' : '#10b981';
+        
+        const elemVar = document.getElementById('evolucaoVariacao');
+        elemVar.textContent = (variacao >= 0 ? '+' : '') + variacao.toFixed(1);
+        elemVar.style.color = variacao >= 0 ? '#10b981' : '#dc3545';
+        
+        const elemTend = document.getElementById('evolucaoTendencia');
+        elemTend.textContent = tendencia;
+        elemTend.style.color = corTendencia;
+        
+        // Destroi gráfico anterior
         if (graficoEvolucaoInstance) {
             graficoEvolucaoInstance.destroy();
         }
-
+        
         // Cria o gráfico
-        const ctx = document.getElementById('graficoEvolucao').getContext('2d');
+        const ctx = canvas.getContext('2d');
         graficoEvolucaoInstance = new Chart(ctx, {
             type: 'line',
             data: {
@@ -1928,8 +1972,8 @@ async function carregarGraficoEvolucao(alunoId, turmaId) {
                     pointBackgroundColor: coresPontos,
                     pointBorderColor: '#fff',
                     pointBorderWidth: 2,
-                    pointRadius: 6,
-                    pointHoverRadius: 8,
+                    pointRadius: 8,
+                    pointHoverRadius: 10,
                     tension: 0.3,
                     fill: true
                 }]
@@ -1938,16 +1982,12 @@ async function carregarGraficoEvolucao(alunoId, turmaId) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: {
-                        display: false
-                    },
+                    legend: { display: false },
                     tooltip: {
                         backgroundColor: 'rgba(0,0,0,0.8)',
-                        titleFont: { size: 13 },
-                        bodyFont: { size: 12 },
                         padding: 10,
                         callbacks: {
-                            label: function (context) {
+                            label: function(context) {
                                 const idx = context.dataIndex;
                                 return [
                                     '% Acerto: ' + percentuais[idx].toFixed(0) + '%',
@@ -1962,48 +2002,22 @@ async function carregarGraficoEvolucao(alunoId, turmaId) {
                         beginAtZero: true,
                         max: 100,
                         ticks: {
-                            callback: function (value) {
-                                return value + '%';
-                            },
+                            callback: v => v + '%',
                             font: { size: 11 }
                         },
-                        grid: {
-                            color: 'rgba(0,0,0,0.05)'
-                        }
+                        grid: { color: 'rgba(0,0,0,0.05)' }
                     },
                     x: {
-                        ticks: {
-                            font: { size: 10 },
-                            maxRotation: 45
-                        },
-                        grid: {
-                            display: false
-                        }
-                    }
-                },
-                annotation: {
-                    annotations: {
-                        linhaMeta: {
-                            type: 'line',
-                            yMin: 70,
-                            yMax: 70,
-                            borderColor: '#f59e0b',
-                            borderWidth: 2,
-                            borderDash: [5, 5],
-                            label: {
-                                display: true,
-                                content: 'Meta: 70%',
-                                position: 'end'
-                            }
-                        }
+                        ticks: { font: { size: 10 }, maxRotation: 45 },
+                        grid: { display: false }
                     }
                 }
             }
         });
-
-        console.log('✅ [EVOLUÇÃO] Gráfico renderizado com ' + resultados.length + ' pontos');
+        
+        console.log('✅ [EVOLUÇÃO] Gráfico renderizado!');
     } catch (e) {
-        console.error('❌ [EVOLUÇÃO] Erro inesperado:', e);
+        console.error('❌ [EVOLUÇÃO] Erro:', e);
     }
 }
 
