@@ -1151,52 +1151,61 @@ var casoAEEAtualId = null;
 async function carregarCasosAEE() {
     console.log('🧩 [AEE] Carregando casos...');
     const container = document.getElementById('listaCasosAEEContainer');
-    if (!container) return;
-    
+    if (!container) { console.error('❌ [AEE] Container não encontrado'); return; }
+
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
-    
     const meuId = localStorage.getItem('sb_uid');
-    if (!meuId) return;
-    
+    if (!meuId) { console.error('❌ [AEE] Sem ID'); return; }
+
     try {
+        // ETAPA 1: casos SEM join
+        console.log('🧩 [AEE] Etapa 1: buscando casos...');
         const { data: casos, error } = await supabase
             .from('aee_casos')
-            .select('*, alunos(nome_completo), turmas(nome)')
+            .select('*')
             .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
             .order('created_at', { ascending: false });
-        
-        if (error) throw error;
-        
+
+        if (error) { console.error('❌ [AEE] Erro casos:', error.message); container.innerHTML = '<p style="color:#dc3545;">❌ ' + error.message + '</p>'; return; }
+        console.log('🧩 [AEE] Etapa 1 OK:', casos?.length || 0, 'casos');
+
+        // ETAPA 2: nomes de alunos e turmas em memória
+        console.log('🧩 [AEE] Etapa 2: buscando nomes...');
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const { data: turmas } = await supabase.from('turmas').select('id, nome');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+        const mapaTurmas = {}; (turmas || []).forEach(t => mapaTurmas[t.id] = t.nome);
+
         const filtrados = (casos || []).filter(c => {
             const ehRegular = c.professor_regular_id === meuId;
             const ehAEE = c.professor_aee_id === meuId;
             const concluido = c.status_global === 'concluido';
             const minhaAprov = ehRegular ? c.aprovacao_regular : c.aprovacao_aee;
             const aprovOutro = ehRegular ? c.aprovacao_aee : c.aprovacao_regular;
-            
             if (filtroAEEAtual === 'concluidos') return concluido;
             if (filtroAEEAtual === 'aguardando') return !concluido && !minhaAprov && aprovOutro;
             return !concluido && (ehRegular || ehAEE);
         });
-        
+
         if (filtrados.length === 0) {
-            container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria. Clique em "➕ Novo Caso AEE".</p>';
+            console.log('✅ [AEE] 0 casos exibidos');
             return;
         }
-        
+
         container.innerHTML = filtrados.map(c => {
-            const nome = c.alunos?.nome_completo || 'Aluno';
-            const turma = c.turmas?.nome || '?';
+            const nome = mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id;
+            const turma = mapaTurmas[c.turma_id] || '?';
             const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
             return '<div style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer;" onclick="abrirDetalhesAEE(\'' + c.id + '\')">' +
                 '<div><strong style="font-size:16px;">' + nome + '</strong><div style="color:#666; font-size:13px;">🏫 ' + turma + ' | 🧩 ' + (c.tipo_nee || 'NEE não informada') + '</div></div>' +
                 '<div style="text-align:right;"><span style="background:' + statusCor + '; color:white; padding:4px 8px; border-radius:12px; font-size:11px;">' + c.status_global.replace('_', ' ').toUpperCase() + '</span><div style="font-size:11px; color:#999; margin-top:4px;">Clique para abrir ➔</div></div>' +
             '</div>';
         }).join('');
-        
-        console.log('✅ [AEE] ' + filtrados.length + ' casos carregados');
+
+        console.log('✅ [AEE] ' + filtrados.length + ' casos exibidos');
     } catch (e) {
-        console.error('❌ [AEE] Erro:', e);
+        console.error('❌ [AEE] Erro geral:', e);
         container.innerHTML = '<p style="color:#dc3545;">❌ ' + e.message + '</p>';
     }
 }
