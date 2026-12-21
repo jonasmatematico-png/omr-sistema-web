@@ -2868,13 +2868,65 @@
                 </div>
 
                 <!-- ==================================================================
-                VIEW: APOIO PEDAGÓGICO - RELATÓRIOS
+                VIEW 5: RELATÓRIOS DE PROGRESSO (PAINEL DO GESTOR)
                 ================================================================== -->
                 <div id="view-apoio-relatorios" class="view">
                     <h2>📈 Relatórios de Progresso</h2>
-                    <div class="card">
-                        <p style="text-align: center; color: #666; padding: 40px;">🚧 Em construção - Relatórios de
-                            evolução dos alunos em apoio</p>
+                    <p style="color:#666; margin-bottom:20px;">Visão geral de todos os casos de Apoio Pedagógico.
+                        Filtre, acompanhe e exporte relatórios para a coordenação.</p>
+
+                    <!-- Filtros -->
+                    <div
+                        style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1); display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+                        <div>
+                            <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">🏫
+                                Turma</label>
+                            <select id="relFiltroTurma" onchange="carregarRelatoriosApoio()"
+                                style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:160px;">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">📊
+                                Status</label>
+                            <select id="relFiltroStatus" onchange="carregarRelatoriosApoio()"
+                                style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:160px;">
+                                <option value="">Todos</option>
+                                <option value="aberto">🔵 Aberto</option>
+                                <option value="em_andamento">🟡 Em andamento</option>
+                                <option value="concluido">🟢 Concluído</option>
+                            </select>
+                        </div>
+                        <button onclick="exportarRelatorioPDF()"
+                            style="padding:9px 18px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📄
+                            Exportar PDF</button>
+                        <button onclick="carregarRelatoriosApoio()"
+                            style="padding:9px 18px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer;">🔄
+                            Atualizar</button>
+                    </div>
+
+                    <!-- Cards de KPI -->
+                    <div id="relCardsKPI"
+                        style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:15px; margin-bottom:25px;">
+                    </div>
+
+                    <!-- Gráfico de distribuição -->
+                    <div
+                        style="background:white; padding:20px; border-radius:8px; margin-bottom:25px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                        <h4 style="margin:0 0 15px 0; color:#4A148C;">📊 Distribuição por Turma</h4>
+                        <div style="position:relative; height:280px;"><canvas id="graficoRelatorio"></canvas></div>
+                    </div>
+
+                    <!-- Alertas de casos parados -->
+                    <div id="relAlertas" style="margin-bottom:25px;"></div>
+
+                    <!-- Ranking de evolução -->
+                    <div
+                        style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                        <h4 style="margin:0 0 15px 0; color:#4A148C;">🏆 Ranking de Evolução dos Alunos</h4>
+                        <div id="relRanking">
+                            <p style="color:#666;">⏳ Carregando...</p>
+                        </div>
                     </div>
                 </div>
 

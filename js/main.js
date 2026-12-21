@@ -5978,6 +5978,10 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 if (id === 'view-apoio-plano' && typeof carregarCasosParaPlano === 'function') {
                     carregarCasosParaPlano();
                 }
+                if (id === 'view-apoio-relatorios') {
+                    if (typeof carregarFiltrosRelatorio === 'function') carregarFiltrosRelatorio();
+                    if (typeof carregarRelatoriosApoio === 'function') carregarRelatoriosApoio();
+                }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
     });

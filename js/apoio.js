@@ -2021,6 +2021,221 @@ async function carregarGraficoEvolucao(alunoId, turmaId) {
     }
 }
 
+// ========================================================================
+// 📈 ITEM 11: RELATÓRIOS DE PROGRESSO (PAINEL DO GESTOR)
+// ========================================================================
+var dadosRelatorio = null;
+var graficoRelatorioInstance = null;
+
+async function carregarRelatoriosApoio() {
+    console.log('📈 [RELATORIO] Carregando painel do gestor...');
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+
+    try {
+        // 1. Busca todos os casos do professor (regular OU apoio)
+        const { data: casos, error: errCasos } = await supabase
+            .from('apoio_pedagogico')
+            .select('id, aluno_id, turma_id, status_global, ae_defasada, created_at, data_fechamento, aprovacao_regular, aprovacao_apoio')
+            .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`);
+        if (errCasos) throw errCasos;
+
+        // 2. Busca alunos e turmas (mapas)
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const { data: turmas } = await supabase.from('turmas').select('id, nome');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+        const mapaTurmas = {}; (turmas || []).forEach(t => mapaTurmas[t.id] = t.nome);
+
+        // 3. Busca TODAS as avaliações e resultados (1 query cada — eficiente)
+        const { data: avaliacoes } = await supabase.from('avaliacoes').select('id, id_turma, data_prova, nome');
+        const { data: resultados } = await supabase.from('resultados').select('id_aluno, id_avaliacao, nota_final, percentual_acerto');
+        const mapaAval = {}; (avaliacoes || []).forEach(a => mapaAval[a.id] = a);
+
+        // Agrupa resultados por aluno
+        const resPorAluno = {};
+        (resultados || []).forEach(r => {
+            if (!resPorAluno[r.id_aluno]) resPorAluno[r.id_aluno] = [];
+            resPorAluno[r.id_aluno].push(r);
+        });
+
+        // 4. Calcula evolução de cada caso
+        const lista = (casos || []).map(c => {
+            const res = (resPorAluno[c.aluno_id] || [])
+                .filter(r => mapaAval[r.id_avaliacao] && mapaAval[r.id_avaliacao].id_turma === c.turma_id)
+                .sort((a, b) => new Date(mapaAval[a.id_avaliacao].data_prova) - new Date(mapaAval[b.id_avaliacao].data_prova));
+            const primeira = res.length ? parseFloat(res[0].nota_final || 0) : null;
+            const ultima = res.length ? parseFloat(res[res.length - 1].nota_final || 0) : null;
+            const evolucao = (primeira !== null && ultima !== null) ? (ultima - primeira) : null;
+            return {
+                ...c,
+                nomeAluno: mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id,
+                nomeTurma: mapaTurmas[c.turma_id] || '?',
+                primeira, ultima, evolucao, totalProvas: res.length
+            };
+        });
+
+        dadosRelatorio = lista;
+
+        // 5. Aplica filtros
+        const fTurma = document.getElementById('relFiltroTurma').value;
+        const fStatus = document.getElementById('relFiltroStatus').value;
+        let filtrados = lista.filter(c =>
+            (!fTurma || String(c.turma_id) === fTurma) &&
+            (!fStatus || c.status_global === fStatus)
+        );
+
+        renderizarKPIs(filtrados);
+        renderizarGraficoTurma(filtrados);
+        renderizarAlertas(lista);
+        renderizarRanking(filtrados);
+
+        console.log('✅ [RELATORIO] ' + filtrados.length + ' casos exibidos');
+    } catch (e) {
+        console.error('❌ [RELATORIO] Erro:', e);
+    }
+}
+
+function renderizarKPIs(lista) {
+    const total = lista.length;
+    const abertos = lista.filter(c => c.status_global === 'aberto').length;
+    const andamento = lista.filter(c => c.status_global === 'em_andamento').length;
+    const concluidos = lista.filter(c => c.status_global === 'concluido').length;
+    const comEvolucao = lista.filter(c => c.evolucao !== null);
+    const evolucaoMedia = comEvolucao.length
+        ? (comEvolucao.reduce((s, c) => s + c.evolucao, 0) / comEvolucao.length) : 0;
+
+    const cards = [
+        { label: '👥 Total em Apoio', valor: total, cor: '#667eea' },
+        { label: '🔵 Abertos', valor: abertos, cor: '#3b82f6' },
+        { label: '🟡 Em andamento', valor: andamento, cor: '#f59e0b' },
+        { label: '🟢 Concluídos', valor: concluidos, cor: '#10b981' },
+        { label: '📈 Evolução média', valor: (evolucaoMedia >= 0 ? '+' : '') + evolucaoMedia.toFixed(1), cor: evolucaoMedia >= 0 ? '#10b981' : '#dc3545' }
+    ];
+    document.getElementById('relCardsKPI').innerHTML = cards.map(c =>
+        '<div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid ' + c.cor + ';">' +
+            '<div style="font-size:30px; font-weight:bold; color:' + c.cor + ';">' + c.valor + '</div>' +
+            '<div style="font-size:12px; color:#666; margin-top:4px;">' + c.label + '</div>' +
+        '</div>'
+    ).join('');
+}
+
+function renderizarGraficoTurma(lista) {
+    const porTurma = {};
+    lista.forEach(c => { porTurma[c.nomeTurma] = (porTurma[c.nomeTurma] || 0) + 1; });
+    const labels = Object.keys(porTurma);
+    const valores = Object.values(porTurma);
+
+    if (graficoRelatorioInstance) graficoRelatorioInstance.destroy();
+    const ctx = document.getElementById('graficoRelatorio');
+    if (!ctx || typeof Chart === 'undefined') return;
+
+    graficoRelatorioInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Alunos em apoio',
+                data: valores,
+                backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                borderColor: '#667eea',
+                borderWidth: 2,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+function renderizarAlertas(lista) {
+    const agora = new Date();
+    const parados = lista.filter(c => {
+        if (c.status_global === 'concluido') return false;
+        const dias = Math.floor((agora - new Date(c.created_at)) / 86400000);
+        return dias > 30;
+    });
+    const container = document.getElementById('relAlertas');
+    if (parados.length === 0) { container.innerHTML = ''; return; }
+
+    container.innerHTML = '<div style="background:#fef3c7; padding:15px; border-radius:8px; border-left:4px solid #f59e0b;">' +
+        '<strong style="color:#92400e;">⚠️ ' + parados.length + ' caso(s) sem movimentação há mais de 30 dias:</strong>' +
+        '<div style="margin-top:8px; font-size:13px; color:#92400e;">' +
+        parados.map(c => '• ' + c.nomeAluno + ' (' + c.nomeTurma + ')').join('<br>') +
+        '</div></div>';
+}
+
+function renderizarRanking(lista) {
+    const comEvol = lista.filter(c => c.evolucao !== null).sort((a, b) => b.evolucao - a.evolucao);
+    const container = document.getElementById('relRanking');
+    if (comEvol.length === 0) {
+        container.innerHTML = '<p style="color:#666;">📭 Nenhum dado de evolução disponível ainda.</p>';
+        return;
+    }
+    const medalha = ['🥇', '🥈', '🥉'];
+    container.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
+        '<thead><tr style="background:#f3f4f6; text-align:left;">' +
+        '<th style="padding:10px;">#</th><th style="padding:10px;">Aluno</th><th style="padding:10px;">Turma</th>' +
+        '<th style="padding:10px;">Inicial</th><th style="padding:10px;">Atual</th><th style="padding:10px;">Evolução</th></tr></thead><tbody>' +
+        comEvol.map((c, i) => {
+            const cor = c.evolucao > 0 ? '#10b981' : (c.evolucao < 0 ? '#dc3545' : '#f59e0b');
+            return '<tr style="border-bottom:1px solid #eee;">' +
+                '<td style="padding:10px;">' + (medalha[i] || (i + 1) + 'º') + '</td>' +
+                '<td style="padding:10px; font-weight:600;">' + c.nomeAluno + '</td>' +
+                '<td style="padding:10px; color:#666;">' + c.nomeTurma + '</td>' +
+                '<td style="padding:10px;">' + c.primeira.toFixed(1) + '</td>' +
+                '<td style="padding:10px;">' + c.ultima.toFixed(1) + '</td>' +
+                '<td style="padding:10px; font-weight:bold; color:' + cor + ';">' + (c.evolucao >= 0 ? '+' : '') + c.evolucao.toFixed(1) + '</td>' +
+            '</tr>';
+        }).join('') + '</tbody></table>';
+}
+
+// Preenche o filtro de turmas
+async function carregarFiltrosRelatorio() {
+    const { data: turmas } = await supabase.from('turmas').select('id, nome').order('nome');
+    const sel = document.getElementById('relFiltroTurma');
+    if (sel) sel.innerHTML = '<option value="">Todas</option>' + (turmas || []).map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
+}
+
+function exportarRelatorioPDF() {
+    if (!dadosRelatorio || dadosRelatorio.length === 0) {
+        alert('⚠️ Nenhum dado para exportar. Carregue o relatório primeiro.');
+        return;
+    }
+    const fTurma = document.getElementById('relFiltroTurma').value;
+    const fStatus = document.getElementById('relFiltroStatus').value;
+    const mapaTurmas = {};
+    dadosRelatorio.forEach(c => mapaTurmas[c.turma_id] = c.nomeTurma);
+    const lista = dadosRelatorio.filter(c => (!fTurma || String(c.turma_id) === fTurma) && (!fStatus || c.status_global === fStatus));
+
+    const statusLabel = { 'aberto': '🔵 Aberto', 'em_andamento': '🟡 Em andamento', 'concluido': '🟢 Concluído' };
+    const linhas = lista.map((c, i) =>
+        '<tr><td>' + (i + 1) + '</td><td>' + c.nomeAluno + '</td><td>' + c.nomeTurma + '</td><td>' + (c.ae_defasada || '-') + '</td><td>' + (statusLabel[c.status_global] || c.status_global) + '</td><td>' + (c.evolucao !== null ? (c.evolucao >= 0 ? '+' : '') + c.evolucao.toFixed(1) : '-') + '</td></tr>'
+    ).join('');
+
+    const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório Apoio Pedagógico</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:30px;color:#333;}h1{color:#4A148C;border-bottom:3px solid #4A148C;padding-bottom:10px;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:20px;}th{background:#4A148C;color:white;padding:10px;text-align:left;font-size:13px;}' +
+        'td{padding:8px;border-bottom:1px solid #ddd;font-size:12px;}tr:nth-child(even){background:#f9f9f9;}' +
+        '.rodape{margin-top:30px;font-size:11px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:10px;}' +
+        '.resumo{background:#f0f4ff;padding:15px;border-radius:8px;margin-top:15px;font-size:13px;}</style></head><body>' +
+        '<h1>📈 Relatório de Apoio Pedagógico</h1>' +
+        '<div class="resumo"><strong>Gerado em:</strong> ' + new Date().toLocaleString('pt-BR') + '<br>' +
+        '<strong>Total de casos:</strong> ' + lista.length + ' | <strong>Concluídos:</strong> ' + lista.filter(c => c.status_global === 'concluido').length + '</div>' +
+        '<table><thead><tr><th>#</th><th>Aluno</th><th>Turma</th><th>AE Defasada</th><th>Status</th><th>Evolução</th></tr></thead><tbody>' + linhas + '</tbody></table>' +
+        '<div class="rodape">OMR 2.0 — Sistema de Gestão Pedagógica • Relatório de Apoio Pedagógico</div>' +
+        '<script>window.onload=function(){window.print();};</script></body></html>';
+
+    const w = window.open('', '_blank');
+    w.document.write(html);
+    w.document.close();
+}
+
 // 🌐 Torna as funções de colaboração acessíveis globalmente
 window.abrirModalColaboracao = abrirModalColaboracao;
 window.fecharModalColaboracao = fecharModalColaboracao;
@@ -2056,5 +2271,8 @@ window.excluirAtividadeBiblioteca = excluirAtividadeBiblioteca;
 window.fecharBiblioteca = fecharBiblioteca;
 window.fecharModalNovaAtividadeBiblioteca = fecharModalNovaAtividadeBiblioteca;
 window.carregarGraficoEvolucao = carregarGraficoEvolucao;
+window.carregarRelatoriosApoio = carregarRelatoriosApoio;
+window.carregarFiltrosRelatorio = carregarFiltrosRelatorio;
+window.exportarRelatorioPDF = exportarRelatorioPDF;
 
 console.log('✅ [COLAB] Funções exportadas para o escopo global!');
