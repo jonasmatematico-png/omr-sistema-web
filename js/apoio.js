@@ -2126,28 +2126,47 @@ function renderizarGraficoTurma(lista) {
     const valores = Object.values(porTurma);
 
     if (graficoRelatorioInstance) graficoRelatorioInstance.destroy();
-    const ctx = document.getElementById('graficoRelatorio');
-    if (!ctx || typeof Chart === 'undefined') return;
+    const canvas = document.getElementById('graficoRelatorio');
+    if (!canvas || typeof Chart === 'undefined') return;
 
-    graficoRelatorioInstance = new Chart(ctx, {
+    graficoRelatorioInstance = new Chart(canvas, {
         type: 'bar',
         data: {
             labels: labels,
             datasets: [{
                 label: 'Alunos em apoio',
                 data: valores,
-                backgroundColor: 'rgba(102, 126, 234, 0.7)',
-                borderColor: '#667eea',
+                backgroundColor: ['rgba(102,126,234,0.8)', 'rgba(74,20,140,0.8)', 'rgba(16,185,129,0.8)', 'rgba(245,158,11,0.8)', 'rgba(220,53,69,0.8)'],
+                borderColor: '#fff',
                 borderWidth: 2,
-                borderRadius: 6
+                borderRadius: 8,
+                barPercentage: 0.6
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    callbacks: {
+                        label: ctx => ctx.parsed.y + ' aluno(s) em apoio'
+                    }
+                }
+            },
             scales: {
-                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, font: { size: 12 } },
+                    grid: { color: 'rgba(0,0,0,0.05)' },
+                    title: { display: true, text: 'Quantidade de alunos', font: { size: 12 } }
+                },
+                x: {
+                    ticks: { font: { size: 12 } },
+                    grid: { display: false },
+                    title: { display: true, text: 'Turma', font: { size: 12 } }
+                }
             }
         }
     });
