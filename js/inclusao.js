@@ -1318,57 +1318,72 @@ async function abrirDetalhesAEE(casoId) {
     console.log('🧩 [AEE] Abrindo caso:', casoId);
     casoAEEAtualId = casoId;
 
-    const { data: caso } = await supabase.from('aee_casos').select('*, alunos(nome_completo), turmas(nome)').eq('id', casoId).single();
-    if (!caso) {
-        alert('❌ Caso não encontrado');
-        return;
-    }
+    try {
+        const { data: caso, error } = await supabase
+            .from('aee_casos')
+            .select('*')
+            .eq('id', casoId)
+            .single();
+        if (error || !caso) { alert('❌ Caso não encontrado'); return; }
 
-    document.getElementById('modalAEETitulo').textContent = 'Caso: ' + (caso.alunos?.nome_completo || 'Aluno');
-    document.getElementById('modalAEESubtitulo').textContent = 'Turma: ' + (caso.turmas?.nome || '?') + ' | NEE: ' + (caso.tipo_nee || '-');
+        // Nomes em memória (sem JOIN)
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const { data: turmas } = await supabase.from('turmas').select('id, nome');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+        const mapaTurmas = {}; (turmas || []).forEach(t => mapaTurmas[t.id] = t.nome);
+        const nomeAluno = mapaAlunos[caso.aluno_id] || 'Aluno';
+        const nomeTurma = mapaTurmas[caso.turma_id] || '?';
 
-    document.getElementById('modalAEEInfo').innerHTML = '<strong>📝 Observações:</strong> ' + (caso.observacoes_iniciais || 'Nenhuma observação inicial.');
+        document.getElementById('modalAEETitulo').textContent = 'Caso: ' + nomeAluno;
+        document.getElementById('modalAEESubtitulo').textContent = 'Turma: ' + nomeTurma + ' | 🧩 ' + (caso.tipo_nee || '-');
+        document.getElementById('modalAEEInfo').innerHTML =
+            '<strong>📝 Observações:</strong> ' + (caso.observacoes_iniciais || 'Nenhuma observação inicial.') +
+            '<div style="margin-top:8px; font-size:12px; color:#666;">👩‍🏫 Regular: ' + (caso.professor_regular_id === localStorage.getItem('sb_uid') ? 'Você' : 'Outro') +
+            ' | 🧑‍🏫 AEE: ' + (caso.professor_aee_id === localStorage.getItem('sb_uid') ? 'Você' : 'Outro') + '</div>';
 
-    // Carrega chat
-    const { data: comentarios } = await supabase.from('aee_comentarios').select('*').eq('caso_id', casoId).order('created_at', { ascending: true });
-    const meuId = localStorage.getItem('sb_uid');
-
-    const chatDiv = document.getElementById('modalAEEChat');
-    if (!comentarios || comentarios.length === 0) {
-        chatDiv.innerHTML = '<p style="text-align:center; color:#999;">Nenhuma mensagem ainda. Seja o primeiro a comentar!</p>';
-    } else {
-        chatDiv.innerHTML = comentarios.map(c => {
-            const ehMeu = c.autor_id === meuId;
-            const bg = ehMeu ? '#e0e7ff' : '#f3f4f6';
-            const align = ehMeu ? 'flex-end' : 'flex-start';
-            const autor = c.autor_tipo === 'regular' ? '👩‍🏫 Sala Regular' : '🧑‍🏫 AEE';
-            return '<div style="display:flex; flex-direction:column; align-items:' + align + '; margin-bottom:10px;">' +
-                '<small style="color:#666; margin-bottom:2px;">' + autor + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
-                '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%;">' + c.mensagem + '</div>' +
-                '</div>';
-        }).join('');
-    }
-
-    // Botões de aprovação
-    const ehRegular = caso.professor_regular_id === meuId;
-    const areaAprov = document.getElementById('modalAEEAprovacao');
-    if (caso.status_global === 'concluido') {
-        areaAprov.innerHTML = '<span style="color:#10b981; font-weight:bold;">✅ Caso Encerrado</span>';
-    } else {
-        let html = '';
-        if (ehRegular) {
-            const dis = caso.aprovacao_regular ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px;"' : 'style="background:#3b82f6; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"';
-            html += '<button onclick="aprovarAEE(\'regular\')" ' + dis + '>' + (caso.aprovacao_regular ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
+        // Chat
+        const { data: comentarios } = await supabase
+            .from('aee_comentarios').select('*').eq('caso_id', casoId)
+            .order('created_at', { ascending: true });
+        const meuId = localStorage.getItem('sb_uid');
+        const chatDiv = document.getElementById('modalAEEChat');
+        if (!comentarios || comentarios.length === 0) {
+            chatDiv.innerHTML = '<p style="text-align:center; color:#999;">Nenhuma mensagem ainda. Seja o primeiro a comentar!</p>';
         } else {
-            const dis = caso.aprovacao_aee ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px;"' : 'style="background:#8b5cf6; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"';
-            html += '<button onclick="aprovarAEE(\'aee\')" ' + dis + '>' + (caso.aprovacao_aee ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
+            chatDiv.innerHTML = comentarios.map(c => {
+                const ehMeu = c.autor_id === meuId;
+                const bg = ehMeu ? '#e0e7ff' : '#f3f4f6';
+                const align = ehMeu ? 'flex-end' : 'flex-start';
+                const autor = c.autor_tipo === 'regular' ? '👩‍🏫 Sala Regular' : '🧑‍🏫 AEE';
+                return '<div style="display:flex; flex-direction:column; align-items:' + align + '; margin-bottom:10px;">' +
+                    '<small style="color:#666; margin-bottom:2px;">' + autor + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
+                    '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%;">' + c.mensagem + '</div>' +
+                '</div>';
+            }).join('');
         }
-        areaAprov.innerHTML = html;
-    }
 
-    // 📋 Carrega os PEIs do caso
-    carregarPEIsDoCaso(casoId);
-    document.getElementById('modalDetalhesAEE').style.display = 'block';
+        // Aprovação
+        const ehRegular = caso.professor_regular_id === meuId;
+        const areaAprov = document.getElementById('modalAEEAprovacao');
+        if (caso.status_global === 'concluido') {
+            areaAprov.innerHTML = '<span style="color:#10b981; font-weight:bold;">✅ Caso Encerrado</span>';
+        } else {
+            const jaAprov = ehRegular ? caso.aprovacao_regular : caso.aprovacao_aee;
+            const cor = ehRegular ? '#3b82f6' : '#8b5cf6';
+            areaAprov.innerHTML = '<button onclick="aprovarAEE(\'' + (ehRegular ? 'regular' : 'aee') + '\')" ' +
+                (jaAprov ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:not-allowed;"'
+                         : 'style="background:' + cor + '; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"') + '>' +
+                (jaAprov ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
+        }
+
+        // 📋 PEI — CHAMADA NO FINAL (o elo que faltava!)
+        carregarPEIsDoCaso(casoId);
+
+        document.getElementById('modalDetalhesAEE').style.display = 'block';
+    } catch (e) {
+        console.error('❌ [AEE] Erro ao abrir:', e);
+        alert('❌ ' + e.message);
+    }
 }
 
 async function enviarMensagemAEE() {
