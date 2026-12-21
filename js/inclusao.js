@@ -109,16 +109,16 @@ async function excluirPerfilNEE(id) {
 async function carregarAlunosNEE() {
     const turmaId = parseInt(document.getElementById('selTurmaNEE').value);
     const selectAluno = document.getElementById('selAlunoNEE');
-    
+
     if (!selectAluno) return;
-    
+
     if (!turmaId) {
         selectAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-    
+
     selectAluno.innerHTML = '<option value="">⏳ Carregando alunos...</option>';
-    
+
     try {
         const { data: alunos, error } = await supabase
             .from('alunos')
@@ -126,14 +126,14 @@ async function carregarAlunosNEE() {
             .eq('id_turma', turmaId)       // ✅ Nome correto da coluna
             .eq('status', 'ativo')         // ✅ Só alunos ativos
             .order('nome_completo', { ascending: true });
-        
+
         if (error) {
             console.error('❌ [INCLUSÃO] Erro Supabase:', error);
             throw error;
         }
-        
+
         selectAluno.innerHTML = '<option value="">-- Selecione o aluno --</option>';
-        
+
         if (alunos && alunos.length > 0) {
             alunos.forEach(aluno => {
                 const option = document.createElement('option');
@@ -157,25 +157,25 @@ async function carregarAlunosNEE() {
 async function salvarPerfilNEE() {
     const selectTurma = document.getElementById('selTurmaNEE');
     const selectAluno = document.getElementById('selAlunoNEE');
-    
+
     const turmaId = parseInt(selectTurma.value);
     const alunoId = parseInt(selectAluno.value);
     const tipoNEE = document.getElementById('tipoNEE').value;
     const nivelSuporte = parseInt(document.getElementById('nivelSuporte').value);
     const tempoAdicional = parseInt(document.getElementById('tempoAdicional').value) || 0;
     const observacoes = document.getElementById('observacoesNEE').value;
-    
+
     // Pega estratégias como ARRAYS (para jsonb)
     const estrategiasPref = Array.from(document.querySelectorAll('.estrategia-pref:checked')).map(c => c.value);
     const estrategiasEvitar = Array.from(document.querySelectorAll('.estrategia-evitar:checked')).map(c => c.value);
-    
+
     // ✅ VALIDAÇÃO: Verifica se turma e aluno foram selecionados
     if (!turmaId || !alunoId) {
         toast('⚠️ Selecione a turma e o aluno antes de salvar!', 'error');
         console.error('❌ [INCLUSÃO] Turma ou aluno não selecionados:', { turmaId, alunoId });
         return;
     }
-    
+
     // ✅ LOG para debug
     console.log('🔍 [INCLUSÃO] Dados a salvar:', {
         turmaId,
@@ -184,31 +184,31 @@ async function salvarPerfilNEE() {
         nivelSuporte,
         tempoAdicional
     });
-    
+
     const professorId = getUsuarioLogadoId();
     const emailProfessor = localStorage.getItem('sb_email');
-    
+
     // ✅ BUSCA O NOME DO ALUNO DIRETAMENTE DO BANCO
     const { data: alunoData, error: alunoError } = await supabase
         .from('alunos')
         .select('nome_completo, id_turma')
         .eq('id', alunoId)
         .single();
-    
+
     if (alunoError) {
         console.error('❌ [INCLUSÃO] Erro ao buscar nome do aluno:', alunoError);
         toast('Erro ao buscar dados do aluno', 'error');
         return;
     }
-    
+
     const nomeAluno = alunoData?.nome_completo || 'Aluno não identificado';
-    
+
     // ✅ GARANTE QUE A TURMA DO ALUNO BATE COM A TURMA SELECIONADA
     const turmaFinal = alunoData?.id_turma || turmaId;
-    
+
     console.log('✅ [INCLUSÃO] Nome do aluno:', nomeAluno);
     console.log('✅ [INCLUSÃO] Turma final:', turmaFinal);
-    
+
     const dados = {
         aluno_id: alunoId,
         nome_aluno: nomeAluno,
@@ -223,9 +223,9 @@ async function salvarPerfilNEE() {
         observacoes_geral: observacoes,
         atualizado_em: new Date().toISOString()
     };
-    
+
     console.log('💾 [INCLUSÃO] Salvando dados:', dados);
-    
+
     try {
         // Verifica se já existe perfil para este aluno
         const { data: existente, error: erroBusca } = await supabase
@@ -233,9 +233,9 @@ async function salvarPerfilNEE() {
             .select('id')
             .eq('aluno_id', alunoId)
             .maybeSingle();
-        
+
         if (erroBusca) throw erroBusca;
-        
+
         let response;
         if (existente) {
             console.log('✏️ [INCLUSÃO] Atualizando perfil existente:', existente.id);
@@ -251,12 +251,12 @@ async function salvarPerfilNEE() {
                 .insert([dados])
                 .select();
         }
-        
+
         if (response.error) throw response.error;
-        
+
         toast('✅ Perfil NEE salvo com sucesso!', 'success');
         await carregarPerfisNEE();
-        
+
     } catch (e) {
         console.error('❌ [INCLUSÃO] Erro ao salvar perfil:', e);
         toast('Erro ao salvar: ' + e.message, 'error');
@@ -304,19 +304,19 @@ async function gerarAdaptacaoIA() {
     const habilidade = document.getElementById('adaptHabilidade').value;
     const atividadeOriginal = document.getElementById('adaptOriginal').value;
     const resultadoDiv = document.getElementById('resultadoAdaptacao'); // Verifique se existe este div
-    
+
     if (!alunoId) {
         toast('⚠️ Selecione um aluno com perfil NEE!', 'error');
         return;
     }
-    
+
     if (!atividadeOriginal.trim()) {
         toast('⚠️ Cole a atividade original para adaptar!', 'error');
         return;
     }
-    
+
     if (resultadoDiv) resultadoDiv.innerHTML = '<p style="color: #4f46e5;">🤖 IA analisando perfil e gerando adaptação...</p>';
-    
+
     try {
         // 1. Busca o perfil NEE completo do aluno
         const { data: perfil, error: perfilError } = await supabase
@@ -324,30 +324,30 @@ async function gerarAdaptacaoIA() {
             .select('*')
             .eq('aluno_id', alunoId)
             .single();
-        
+
         if (perfilError) throw perfilError;
-        
+
         // 2. Busca o nome real do aluno
         const { data: alunoData, error: alunoError } = await supabase
             .from('alunos')
             .select('nome_completo')
             .eq('id', alunoId)
             .single();
-        
+
         if (alunoError) throw alunoError;
-        
+
         const nomeAluno = alunoData?.nome_completo || 'Aluno';
         const tipoNEE = perfil.tipo_nee || 'NEE';
         const nivelSuporte = perfil.nivel_suporte || '?';
-        const estrategiasPref = Array.isArray(perfil.estrategias_preferenciais) 
-            ? perfil.estrategias_preferenciais.join(', ') 
+        const estrategiasPref = Array.isArray(perfil.estrategias_preferenciais)
+            ? perfil.estrategias_preferenciais.join(', ')
             : (perfil.estrategias_preferenciais || 'não informadas');
-        const estrategiasEvitar = Array.isArray(perfil.estrategias_evitar) 
-            ? perfil.estrategias_evitar.join(', ') 
+        const estrategiasEvitar = Array.isArray(perfil.estrategias_evitar)
+            ? perfil.estrategias_evitar.join(', ')
             : (perfil.estrategias_evitar || 'não informadas');
         const tempoAdicional = perfil.tempo_adicional_minutos || 0;
         const observacoes = perfil.observacoes_geral || 'nenhuma';
-        
+
         // 3. Monta o prompt completo
         const prompt = `Você é um especialista em Educação Inclusiva e adaptação curricular.
 
@@ -394,10 +394,10 @@ Crie uma ADAPTAÇÃO CURRICULAR completa para esta atividade, considerando:
    - O que considerar como sucesso nesta adaptação
 
 Responda em português, formato organizado e prático.`;
-        
+
         // 4. Chama a IA
         const resposta = await chamarIA(prompt, 'adaptacao_nee');
-        
+
         if (resultadoDiv) {
             resultadoDiv.innerHTML = `
                 <div style="background: #fef3c7; padding: 15px; border-radius: 6px; border-left: 4px solid #f59e0b; font-size: 13px; white-space: pre-wrap; line-height: 1.6; max-height: 500px; overflow-y: auto;">${resposta}</div>
@@ -407,7 +407,7 @@ Responda em português, formato organizado e prático.`;
                 </div>
             `;
         }
-        
+
     } catch (e) {
         console.error('❌ [INCLUSÃO] Erro ao gerar adaptação:', e);
         if (resultadoDiv) resultadoDiv.innerHTML = `<p style="color: #dc3545;">Erro: ${e.message}</p>`;
@@ -854,27 +854,27 @@ function imprimirAdaptacaoAtual(modo) {
 // ========================================================================
 async function carregarPerfisNEE() {
     console.log('🧩 [INCLUSÃO] Carregando tela de perfis NEE...');
-    
+
     const selectTurma = document.getElementById('selTurmaNEE');
     const listaPerfis = document.getElementById('listaPerfisNEE');
-    
+
     if (!selectTurma) {
         console.error('❌ [INCLUSÃO] Select selTurmaNEE não encontrado!');
         return;
     }
-    
+
     // ====================================================================
     // 1. CARREGAR TURMAS
     // ====================================================================
     selectTurma.innerHTML = '<option value="">⏳ Carregando turmas...</option>';
     const email = localStorage.getItem('sb_email');
-    
+
     try {
         const response = await fetch(`https://omr-backend-laboratorio.onrender.com/api/turmas?email=${encodeURIComponent(email)}`);
         const resultado = await response.json();
-        
+
         selectTurma.innerHTML = '<option value="">-- Selecione a turma --</option>';
-        
+
         if (resultado.sucesso && resultado.turmas) {
             resultado.turmas.forEach(turma => {
                 const option = document.createElement('option');
@@ -888,37 +888,37 @@ async function carregarPerfisNEE() {
         console.error('❌ [INCLUSÃO] Erro ao carregar turmas:', e);
         selectTurma.innerHTML = '<option value="">Erro de conexão</option>';
     }
-    
+
     // ====================================================================
     // 2. CARREGAR PERFIS NEE EXISTENTES
     // ====================================================================
     if (listaPerfis) {
         listaPerfis.innerHTML = '<p style="text-align: center; color: #888;">⏳ Carregando perfis...</p>';
-        
+
         try {
             const professorId = getUsuarioLogadoId();
-            
+
             const { data: perfis, error } = await supabase
                 .from('perfis_nee')
                 .select('*')
                 .eq('professor_id', professorId)
                 .order('criado_em', { ascending: false });
-            
+
             if (error) throw error;
-            
+
             if (perfis && perfis.length > 0) {
                 let html = '';
                 perfis.forEach(perfil => {
-                    const nivelCor = perfil.nivel_suporte <= 2 ? '#d1fae5' : 
-                                     perfil.nivel_suporte <= 3 ? '#fef3c7' : '#fee2e2';
-                    const nivelTexto = perfil.nivel_suporte <= 2 ? '#065f46' : 
-                                       perfil.nivel_suporte <= 3 ? '#92400e' : '#991b1b';
-                    
+                    const nivelCor = perfil.nivel_suporte <= 2 ? '#d1fae5' :
+                        perfil.nivel_suporte <= 3 ? '#fef3c7' : '#fee2e2';
+                    const nivelTexto = perfil.nivel_suporte <= 2 ? '#065f46' :
+                        perfil.nivel_suporte <= 3 ? '#92400e' : '#991b1b';
+
                     // ✅ estratégias agora são arrays JSON
-                    const estrategiasPref = Array.isArray(perfil.estrategias_preferenciais) 
-                        ? perfil.estrategias_preferenciais.join(', ') 
+                    const estrategiasPref = Array.isArray(perfil.estrategias_preferenciais)
+                        ? perfil.estrategias_preferenciais.join(', ')
                         : (perfil.estrategias_preferenciais || '');
-                    
+
                     html += `
                     <div style="background: #f9fafb; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid ${nivelCor};">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -937,7 +937,7 @@ async function carregarPerfisNEE() {
                         ${perfil.observacoes_geral ? `<div style="font-size: 12px; color: #6b7280; margin-top: 4px;">📝 ${perfil.observacoes_geral}</div>` : ''}
                     </div>`;
                 });
-                
+
                 listaPerfis.innerHTML = html;
                 console.log(`✅ [INCLUSÃO] ${perfis.length} perfis carregados`);
             } else {
@@ -956,16 +956,16 @@ async function carregarPerfisNEE() {
 async function carregarAlunosNEE() {
     const turmaId = parseInt(document.getElementById('selTurmaNEE').value);
     const selectAluno = document.getElementById('selAlunoNEE');
-    
+
     if (!selectAluno) return;
-    
+
     if (!turmaId) {
         selectAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-    
+
     selectAluno.innerHTML = '<option value="">⏳ Carregando alunos...</option>';
-    
+
     try {
         // ✅ CORREÇÃO: usar 'nome_completo' e 'id_turma'
         const { data: alunos, error } = await supabase
@@ -973,14 +973,14 @@ async function carregarAlunosNEE() {
             .select('id, nome_completo')
             .eq('id_turma', turmaId)
             .order('nome_completo', { ascending: true });
-        
+
         if (error) {
             console.error('❌ [INCLUSÃO] Erro Supabase:', error);
             throw error;
         }
-        
+
         selectAluno.innerHTML = '<option value="">-- Selecione o aluno --</option>';
-        
+
         if (alunos && alunos.length > 0) {
             alunos.forEach(aluno => {
                 const option = document.createElement('option');
@@ -1008,9 +1008,9 @@ async function editarPerfilNEE(perfilId) {
             .select('*')
             .eq('id', perfilId)
             .single();
-        
+
         if (error) throw error;
-        
+
         if (perfil) {
             document.getElementById('selTurmaNEE').value = perfil.turma_id || '';
             await carregarAlunosNEE();
@@ -1019,22 +1019,22 @@ async function editarPerfilNEE(perfilId) {
             document.getElementById('nivelSuporte').value = perfil.nivel_suporte || 3;
             document.getElementById('tempoAdicional').value = perfil.tempo_adicional_minutos || 10;
             document.getElementById('observacoesNEE').value = perfil.observacoes_geral || '';
-            
+
             // ✅ Marca estratégias (agora são arrays JSON)
-            const prefs = Array.isArray(perfil.estrategias_preferenciais) 
-                ? perfil.estrategias_preferenciais 
+            const prefs = Array.isArray(perfil.estrategias_preferenciais)
+                ? perfil.estrategias_preferenciais
                 : [];
             document.querySelectorAll('.estrategia-pref').forEach(cb => {
                 cb.checked = prefs.includes(cb.value);
             });
-            
-            const evitar = Array.isArray(perfil.estrategias_evitar) 
-                ? perfil.estrategias_evitar 
+
+            const evitar = Array.isArray(perfil.estrategias_evitar)
+                ? perfil.estrategias_evitar
                 : [];
             document.querySelectorAll('.estrategia-evitar').forEach(cb => {
                 cb.checked = evitar.includes(cb.value);
             });
-            
+
             toast('📂 Perfil carregado para edição!', 'info');
         }
     } catch (e) {
@@ -1048,18 +1048,18 @@ async function editarPerfilNEE(perfilId) {
 // ========================================================================
 async function excluirPerfilNEE(perfilId) {
     if (!confirm('Tem certeza que deseja excluir este perfil NEE?')) return;
-    
+
     try {
         const { error } = await supabase
             .from('perfis_nee')
             .delete()
             .eq('id', perfilId);
-        
+
         if (error) throw error;
-        
+
         toast('🗑️ Perfil excluído com sucesso!', 'success');
         await carregarPerfisNEE();
-        
+
     } catch (e) {
         console.error('❌ [INCLUSÃO] Erro ao excluir perfil:', e);
         toast('Erro ao excluir: ' + e.message, 'error');
@@ -1071,7 +1071,7 @@ async function excluirPerfilNEE(perfilId) {
 // ========================================================================
 async function carregarAlunosAdaptacao() {
     console.log('🔍 [ADAPTACAO] === INÍCIO carregarAlunosAdaptacao ===');
-    
+
     const select = document.getElementById('selPerfilAdaptacao');
     if (!select) {
         console.error('❌ [ADAPTACAO] Select selPerfilAdaptacao não encontrado!');
@@ -1102,7 +1102,7 @@ async function carregarAlunosAdaptacao() {
         // 2. Pega os IDs dos alunos e cria um mapa de perfis
         const alunoIds = perfis.map(p => p.aluno_id).filter(id => id);
         const mapaPerfis = {};
-        perfis.forEach(p => { 
+        perfis.forEach(p => {
             mapaPerfis[p.aluno_id] = {
                 tipo: p.tipo_nee || 'NEE',
                 nivel: p.nivel_suporte || '?'
@@ -1200,7 +1200,7 @@ async function carregarCasosAEE() {
             return '<div style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer;" onclick="abrirDetalhesAEE(\'' + c.id + '\')">' +
                 '<div><strong style="font-size:16px;">' + nome + '</strong><div style="color:#666; font-size:13px;">🏫 ' + turma + ' | 🧩 ' + (c.tipo_nee || 'NEE não informada') + '</div></div>' +
                 '<div style="text-align:right;"><span style="background:' + statusCor + '; color:white; padding:4px 8px; border-radius:12px; font-size:11px;">' + c.status_global.replace('_', ' ').toUpperCase() + '</span><div style="font-size:11px; color:#999; margin-top:4px;">Clique para abrir ➔</div></div>' +
-            '</div>';
+                '</div>';
         }).join('');
 
         console.log('✅ [AEE] ' + filtrados.length + ' casos exibidos');
@@ -1260,16 +1260,16 @@ async function carregarAlunosAEE() {
         selAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
         return;
     }
-    
+
     // Busca alunos da turma que têm perfil NEE
     const { data: perfisNEE } = await supabase.from('perfis_nee').select('aluno_id').eq('turma_id', turmaId);
     const idsAlunosNEE = (perfisNEE || []).map(p => p.aluno_id);
-    
+
     if (idsAlunosNEE.length === 0) {
         selAluno.innerHTML = '<option value="">Nenhum aluno com perfil NEE nesta turma</option>';
         return;
     }
-    
+
     const { data: alunos } = await supabase.from('alunos').select('id, nome_completo').in('id', idsAlunosNEE).order('nome_completo');
     selAluno.innerHTML = '<option value="">Selecione o aluno...</option>' + (alunos || []).map(a => '<option value="' + a.id + '">' + a.nome_completo + '</option>').join('');
 }
@@ -1281,12 +1281,12 @@ async function salvarCasoAEE() {
     const profAEEId = document.getElementById('casoAEEProfessor').value;
     const obs = document.getElementById('casoAEEObs').value;
     const meuId = localStorage.getItem('sb_uid');
-    
+
     if (!alunoId || !turmaId || !tipoNEE || !profAEEId) {
         alert('⚠️ Preencha todos os campos obrigatórios!');
         return;
     }
-    
+
     const dados = {
         aluno_id: parseInt(alunoId),
         turma_id: parseInt(turmaId),
@@ -1297,11 +1297,11 @@ async function salvarCasoAEE() {
         criado_por: meuId,
         status_global: 'aberto'
     };
-    
+
     try {
         const { error } = await supabase.from('aee_casos').insert([dados]);
         if (error) throw error;
-        
+
         alert('✅ Caso AEE criado!');
         fecharModalNovoCasoAEE();
         carregarCasosAEE();
@@ -1317,22 +1317,22 @@ function fecharModalNovoCasoAEE() {
 async function abrirDetalhesAEE(casoId) {
     console.log('🧩 [AEE] Abrindo caso:', casoId);
     casoAEEAtualId = casoId;
-    
+
     const { data: caso } = await supabase.from('aee_casos').select('*, alunos(nome_completo), turmas(nome)').eq('id', casoId).single();
     if (!caso) {
         alert('❌ Caso não encontrado');
         return;
     }
-    
+
     document.getElementById('modalAEETitulo').textContent = 'Caso: ' + (caso.alunos?.nome_completo || 'Aluno');
     document.getElementById('modalAEESubtitulo').textContent = 'Turma: ' + (caso.turmas?.nome || '?') + ' | NEE: ' + (caso.tipo_nee || '-');
-    
+
     document.getElementById('modalAEEInfo').innerHTML = '<strong>📝 Observações:</strong> ' + (caso.observacoes_iniciais || 'Nenhuma observação inicial.');
-    
+
     // Carrega chat
     const { data: comentarios } = await supabase.from('aee_comentarios').select('*').eq('caso_id', casoId).order('created_at', { ascending: true });
     const meuId = localStorage.getItem('sb_uid');
-    
+
     const chatDiv = document.getElementById('modalAEEChat');
     if (!comentarios || comentarios.length === 0) {
         chatDiv.innerHTML = '<p style="text-align:center; color:#999;">Nenhuma mensagem ainda. Seja o primeiro a comentar!</p>';
@@ -1345,10 +1345,10 @@ async function abrirDetalhesAEE(casoId) {
             return '<div style="display:flex; flex-direction:column; align-items:' + align + '; margin-bottom:10px;">' +
                 '<small style="color:#666; margin-bottom:2px;">' + autor + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
                 '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%;">' + c.mensagem + '</div>' +
-            '</div>';
+                '</div>';
         }).join('');
     }
-    
+
     // Botões de aprovação
     const ehRegular = caso.professor_regular_id === meuId;
     const areaAprov = document.getElementById('modalAEEAprovacao');
@@ -1365,30 +1365,32 @@ async function abrirDetalhesAEE(casoId) {
         }
         areaAprov.innerHTML = html;
     }
-    
+    // 📋 Carrega os PEIs do caso
+    carregarPEIsDoCaso(casoId);
+
     document.getElementById('modalDetalhesAEE').style.display = 'block';
 }
 
 async function enviarMensagemAEE() {
     const msg = document.getElementById('modalAEEMensagem').value.trim();
     if (!msg) return;
-    
+
     const meuId = localStorage.getItem('sb_uid');
     const caso = await supabase.from('aee_casos').select('professor_regular_id').eq('id', casoAEEAtualId).single();
     const ehRegular = caso.data?.professor_regular_id === meuId;
-    
+
     const { error } = await supabase.from('aee_comentarios').insert([{
         caso_id: casoAEEAtualId,
         autor_id: meuId,
         autor_tipo: ehRegular ? 'regular' : 'aee',
         mensagem: msg
     }]);
-    
+
     if (error) {
         alert('❌ Erro: ' + error.message);
         return;
     }
-    
+
     document.getElementById('modalAEEMensagem').value = '';
     abrirDetalhesAEE(casoAEEAtualId); // Recarrega
 }
@@ -1396,13 +1398,13 @@ async function enviarMensagemAEE() {
 async function aprovarAEE(tipo) {
     const campo = tipo === 'regular' ? 'aprovacao_regular' : 'aprovacao_aee';
     const { data: caso } = await supabase.from('aee_casos').select('*').eq('id', casoAEEAtualId).single();
-    
+
     const update = { [campo]: true };
     if (caso.aprovacao_regular && caso.aprovacao_aee) {
         update.status_global = 'concluido';
         update.data_fechamento = new Date().toISOString();
     }
-    
+
     await supabase.from('aee_casos').update(update).eq('id', casoAEEAtualId);
     abrirDetalhesAEE(casoAEEAtualId);
     carregarCasosAEE();
@@ -1410,6 +1412,185 @@ async function aprovarAEE(tipo) {
 
 function fecharModalDetalhesAEE() {
     document.getElementById('modalDetalhesAEE').style.display = 'none';
+}
+
+// ========================================================================
+// 📋 PEI - PLANO EDUCACIONAL INDIVIDUALIZADO
+// ========================================================================
+var casoAEEAtualParaPEI = null;
+
+function abrirModalNovoPEI() {
+    if (!casoAEEAtualId) {
+        alert('⚠️ Abra um caso AEE primeiro!');
+        return;
+    }
+    casoAEEAtualParaPEI = casoAEEAtualId;
+
+    document.getElementById('peiId').value = '';
+    document.getElementById('peiCasoId').value = casoAEEAtualId;
+    document.getElementById('tituloModalPEI').textContent = '📋 Novo PEI';
+    document.getElementById('btnSalvarPEI').textContent = '💾 SALVAR PEI';
+
+    document.getElementById('peiTitulo').value = '';
+    document.getElementById('peiDiagnostico').value = '';
+    document.getElementById('peiPotencialidades').value = '';
+    document.getElementById('peiBarreiras').value = '';
+    document.getElementById('peiObjetivosAnuais').value = '';
+    document.getElementById('peiObjetivosCurto').value = '';
+    document.getElementById('peiAdequacoes').value = '';
+    document.getElementById('peiRecursos').value = '';
+    document.getElementById('peiEstrategias').value = '';
+    document.getElementById('peiProfissional').value = '';
+    document.getElementById('peiInicio').value = new Date().toISOString().split('T')[0];
+    document.getElementById('peiRevisao').value = '';
+    document.getElementById('peiIndicadores').value = '';
+    document.getElementById('peiStatus').value = 'planejamento';
+    document.getElementById('peiResultados').value = '';
+
+    document.getElementById('modalNovoPEI').style.display = 'block';
+}
+
+function fecharModalPEI() {
+    document.getElementById('modalNovoPEI').style.display = 'none';
+}
+
+async function salvarPEI() {
+    const id = document.getElementById('peiId').value;
+    const meuId = localStorage.getItem('sb_uid');
+
+    const dados = {
+        caso_id: document.getElementById('peiCasoId').value,
+        professor_id: meuId,
+        titulo: document.getElementById('peiTitulo').value.trim(),
+        diagnostico_nee: document.getElementById('peiDiagnostico').value.trim(),
+        potencialidades: document.getElementById('peiPotencialidades').value.trim(),
+        barreiras: document.getElementById('peiBarreiras').value.trim(),
+        objetivos_anuais: document.getElementById('peiObjetivosAnuais').value.trim(),
+        objetivos_curto_prazo: document.getElementById('peiObjetivosCurto').value.trim(),
+        adequacoes_curriculares: document.getElementById('peiAdequacoes').value.trim(),
+        recursos_acessibilidade: document.getElementById('peiRecursos').value.trim(),
+        estrategias_sensoriais: document.getElementById('peiEstrategias').value.trim(),
+        profissional_apoio: document.getElementById('peiProfissional').value.trim(),
+        data_inicio: document.getElementById('peiInicio').value || null,
+        data_revisao: document.getElementById('peiRevisao').value || null,
+        indicadores: document.getElementById('peiIndicadores').value.trim(),
+        status: document.getElementById('peiStatus').value,
+        resultados: document.getElementById('peiResultados').value.trim()
+    };
+
+    if (!dados.titulo) {
+        alert('⚠️ Preencha o título do PEI!');
+        return;
+    }
+
+    try {
+        let result;
+        if (id) {
+            result = await supabase.from('aee_planos').update(dados).eq('id', id);
+        } else {
+            result = await supabase.from('aee_planos').insert([dados]);
+        }
+
+        if (result.error) throw result.error;
+
+        alert(id ? '✅ PEI atualizado!' : '✅ PEI criado!');
+        fecharModalPEI();
+        carregarPEIsDoCaso(casoAEEAtualParaPEI);
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+async function carregarPEIsDoCaso(casoId) {
+    console.log('📋 [PEI] Carregando PEIs do caso:', casoId);
+    const container = document.getElementById('modalAEEPEILista');
+    if (!container) return;
+
+    container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">⏳ Carregando...</p>';
+
+    try {
+        const { data: peis, error } = await supabase
+            .from('aee_planos')
+            .select('*')
+            .eq('caso_id', casoId)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (!peis || peis.length === 0) {
+            container.innerHTML = '<p style="color:#666; font-size:13px; margin:0;">📭 Nenhum PEI criado ainda. Clique em "➕ Novo PEI".</p>';
+            return;
+        }
+
+        const statusInfo = {
+            'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
+            'em_execucao': { cor: '#f59e0b', label: '🔄 Em Execução' },
+            'revisao': { cor: '#8b5cf6', label: '🔍 Em Revisão' },
+            'concluido': { cor: '#10b981', label: '✅ Concluído' }
+        };
+
+        container.innerHTML = peis.map(p => {
+            const info = statusInfo[p.status] || statusInfo['planejamento'];
+            return '<div style="padding:12px; background:#fffbeb; border-radius:6px; border-left:3px solid ' + info.cor + '; margin-bottom:10px;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                '<strong style="font-size:13px; color:#92400e;">' + (p.titulo || 'Sem título') + '</strong>' +
+                '<div style="display:flex; gap:6px; align-items:center;">' +
+                '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px;">' + info.label + '</span>' +
+                '<button onclick="editarPEI(\'' + p.id + '\')" style="padding:3px 8px; background:#3b82f6; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">✏️</button>' +
+                '<button onclick="excluirPEI(\'' + p.id + '\')" style="padding:3px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' +
+                '</div>' +
+                '</div>' +
+                (p.diagnostico_nee ? '<div style="font-size:12px; color:#666;"><strong>🧩 NEE:</strong> ' + p.diagnostico_nee + '</div>' : '') +
+                (p.potencialidades ? '<div style="font-size:12px; color:#666; margin-top:4px;"><strong>💪 Potencialidades:</strong> ' + p.potencialidades.substring(0, 100) + (p.potencialidades.length > 100 ? '...' : '') + '</div>' : '') +
+                (p.barreiras ? '<div style="font-size:12px; color:#666; margin-top:4px;"><strong>🚧 Barreiras:</strong> ' + p.barreiras.substring(0, 100) + (p.barreiras.length > 100 ? '...' : '') + '</div>' : '') +
+                (p.adequacoes_curriculares ? '<div style="font-size:12px; color:#666; margin-top:4px;"><strong>📚 Adequações:</strong> ' + p.adequacoes_curriculares.substring(0, 100) + (p.adequacoes_curriculares.length > 100 ? '...' : '') + '</div>' : '') +
+                (p.resultados ? '<div style="background:#d1fae5; padding:8px; border-radius:4px; margin-top:6px; font-size:12px;"><strong>🏆 Resultados:</strong> ' + p.resultados + '</div>' : '') +
+                '<div style="font-size:11px; color:#999; margin-top:6px;">' +
+                (p.data_inicio ? '📅 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
+                (p.data_revisao ? ' | 🔄 Revisão: ' + new Date(p.data_revisao).toLocaleDateString('pt-BR') : '') +
+                '</div>' +
+                '</div>';
+        }).join('');
+    } catch (e) {
+        console.error('❌ [PEI] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545; font-size:13px;">❌ ' + e.message + '</p>';
+    }
+}
+
+async function editarPEI(id) {
+    const { data: p, error } = await supabase.from('aee_planos').select('*').eq('id', id).single();
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+
+    document.getElementById('peiId').value = p.id;
+    document.getElementById('peiCasoId').value = p.caso_id;
+    document.getElementById('tituloModalPEI').textContent = '✏️ Editar PEI';
+    document.getElementById('btnSalvarPEI').textContent = '💾 SALVAR ALTERAÇÕES';
+
+    document.getElementById('peiTitulo').value = p.titulo || '';
+    document.getElementById('peiDiagnostico').value = p.diagnostico_nee || '';
+    document.getElementById('peiPotencialidades').value = p.potencialidades || '';
+    document.getElementById('peiBarreiras').value = p.barreiras || '';
+    document.getElementById('peiObjetivosAnuais').value = p.objetivos_anuais || '';
+    document.getElementById('peiObjetivosCurto').value = p.objetivos_curto_prazo || '';
+    document.getElementById('peiAdequacoes').value = p.adequacoes_curriculares || '';
+    document.getElementById('peiRecursos').value = p.recursos_acessibilidade || '';
+    document.getElementById('peiEstrategias').value = p.estrategias_sensoriais || '';
+    document.getElementById('peiProfissional').value = p.profissional_apoio || '';
+    document.getElementById('peiInicio').value = p.data_inicio || '';
+    document.getElementById('peiRevisao').value = p.data_revisao || '';
+    document.getElementById('peiIndicadores').value = p.indicadores || '';
+    document.getElementById('peiStatus').value = p.status || 'planejamento';
+    document.getElementById('peiResultados').value = p.resultados || '';
+
+    document.getElementById('modalNovoPEI').style.display = 'block';
+}
+
+async function excluirPEI(id) {
+    if (!confirm('Excluir este PEI?')) return;
+    const { error } = await supabase.from('aee_planos').delete().eq('id', id);
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+    alert('✅ PEI excluído!');
+    carregarPEIsDoCaso(casoAEEAtualParaPEI);
 }
 
 // Exportar
@@ -1423,3 +1604,9 @@ window.abrirDetalhesAEE = abrirDetalhesAEE;
 window.enviarMensagemAEE = enviarMensagemAEE;
 window.aprovarAEE = aprovarAEE;
 window.fecharModalDetalhesAEE = fecharModalDetalhesAEE;
+window.abrirModalNovoPEI = abrirModalNovoPEI;
+window.fecharModalPEI = fecharModalPEI;
+window.salvarPEI = salvarPEI;
+window.carregarPEIsDoCaso = carregarPEIsDoCaso;
+window.editarPEI = editarPEI;
+window.excluirPEI = excluirPEI;

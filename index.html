@@ -4263,6 +4263,21 @@
                     style="background:#f0f4ff; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #667eea;">
                 </div>
 
+                <!-- 📋 SEÇÃO: PEI - PLANO EDUCACIONAL INDIVIDUALIZADO -->
+                <div id="modalAEEPEIArea"
+                    style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #f59e0b;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h4 style="margin:0; color:#92400e; font-size:14px;">📋 PEI - Plano Educacional Individualizado
+                        </h4>
+                        <button onclick="abrirModalNovoPEI()"
+                            style="padding:6px 12px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;">➕
+                            Novo PEI</button>
+                    </div>
+                    <div id="modalAEEPEILista">
+                        <p style="color:#666; font-size:13px; margin:0;">Carregando...</p>
+                    </div>
+                </div>
+
                 <!-- Chat -->
                 <h4 style="color:#4A148C; margin-bottom:10px;">💬 Diálogo entre Professores</h4>
                 <div id="modalAEEChat"
@@ -4313,6 +4328,144 @@
             <div class="card">
                 <h3>🕒 Atividade recente</h3>
                 <div id="incRecentes" class="inc-adv-list"></div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: NOVO PEI (PLANO EDUCACIONAL INDIVIDUALIZADO)
+        ================================================================== -->
+        <div id="modalNovoPEI"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10002; overflow-y:auto;">
+            <div
+                style="max-width:750px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h3 id="tituloModalPEI" style="margin:0; color:#92400e;">📋 Novo PEI</h3>
+                    <button onclick="fecharModalPEI()"
+                        style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                </div>
+
+                <input type="hidden" id="peiId">
+                <input type="hidden" id="peiCasoId">
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📌 Título do PEI</label>
+                    <input type="text" id="peiTitulo" placeholder="Ex: PEI - João - TEA - 2026"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🧩 Diagnóstico / NEE</label>
+                    <input type="text" id="peiDiagnostico"
+                        placeholder="Ex: TEA nível 1 de suporte, sem deficiência intelectual associada"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">💪 Potencialidades</label>
+                        <textarea id="peiPotencialidades" rows="3"
+                            placeholder="O que o aluno faz bem? Interesses, habilidades..."
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">🚧 Barreiras</label>
+                        <textarea id="peiBarreiras" rows="3"
+                            placeholder="O que dificulta a aprendizagem? Sensorial, social, comunicacional..."
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🎯 Objetivos Anuais</label>
+                    <textarea id="peiObjetivosAnuais" rows="2" placeholder="Metas de longo prazo para o ano letivo"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📍 Objetivos de Curto
+                        Prazo</label>
+                    <textarea id="peiObjetivosCurto" rows="3"
+                        placeholder="Metas mensais/trimestrais específicas e mensuráveis"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📚 Adequações Curriculares</label>
+                    <textarea id="peiAdequacoes" rows="3"
+                        placeholder="Ex: Reduzir nº de questões, tempo adicional, material adaptado, avaliação oral..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">♿ Recursos de
+                        Acessibilidade</label>
+                    <textarea id="peiRecursos" rows="2"
+                        placeholder="Ex: Prancha de comunicação, material dourado adaptado, fone abafador, LED para instruções"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🧘 Estratégias Sensoriais /
+                        Comportamentais</label>
+                    <textarea id="peiEstrategias" rows="2"
+                        placeholder="Ex: Pausas sensoriais a cada 20min, cantinho da calma, agenda visual, reforço positivo"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">👥 Profissional de Apoio (se
+                        houver)</label>
+                    <input type="text" id="peiProfissional"
+                        placeholder="Ex: Psicopedagoga Maria, Terapeuta ocupacional João"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📅 Início</label>
+                        <input type="date" id="peiInicio"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">🔄 Revisão Prevista</label>
+                        <input type="date" id="peiRevisao"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📊 Indicadores de
+                        Progresso</label>
+                    <textarea id="peiIndicadores" rows="2"
+                        placeholder="Como saberemos que o aluno está evoluindo? Ex: reduzir episódios de crise, aumentar tempo de foco..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📊 Status</label>
+                    <select id="peiStatus" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="planejamento">📝 Planejamento</option>
+                        <option value="em_execucao">🔄 Em Execução</option>
+                        <option value="revisao">🔍 Em Revisão</option>
+                        <option value="concluido">✅ Concluído</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🏆 Resultados (preencher na
+                        revisão)</label>
+                    <textarea id="peiResultados" rows="2"
+                        placeholder="Ex: Aluno reduziu episódios de 5x para 1x por semana. Conseguiu resolver 8/10 exercícios adaptados."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                    <button onclick="fecharModalPEI()"
+                        style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    <button id="btnSalvarPEI" onclick="salvarPEI()"
+                        style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                        SALVAR PEI</button>
+                </div>
             </div>
         </div>
 
