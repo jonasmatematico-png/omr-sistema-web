@@ -3255,27 +3255,156 @@
                 </div>
 
                 <!-- VIEW: COLABORAÇÃO AEE -->
+                <!-- ==================================================================
+                VIEW: COLABORAÇÃO AEE (SALA REGULAR + AEE)
+                ================================================================== -->
                 <div id="view-inclusao-colaboracao" class="view">
-                    <h2>🤝 Colaboração AEE</h2>
-                    <div class="inc-adv-hero">
-                        <div>
-                            <strong>Professor da sala regular + Professor de AEE, juntos.</strong>
-                            <p>Envie uma adaptação para revisão, receba sugestões e aprove o material antes de aplicar
-                                em
-                                sala.</p>
-                        </div>
-                        <button class="btn btn-secondary btn-sm" onclick="carregarColaboracoesAEE()">🔄
-                            Atualizar</button>
+                    <h2>🤝 Colaboração Sala Regular + AEE</h2>
+                    <p style="color:#666; margin-bottom:20px;">Espaço de diálogo entre o professor da sala regular e o
+                        professor do AEE para alinhar adaptações e estratégias para alunos com NEE.</p>
+
+                    <!-- Abas -->
+                    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+                        <button onclick="filtrarAEE('meus')" id="abaAEE_meus"
+                            style="padding:10px 20px; background:#4A148C; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📥
+                            Meus Casos</button>
+                        <button onclick="filtrarAEE('aguardando')" id="abaAEE_aguardando"
+                            style="padding:10px 20px; background:#e5e7eb; color:#333; border:none; border-radius:6px; cursor:pointer;">⏳
+                            Aguardando Minha Ação</button>
+                        <button onclick="filtrarAEE('concluidos')" id="abaAEE_concluidos"
+                            style="padding:10px 20px; background:#e5e7eb; color:#333; border:none; border-radius:6px; cursor:pointer;">✅
+                            Concluídos</button>
                     </div>
-                    <div class="card">
-                        <div class="ia-tabs">
-                            <button class="ia-tab active" id="tabAeeRecebidas" onclick="mudarAbaAEE('recebidas')">📥
-                                Recebidas para revisar</button>
-                            <button class="ia-tab" id="tabAeeEnviadas" onclick="mudarAbaAEE('enviadas')">📤 Enviadas por
-                                mim</button>
+
+                    <!-- Botão Novo Caso -->
+                    <button onclick="abrirModalNovoCasoAEE()"
+                        style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; margin-bottom:20px;">➕
+                        Novo Caso AEE</button>
+
+                    <!-- Lista de Casos -->
+                    <div id="listaCasosAEEContainer">
+                        <p style="text-align:center; color:#666; padding:40px;">⏳ Carregando...</p>
+                    </div>
+                </div>
+
+                <!-- ==================================================================
+                 MODAL: NOVO CASO AEE
+                ================================================================== -->
+                <div id="modalNovoCasoAEE"
+                    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; overflow-y:auto;">
+                    <div
+                        style="max-width:620px; margin:40px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                        <div
+                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                            <h3 style="margin:0; color:#4A148C;">➕ Novo Caso AEE</h3>
+                            <button onclick="fecharModalNovoCasoAEE()"
+                                style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
                         </div>
-                        <div id="aeeRecebidas" class="inc-adv-list"></div>
-                        <div id="aeeEnviadas" class="inc-adv-list" style="display:none;"></div>
+
+                        <input type="hidden" id="casoAEEId">
+
+                        <div style="margin-bottom:15px;">
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">🏫 Turma</label>
+                            <select id="casoAEETurma" onchange="carregarAlunosAEE()"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Selecione a turma...</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom:15px;">
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">👤 Aluno (com perfil
+                                NEE)</label>
+                            <select id="casoAEEAluno"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Selecione a turma primeiro...</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom:15px;">
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">🧩 Tipo de NEE</label>
+                            <select id="casoAEETipoNEE"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Selecione...</option>
+                                <option value="TEA">🧠 TEA (Transtorno do Espectro Autista)</option>
+                                <option value="TDAH">⚡ TDAH (Transtorno de Déficit de Atenção/Hiperatividade)</option>
+                                <option value="AH/SD">🌟 AH/SD (Altas Habilidades/Superdotação)</option>
+                                <option value="Deficiência Intelectual">🔹 Deficiência Intelectual</option>
+                                <option value="Deficiência Visual">👁️ Deficiência Visual</option>
+                                <option value="Deficiência Auditiva">👂 Deficiência Auditiva</option>
+                                <option value="Deficiência Física">🦽 Deficiência Física</option>
+                                <option value="Surdocegueira">🔸 Surdocegueira</option>
+                                <option value="Outro">📦 Outro</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom:15px;">
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">👨‍🏫 Professor do
+                                AEE</label>
+                            <select id="casoAEEProfessor"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Carregando professores...</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom:15px;">
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">📝 Observações
+                                Iniciais</label>
+                            <textarea id="casoAEEObs" rows="3"
+                                placeholder="Descreva o contexto do aluno, necessidades específicas, etc."
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                        </div>
+
+                        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                            <button onclick="fecharModalNovoCasoAEE()"
+                                style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                            <button onclick="salvarCasoAEE()"
+                                style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                                SALVAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================================================================
+                MODAL: DETALHES DO CASO AEE (Chat + PEI)
+                ================================================================== -->
+                <div id="modalDetalhesAEE"
+                    style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10001; overflow-y:auto;">
+                    <div
+                        style="max-width:700px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                        <div
+                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                            <div>
+                                <h3 id="modalAEETitulo" style="margin:0; color:#4A148C;">Caso AEE</h3>
+                                <div id="modalAEESubtitulo" style="font-size:13px; color:#666; margin-top:4px;"></div>
+                            </div>
+                            <button onclick="fecharModalDetalhesAEE()"
+                                style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                        </div>
+
+                        <!-- Info do Aluno -->
+                        <div id="modalAEEInfo"
+                            style="background:#f0f4ff; padding:15px; border-radius:8px; margin-bottom:20px; border-left:4px solid #667eea;">
+                        </div>
+
+                        <!-- Chat -->
+                        <h4 style="color:#4A148C; margin-bottom:10px;">💬 Diálogo entre Professores</h4>
+                        <div id="modalAEEChat"
+                            style="max-height:300px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:15px; margin-bottom:15px; background:#f9fafb;">
+                            <p style="text-align:center; color:#666;">Carregando...</p>
+                        </div>
+
+                        <div style="display:flex; gap:10px; margin-bottom:20px;">
+                            <input type="text" id="modalAEEMensagem"
+                                placeholder="Escreva uma observação sobre adaptações, estratégias..."
+                                style="flex:1; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <button onclick="enviarMensagemAEE()"
+                                style="padding:10px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Enviar</button>
+                        </div>
+
+                        <!-- Aprovação -->
+                        <div id="modalAEEAprovacao"
+                            style="display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #eee; padding-top:15px;">
+                        </div>
                     </div>
                 </div>
 

@@ -5982,6 +5982,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
                     if (typeof carregarFiltrosRelatorio === 'function') carregarFiltrosRelatorio();
                     if (typeof carregarRelatoriosApoio === 'function') carregarRelatoriosApoio();
                 }
+                if (id === 'view-inclusao-colaboracao' && typeof carregarCasosAEE === 'function') {
+                    carregarCasosAEE();
+                }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
     });
