@@ -216,6 +216,7 @@
                                 onclick="navegarPara('view-inclusao-relatorios', this);">
                                 <span class="omr-folha-icone">📈</span> Relatórios de Inclusão
                             </button>
+                            <div class="omr-folha" data-view="view-inclusao-peis" onclick="navegarPara('view-inclusao-peis', this)">📋 Meus PEIs</div>
                         </div>
                     </div>
                 </section>
@@ -4465,6 +4466,86 @@
                     <button id="btnSalvarPEI" onclick="salvarPEI()"
                         style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
                         SALVAR PEI</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        VIEW: MEUS PEIs (GESTÃO CENTRAL)
+        ================================================================== -->
+        <div id="view-inclusao-peis" class="view">
+            <h2>📋 Meus PEIs - Planos Educacionais Individualizados</h2>
+            <p style="color:#666; margin-bottom:20px;">Gestão central dos PEIs de todos os alunos com NEE. Crie, revise
+                e aplique planos a vários alunos quando necessário.</p>
+
+            <!-- KPIs -->
+            <div id="peisKPIs"
+                style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
+            </div>
+
+            <!-- Alerta de vencidos -->
+            <div id="peisAlertaVencidos" style="margin-bottom:20px;"></div>
+
+            <!-- Seletor de Caso -->
+            <div
+                style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                <label style="display:block; margin-bottom:8px; font-weight:600;">📋 Selecione o caso AEE:</label>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <select id="peisSelecionarCaso" onchange="carregarPEIsDaView()"
+                        style="flex:1; min-width:250px; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <option value="">Carregando casos...</option>
+                    </select>
+                    <button onclick="abrirModalNovoPEI(null)"
+                        style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">➕
+                        Novo PEI</button>
+                </div>
+            </div>
+
+            <!-- Lista de PEIs -->
+            <div id="listaPEIsContainer">
+                <p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os PEIs.</p>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: APLICAR PEI A OUTROS CASOS (FORA DAS VIEWS!)
+        ================================================================== -->
+        <div id="modalAplicarPEI"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10003; overflow-y:auto;">
+            <div
+                style="max-width:600px; margin:40px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="margin:0; color:#92400e;">📋 Aplicar PEI a Outros Casos</h3>
+                    <button onclick="fecharModalAplicarPEI()"
+                        style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                </div>
+                <div
+                    style="background:#fffbeb; padding:12px; border-radius:8px; margin-bottom:15px; border-left:4px solid #f59e0b;">
+                    <small style="color:#92400e;">📌 <strong>PEI sendo aplicado:</strong></small>
+                    <div id="aplicarPEITitulo" style="font-weight:bold; color:#333; margin-top:4px;">...</div>
+                </div>
+                <p style="color:#666; font-size:13px; margin-bottom:12px;">
+                    Selecione os casos que receberão uma <strong>cópia</strong> deste PEI. Cada aluno mantém seu próprio
+                    acompanhamento e resultados.
+                </p>
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <button onclick="document.querySelectorAll('.chk-caso-peis').forEach(c=>c.checked=true)"
+                        style="padding:6px 12px; background:#e5e7eb; border:none; border-radius:6px; cursor:pointer; font-size:12px;">☑️
+                        Todos</button>
+                    <button onclick="document.querySelectorAll('.chk-caso-peis').forEach(c=>c.checked=false)"
+                        style="padding:6px 12px; background:#e5e7eb; border:none; border-radius:6px; cursor:pointer; font-size:12px;">☐
+                        Nenhum</button>
+                </div>
+                <div id="listaCasosAplicarPEI"
+                    style="max-height:350px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:10px;">
+                    <p style="text-align:center; color:#666;">⏳ Carregando casos...</p>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                    <button onclick="fecharModalAplicarPEI()"
+                        style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    <button onclick="confirmarAplicacaoPEI()"
+                        style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📋
+                        Aplicar Selecionados</button>
                 </div>
             </div>
         </div>

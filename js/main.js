@@ -5998,6 +5998,10 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 if (id === 'view-inclusao-gerar' && typeof carregarTurmasInclusao === 'function') {
                     carregarTurmasInclusao();
                 }
+                if (id === 'view-inclusao-peis') {
+                    if (typeof carregarCasosParaPEIs === 'function') carregarCasosParaPEIs();
+                    if (typeof carregarKPIsPEIs === 'function') carregarKPIsPEIs();
+                }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
     });

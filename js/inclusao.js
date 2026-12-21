@@ -1358,7 +1358,7 @@ async function abrirDetalhesAEE(casoId) {
                 return '<div style="display:flex; flex-direction:column; align-items:' + align + '; margin-bottom:10px;">' +
                     '<small style="color:#666; margin-bottom:2px;">' + autor + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
                     '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%;">' + c.mensagem + '</div>' +
-                '</div>';
+                    '</div>';
             }).join('');
         }
 
@@ -1372,7 +1372,7 @@ async function abrirDetalhesAEE(casoId) {
             const cor = ehRegular ? '#3b82f6' : '#8b5cf6';
             areaAprov.innerHTML = '<button onclick="aprovarAEE(\'' + (ehRegular ? 'regular' : 'aee') + '\')" ' +
                 (jaAprov ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:not-allowed;"'
-                         : 'style="background:' + cor + '; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"') + '>' +
+                    : 'style="background:' + cor + '; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"') + '>' +
                 (jaAprov ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
         }
 
@@ -1434,34 +1434,25 @@ function fecharModalDetalhesAEE() {
 // ========================================================================
 var casoAEEAtualParaPEI = null;
 
-function abrirModalNovoPEI() {
-    if (!casoAEEAtualId) {
-        alert('⚠️ Abra um caso AEE primeiro!');
-        return;
+function abrirModalNovoPEI(casoIdOpcional) {
+    let casoId = casoIdOpcional;
+    if (!casoId) {
+        // Chamado do modal de detalhes → usa o caso aberto
+        casoId = casoAEEAtualId;
+        origemPEI = 'modal';
+    } else {
+        origemPEI = 'view';
     }
-    casoAEEAtualParaPEI = casoAEEAtualId;
+    if (!casoId) { alert('⚠️ Selecione um caso AEE primeiro!'); return; }
 
     document.getElementById('peiId').value = '';
-    document.getElementById('peiCasoId').value = casoAEEAtualId;
+    document.getElementById('peiCasoId').value = casoId;
     document.getElementById('tituloModalPEI').textContent = '📋 Novo PEI';
     document.getElementById('btnSalvarPEI').textContent = '💾 SALVAR PEI';
-
-    document.getElementById('peiTitulo').value = '';
-    document.getElementById('peiDiagnostico').value = '';
-    document.getElementById('peiPotencialidades').value = '';
-    document.getElementById('peiBarreiras').value = '';
-    document.getElementById('peiObjetivosAnuais').value = '';
-    document.getElementById('peiObjetivosCurto').value = '';
-    document.getElementById('peiAdequacoes').value = '';
-    document.getElementById('peiRecursos').value = '';
-    document.getElementById('peiEstrategias').value = '';
-    document.getElementById('peiProfissional').value = '';
+    ['peiTitulo', 'peiDiagnostico', 'peiPotencialidades', 'peiBarreiras', 'peiObjetivosAnuais', 'peiObjetivosCurto', 'peiAdequacoes', 'peiRecursos', 'peiEstrategias', 'peiProfissional', 'peiIndicadores', 'peiResultados'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('peiInicio').value = new Date().toISOString().split('T')[0];
     document.getElementById('peiRevisao').value = '';
-    document.getElementById('peiIndicadores').value = '';
     document.getElementById('peiStatus').value = 'planejamento';
-    document.getElementById('peiResultados').value = '';
-
     document.getElementById('modalNovoPEI').style.display = 'block';
 }
 
@@ -1510,7 +1501,8 @@ async function salvarPEI() {
 
         alert(id ? '✅ PEI atualizado!' : '✅ PEI criado!');
         fecharModalPEI();
-        carregarPEIsDoCaso(casoAEEAtualParaPEI);
+        if (origemPEI === 'view') { carregarPEIsDaView(); carregarKPIsPEIs(); }
+        else { carregarPEIsDoCaso(casoAEEAtualParaPEI || casoAEEAtualId); }
     } catch (e) {
         alert('❌ Erro: ' + e.message);
     }
@@ -1627,6 +1619,213 @@ async function excluirPEI(id) {
     carregarPEIsDoCaso(casoAEEAtualParaPEI);
 }
 
+// ========================================================================
+// 📋 VIEW DE GESTÃO DE PEIs
+// ========================================================================
+var origemPEI = 'modal'; // 'modal' ou 'view'
+var peiOriginalId = null;
+
+async function carregarCasosParaPEIs() {
+    console.log('📋 [PEIS-VIEW] Carregando casos...');
+    var select = document.getElementById('peisSelecionarCaso');
+    if (!select) return;
+    select.innerHTML = '<option value="">Carregando...</option>';
+    var meuId = localStorage.getItem('sb_uid');
+
+    try {
+        const { data: casos, error } = await supabase
+            .from('aee_casos')
+            .select('*')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
+            .neq('status_global', 'concluido')
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+
+        if (!casos || casos.length === 0) {
+            select.innerHTML = '<option value="">Nenhum caso AEE ativo</option>';
+            return;
+        }
+        select.innerHTML = '<option value="">Selecione o caso...</option>' +
+            casos.map(c => '<option value="' + c.id + '">' + (mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id) + ' | 🧩 ' + (c.tipo_nee || '-') + '</option>').join('');
+    } catch (e) {
+        console.error('❌ [PEIS-VIEW] Erro:', e);
+        select.innerHTML = '<option value="">Erro ao carregar</option>';
+    }
+}
+
+async function carregarPEIsDaView() {
+    var casoId = document.getElementById('peisSelecionarCaso').value;
+    var container = document.getElementById('listaPEIsContainer');
+    if (!container) return;
+    if (!casoId) {
+        container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os PEIs.</p>';
+        return;
+    }
+
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando PEIs...</p>';
+    try {
+        const { data: peis, error } = await supabase
+            .from('aee_planos')
+            .select('*')
+            .eq('caso_id', casoId)
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+
+        if (!peis || peis.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#666; padding:40px; background:#f9fafb; border-radius:8px;">' +
+                '📭 Nenhum PEI para este caso.<br><br>' +
+                '<button onclick="abrirModalNovoPEI(\'' + casoId + '\')" style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer;">➕ Criar Primeiro PEI</button></div>';
+            return;
+        }
+
+        const statusInfo = {
+            'planejamento': { cor: '#3b82f6', label: '📝 Planejamento' },
+            'em_execucao': { cor: '#f59e0b', label: '🔄 Em Execução' },
+            'revisao': { cor: '#8b5cf6', label: '🔍 Em Revisão' },
+            'concluido': { cor: '#10b981', label: '✅ Concluído' }
+        };
+
+        container.innerHTML = peis.map(p => {
+            const info = statusInfo[p.status] || statusInfo['planejamento'];
+            const vencido = p.data_revisao && new Date(p.data_revisao) < new Date() && p.status !== 'concluido';
+            return '<div style="background:white; padding:20px; border-radius:8px; margin-bottom:15px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid ' + (vencido ? '#dc3545' : info.cor) + ';">' +
+                '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">' +
+                '<div><h4 style="margin:0; color:#92400e;">' + (p.titulo || 'Sem título') + '</h4>' +
+                '<span style="background:' + info.cor + '; color:white; padding:2px 8px; border-radius:10px; font-size:11px; display:inline-block; margin-top:4px;">' + info.label + '</span>' +
+                (vencido ? '<span style="background:#dc3545; color:white; padding:2px 8px; border-radius:10px; font-size:11px; display:inline-block; margin-top:4px;">⚠️ REVISÃO VENCIDA</span>' : '') +
+                '</div>' +
+                '<div style="display:flex; gap:6px;">' +
+                '<button onclick="abrirModalAplicarPEI(\'' + p.id + '\')" style="padding:6px 12px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">📋 Aplicar a outros</button>' +
+                '<button onclick="editarPEI(\'' + p.id + '\')" style="padding:6px 12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">✏️</button>' +
+                '<button onclick="excluirPEI(\'' + p.id + '\')" style="padding:6px 12px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">🗑️</button>' +
+                '</div>' +
+                '</div>' +
+                (p.diagnostico_nee ? '<div style="font-size:13px; color:#666; margin-bottom:6px;"><strong>🧩 NEE:</strong> ' + p.diagnostico_nee + '</div>' : '') +
+                (p.potencialidades ? '<div style="font-size:13px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>💪 Potencialidades:</strong> ' + p.potencialidades.substring(0, 150) + (p.potencialidades.length > 150 ? '...' : '') + '</div>' : '') +
+                (p.barreiras ? '<div style="font-size:13px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>🚧 Barreiras:</strong> ' + p.barreiras.substring(0, 150) + (p.barreiras.length > 150 ? '...' : '') + '</div>' : '') +
+                (p.adequacoes_curriculares ? '<div style="font-size:13px; color:#666; margin-bottom:6px; white-space:pre-wrap;"><strong>📚 Adequações:</strong> ' + p.adequacoes_curriculares.substring(0, 150) + (p.adequacoes_curriculares.length > 150 ? '...' : '') + '</div>' : '') +
+                (p.resultados ? '<div style="background:#d1fae5; padding:10px; border-radius:6px; margin-top:10px; font-size:12px;"><strong>🏆 Resultados:</strong> ' + p.resultados + '</div>' : '') +
+                '<div style="font-size:12px; color:#999; margin-top:10px;">' +
+                (p.data_inicio ? '📅 Início: ' + new Date(p.data_inicio).toLocaleDateString('pt-BR') : '') +
+                (p.data_revisao ? ' | 🔄 Revisão: ' + new Date(p.data_revisao).toLocaleDateString('pt-BR') : '') +
+                '</div>' +
+                '</div>';
+        }).join('');
+    } catch (e) {
+        console.error('❌ [PEIS-VIEW] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545;">❌ ' + e.message + '</p>';
+    }
+}
+
+async function carregarKPIsPEIs() {
+    console.log('📊 [PEIS-VIEW] Carregando KPIs...');
+    const meuId = localStorage.getItem('sb_uid');
+    try {
+        const { data: casos } = await supabase
+            .from('aee_casos')
+            .select('id')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`);
+        const idsCasos = (casos || []).map(c => c.id);
+
+        let peis = [];
+        if (idsCasos.length > 0) {
+            const { data } = await supabase.from('aee_planos').select('*').in('caso_id', idsCasos);
+            peis = data || [];
+        }
+
+        const total = peis.length;
+        const emExecucao = peis.filter(p => p.status === 'em_execucao').length;
+        const vencidos = peis.filter(p => p.data_revisao && new Date(p.data_revisao) < new Date() && p.status !== 'concluido').length;
+        const concluidos = peis.filter(p => p.status === 'concluido').length;
+
+        document.getElementById('peisKPIs').innerHTML =
+            '<div style="background:white; padding:15px; border-radius:8px; text-align:center; border-top:4px solid #667eea; box-shadow:0 2px 4px rgba(0,0,0,0.08);"><div style="font-size:26px; font-weight:bold; color:#667eea;">' + total + '</div><div style="font-size:11px; color:#666;">📋 Total de PEIs</div></div>' +
+            '<div style="background:white; padding:15px; border-radius:8px; text-align:center; border-top:4px solid #f59e0b; box-shadow:0 2px 4px rgba(0,0,0,0.08);"><div style="font-size:26px; font-weight:bold; color:#f59e0b;">' + emExecucao + '</div><div style="font-size:11px; color:#666;">🔄 Em Execução</div></div>' +
+            '<div style="background:white; padding:15px; border-radius:8px; text-align:center; border-top:4px solid #dc3545; box-shadow:0 2px 4px rgba(0,0,0,0.08);"><div style="font-size:26px; font-weight:bold; color:#dc3545;">' + vencidos + '</div><div style="font-size:11px; color:#666;">⚠️ Vencidos</div></div>' +
+            '<div style="background:white; padding:15px; border-radius:8px; text-align:center; border-top:4px solid #10b981; box-shadow:0 2px 4px rgba(0,0,0,0.08);"><div style="font-size:26px; font-weight:bold; color:#10b981;">' + concluidos + '</div><div style="font-size:11px; color:#666;">✅ Concluídos</div></div>';
+
+        const alerta = document.getElementById('peisAlertaVencidos');
+        if (vencidos > 0) {
+            alerta.innerHTML = '<div style="background:#fee2e2; padding:15px; border-radius:8px; border-left:4px solid #dc3545;"><strong style="color:#991b1b;">⚠️ ' + vencidos + ' PEI(s) com revisão vencida!</strong><div style="font-size:13px; color:#991b1b; margin-top:4px;">O PEI deve ser revisado periodicamente. Verifique as datas de revisão dos planos ativos.</div></div>';
+        } else {
+            alerta.innerHTML = '';
+        }
+    } catch (e) {
+        console.error('❌ [PEIS-VIEW] Erro KPIs:', e);
+    }
+}
+
+// ========================================================================
+// 📋 APLICAR PEI A OUTROS CASOS
+// ========================================================================
+async function abrirModalAplicarPEI(peiId) {
+    console.log('📋 [APLICAR-PEI] Abrindo para PEI:', peiId);
+    peiOriginalId = peiId;
+    origemPEI = 'view';
+
+    const { data: pei, error } = await supabase.from('aee_planos').select('*').eq('id', peiId).single();
+    if (error || !pei) { alert('❌ Erro ao carregar PEI.'); return; }
+    document.getElementById('aplicarPEITitulo').textContent = pei.titulo;
+
+    const meuId = localStorage.getItem('sb_uid');
+    const { data: casos } = await supabase
+        .from('aee_casos')
+        .select('*')
+        .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
+        .neq('status_global', 'concluido');
+    const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+    const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+
+    const { data: jaTem } = await supabase.from('aee_planos').select('caso_id').eq('titulo', pei.titulo);
+    const temSimilar = new Set((jaTem || []).map(p => p.caso_id));
+
+    document.getElementById('listaCasosAplicarPEI').innerHTML = (casos || []).map(c => {
+        const nome = mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id;
+        const ehOrigem = c.id === pei.caso_id;
+        return '<label style="display:flex; align-items:center; gap:10px; padding:10px; border-bottom:1px solid #f0f0f0; cursor:pointer;' + (ehOrigem ? 'background:#f0fdf4; opacity:0.7;' : '') + '">' +
+            '<input type="checkbox" class="chk-caso-peis" value="' + c.id + '" ' + (ehOrigem ? 'disabled checked' : '') + ' style="width:18px; height:18px;">' +
+            '<div style="flex:1;"><div style="font-weight:600;">' + nome + '</div><div style="font-size:12px; color:#666;">🧩 ' + (c.tipo_nee || '-') + '</div></div>' +
+            (ehOrigem ? '<span style="background:#10b981; color:white; padding:2px 6px; border-radius:4px; font-size:10px;">✅ origem</span>' :
+                temSimilar.has(c.id) ? '<span style="background:#f59e0b; color:white; padding:2px 6px; border-radius:4px; font-size:10px;">⚠️ já tem</span>' : '') +
+            '</label>';
+    }).join('') || '<p style="text-align:center; color:#666;">Nenhum caso ativo.</p>';
+
+    document.getElementById('modalAplicarPEI').style.display = 'block';
+}
+
+async function confirmarAplicacaoPEI() {
+    const selecionados = Array.from(document.querySelectorAll('.chk-caso-peis:checked:not(:disabled)')).map(c => c.value);
+    if (selecionados.length === 0) { alert('⚠️ Selecione pelo menos um caso!'); return; }
+    if (!confirm('Aplicar este PEI para ' + selecionados.length + ' caso(s)?')) return;
+
+    const { data: pei } = await supabase.from('aee_planos').select('*').eq('id', peiOriginalId).single();
+    const meuId = localStorage.getItem('sb_uid');
+    const copias = selecionados.map(casoId => ({
+        caso_id: casoId, professor_id: meuId, titulo: pei.titulo,
+        diagnostico_nee: pei.diagnostico_nee, potencialidades: pei.potencialidades,
+        barreiras: pei.barreiras, objetivos_anuais: pei.objetivos_anuais,
+        objetivos_curto_prazo: pei.objetivos_curto_prazo, adequacoes_curriculares: pei.adequacoes_curriculares,
+        recursos_acessibilidade: pei.recursos_acessibilidade, estrategias_sensoriais: pei.estrategias_sensoriais,
+        profissional_apoio: pei.profissional_apoio, status: 'planejamento',
+        data_inicio: new Date().toISOString().split('T')[0], data_revisao: pei.data_revisao, indicadores: pei.indicadores, resultados: ''
+    }));
+
+    const { error } = await supabase.from('aee_planos').insert(copias);
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+    alert('✅ PEI aplicado para ' + selecionados.length + ' caso(s)!');
+    fecharModalAplicarPEI();
+    carregarPEIsDaView();
+    carregarKPIsPEIs();
+}
+
+function fecharModalAplicarPEI() {
+    document.getElementById('modalAplicarPEI').style.display = 'none';
+    peiOriginalId = null;
+}
+
 // Exportar
 window.carregarCasosAEE = carregarCasosAEE;
 window.filtrarAEE = filtrarAEE;
@@ -1644,3 +1843,9 @@ window.salvarPEI = salvarPEI;
 window.carregarPEIsDoCaso = carregarPEIsDoCaso;
 window.editarPEI = editarPEI;
 window.excluirPEI = excluirPEI;
+window.carregarCasosParaPEIs = carregarCasosParaPEIs;
+window.carregarPEIsDaView = carregarPEIsDaView;
+window.carregarKPIsPEIs = carregarKPIsPEIs;
+window.abrirModalAplicarPEI = abrirModalAplicarPEI;
+window.confirmarAplicacaoPEI = confirmarAplicacaoPEI;
+window.fecharModalAplicarPEI = fecharModalAplicarPEI;
