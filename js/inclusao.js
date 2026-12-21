@@ -2000,6 +2000,277 @@ async function excluirRecursoAEE(id) {
 function fecharBibliotecaAEE() { document.getElementById('modalBibliotecaAEE').style.display = 'none'; }
 function fecharModalNovoRecursoAEE() { document.getElementById('modalNovoRecursoAEE').style.display = 'none'; }
 
+// ========================================================================
+// 📊 RELATÓRIOS DE INCLUSÃO (PAINEL DO GESTOR AEE)
+// ========================================================================
+var dadosRelatorioAEE = null;
+var graficoNEEInstance = null;
+var graficoStatusPEIInstance = null;
+
+async function carregarRelatorioAEE() {
+    console.log('📊 [REL-AEE] Carregando painel...');
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+
+    try {
+        // 1. Casos AEE (sem JOIN!)
+        const { data: casos, error: errCasos } = await supabase
+            .from('aee_casos')
+            .select('*')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
+            .order('created_at', { ascending: false });
+        if (errCasos) throw errCasos;
+
+        // 2. Nomes de alunos e turmas
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const { data: turmas } = await supabase.from('turmas').select('id, nome');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+        const mapaTurmas = {}; (turmas || []).forEach(t => mapaTurmas[t.id] = t.nome);
+
+        // 3. Todos os PEIs dos casos
+        const idsCasos = (casos || []).map(c => c.id);
+        let peis = [];
+        if (idsCasos.length > 0) {
+            const { data } = await supabase.from('aee_planos').select('*').in('caso_id', idsCasos);
+            peis = data || [];
+        }
+
+        // 4. Montar lista enriquecida
+        const lista = (casos || []).map(c => {
+            const peisDoCaso = peis.filter(p => p.caso_id === c.id);
+            const temVencido = peisDoCaso.some(p =>
+                p.data_revisao && new Date(p.data_revisao) < new Date() && p.status !== 'concluido'
+            );
+            return {
+                ...c,
+                nomeAluno: mapaAlunos[c.aluno_id] || 'Aluno #' + c.aluno_id,
+                nomeTurma: mapaTurmas[c.turma_id] || '?',
+                totalPEIs: peisDoCaso.length,
+                peiVencido: temVencido
+            };
+        });
+
+        dadosRelatorioAEE = lista;
+
+        // 5. Filtros
+        const fNEE = document.getElementById('relAEEFiltroNEE').value;
+        const fStatus = document.getElementById('relAEEFiltroStatus').value;
+        const filtrados = lista.filter(c =>
+            (!fNEE || c.tipo_nee === fNEE) && (!fStatus || c.status_global === fStatus)
+        );
+
+        renderizarKPIsAEE(filtrados, peis);
+        renderizarGraficoNEE(filtrados);
+        renderizarGraficoStatusPEI(peis);
+        renderizarAlertasAEE(lista);
+        renderizarListaCasosAEE(filtrados);
+
+        console.log('✅ [REL-AEE] ' + filtrados.length + ' casos exibidos');
+    } catch (e) {
+        console.error('❌ [REL-AEE] Erro:', e);
+    }
+}
+
+function renderizarKPIsAEE(lista, peis) {
+    const total = lista.length;
+    const abertos = lista.filter(c => c.status_global === 'aberto').length;
+    const andamento = lista.filter(c => c.status_global === 'em_andamento').length;
+    const concluidos = lista.filter(c => c.status_global === 'concluido').length;
+    const vencidos = lista.filter(c => c.peiVencido).length;
+    const comPEI = lista.filter(c => c.totalPEIs > 0).length;
+    const taxaPEI = total > 0 ? Math.round((comPEI / total) * 100) : 0;
+
+    const cards = [
+        { label: '👥 Casos AEE', valor: total, cor: '#f59e0b' },
+        { label: '🔵 Abertos', valor: abertos, cor: '#3b82f6' },
+        { label: '🟡 Em andamento', valor: andamento, cor: '#f59e0b' },
+        { label: '🟢 Concluídos', valor: concluidos, cor: '#10b981' },
+        { label: '📋 Com PEI ativo', valor: comPEI + ' (' + taxaPEI + '%)', cor: '#8b5cf6' },
+        { label: '⚠️ PEI vencido', valor: vencidos, cor: vencidos > 0 ? '#dc3545' : '#10b981' }
+    ];
+    document.getElementById('relAEECardsKPI').innerHTML = cards.map(c =>
+        '<div style="background:white; padding:15px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid ' + c.cor + ';">' +
+            '<div style="font-size:24px; font-weight:bold; color:' + c.cor + ';">' + c.valor + '</div>' +
+            '<div style="font-size:11px; color:#666; margin-top:4px;">' + c.label + '</div>' +
+        '</div>'
+    ).join('');
+}
+
+function renderizarGraficoNEE(lista) {
+    const porNEE = {};
+    lista.forEach(c => {
+        const nee = c.tipo_nee || 'Não informado';
+        porNEE[nee] = (porNEE[nee] || 0) + 1;
+    });
+    const labels = Object.keys(porNEE);
+    const valores = Object.values(porNEE);
+    const cores = ['#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#ef4444', '#06b6d4', '#ec4899', '#667eea'];
+
+    if (graficoNEEInstance) graficoNEEInstance.destroy();
+    const canvas = document.getElementById('graficoNEE');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    graficoNEEInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: valores,
+                backgroundColor: cores.slice(0, labels.length),
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ctx.label + ': ' + ctx.parsed + ' aluno(s)'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderizarGraficoStatusPEI(peis) {
+    const porStatus = { 'planejamento': 0, 'em_execucao': 0, 'revisao': 0, 'concluido': 0 };
+    peis.forEach(p => { if (porStatus[p.status] !== undefined) porStatus[p.status]++; });
+    const labels = ['📝 Planejamento', '🔄 Em Execução', '🔍 Em Revisão', '✅ Concluído'];
+    const valores = [porStatus.planejamento, porStatus.em_execucao, porStatus.revisao, porStatus.concluido];
+    const cores = ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981'];
+
+    if (graficoStatusPEIInstance) graficoStatusPEIInstance.destroy();
+    const canvas = document.getElementById('graficoStatusPEI');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    graficoStatusPEIInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'PEIs',
+                data: valores,
+                backgroundColor: cores.map(c => c + 'CC'),
+                borderColor: cores,
+                borderWidth: 2,
+                borderRadius: 8,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+function renderizarAlertasAEE(lista) {
+    const vencidos = lista.filter(c => c.peiVencido);
+    const semPEI = lista.filter(c => c.totalPEIs === 0 && c.status_global !== 'concluido');
+    const container = document.getElementById('relAEEAlertas');
+    let html = '';
+
+    if (vencidos.length > 0) {
+        html += '<div style="background:#fee2e2; padding:15px; border-radius:8px; border-left:4px solid #dc3545; margin-bottom:12px;">' +
+            '<strong style="color:#991b1b;">⚠️ ' + vencidos.length + ' caso(s) com PEI de revisão vencida:</strong>' +
+            '<div style="margin-top:8px; font-size:13px; color:#991b1b;">' +
+            vencidos.map(c => '• ' + c.nomeAluno + ' (' + c.nomeTurma + ' | 🧩 ' + c.tipo_nee + ')').join('<br>') +
+            '</div></div>';
+    }
+    if (semPEI.length > 0) {
+        html += '<div style="background:#fef3c7; padding:15px; border-radius:8px; border-left:4px solid #f59e0b;">' +
+            '<strong style="color:#92400e;">📋 ' + semPEI.length + ' caso(s) SEM PEI criado:</strong>' +
+            '<div style="margin-top:8px; font-size:13px; color:#92400e;">' +
+            semPEI.map(c => '• ' + c.nomeAluno + ' (' + c.nomeTurma + ' | 🧩 ' + c.tipo_nee + ')').join('<br>') +
+            '</div></div>';
+    }
+    container.innerHTML = html;
+}
+
+function renderizarListaCasosAEE(lista) {
+    const container = document.getElementById('relAEEListaCasos');
+    if (lista.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666; padding:20px;">📭 Nenhum caso nesta categoria.</p>';
+        return;
+    }
+    const statusLabel = { 'aberto': '🔵 Aberto', 'em_andamento': '🟡 Em andamento', 'concluido': '🟢 Concluído' };
+    container.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
+        '<thead><tr style="background:#f3f4f6; text-align:left;">' +
+        '<th style="padding:10px;">#</th><th style="padding:10px;">Aluno</th><th style="padding:10px;">Turma</th>' +
+        '<th style="padding:10px;">NEE</th><th style="padding:10px;">Status</th><th style="padding:10px;">PEIs</th>' +
+        '<th style="padding:10px;">Revisão</th></tr></thead><tbody>' +
+        lista.map((c, i) => {
+            const corStatus = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
+            return '<tr style="border-bottom:1px solid #eee;">' +
+                '<td style="padding:10px;">' + (i + 1) + '</td>' +
+                '<td style="padding:10px; font-weight:600;">' + c.nomeAluno + '</td>' +
+                '<td style="padding:10px; color:#666;">' + c.nomeTurma + '</td>' +
+                '<td style="padding:10px;">🧩 ' + (c.tipo_nee || '-') + '</td>' +
+                '<td style="padding:10px;"><span style="color:' + corStatus + '; font-weight:600;">' + (statusLabel[c.status_global] || c.status_global) + '</span></td>' +
+                '<td style="padding:10px; text-align:center;">' + (c.totalPEIs || 0) + '</td>' +
+                '<td style="padding:10px;">' + (c.peiVencido ? '<span style="background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:10px; font-size:11px;">⚠️ Vencido</span>' : '<span style="color:#10b981;">✓ OK</span>') + '</td>' +
+            '</tr>';
+        }).join('') + '</tbody></table>';
+}
+
+// ========================================================================
+// 📄 EXPORTAR PDF DE INCLUSÃO
+// ========================================================================
+function exportarRelatorioAEEPDF() {
+    if (!dadosRelatorioAEE || dadosRelatorioAEE.length === 0) {
+        alert('⚠️ Nenhum dado para exportar.');
+        return;
+    }
+    const fNEE = document.getElementById('relAEEFiltroNEE').value;
+    const fStatus = document.getElementById('relAEEFiltroStatus').value;
+    const lista = dadosRelatorioAEE.filter(c =>
+        (!fNEE || c.tipo_nee === fNEE) && (!fStatus || c.status_global === fStatus)
+    );
+
+    const statusLabel = { 'aberto': 'Aberto', 'em_andamento': 'Em andamento', 'concluido': 'Concluído' };
+    const linhas = lista.map((c, i) =>
+        '<tr><td>' + (i + 1) + '</td><td>' + c.nomeAluno + '</td><td>' + c.nomeTurma + '</td><td>' + (c.tipo_nee || '-') + '</td><td>' + (statusLabel[c.status_global] || c.status_global) + '</td><td>' + (c.totalPEIs || 0) + '</td><td>' + (c.peiVencido ? '⚠️ VENCIDA' : 'OK') + '</td></tr>'
+    ).join('');
+
+    const total = lista.length;
+    const concluidos = lista.filter(c => c.status_global === 'concluido').length;
+    const vencidos = lista.filter(c => c.peiVencido).length;
+    const semPEI = lista.filter(c => c.totalPEIs === 0).length;
+
+    const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de Inclusão</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:30px;color:#333;}' +
+        'h1{color:#92400e;border-bottom:3px solid #f59e0b;padding-bottom:10px;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:20px;}' +
+        'th{background:#92400e;color:white;padding:10px;text-align:left;font-size:13px;}' +
+        'td{padding:8px;border-bottom:1px solid #ddd;font-size:12px;}' +
+        'tr:nth-child(even){background:#f9f9f9;}' +
+        '.resumo{background:#fffbeb;padding:15px;border-radius:8px;margin-top:15px;font-size:13px;border-left:4px solid #f59e0b;}' +
+        '.alerta{background:#fee2e2;color:#991b1b;padding:10px;border-radius:6px;margin-top:10px;font-size:12px;}' +
+        '.rodape{margin-top:30px;font-size:11px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:10px;}' +
+        '.assinatura{margin-top:40px;display:flex;justify-content:space-between;}' +
+        '.assinatura div{border-top:1px solid #333;padding-top:8px;width:45%;text-align:center;font-size:12px;}</style></head><body>' +
+        '<h1>📊 Relatório de Inclusão - AEE</h1>' +
+        '<div class="resumo"><strong>Gerado em:</strong> ' + new Date().toLocaleString('pt-BR') + '<br>' +
+        '<strong>Total de casos:</strong> ' + total + ' | <strong>Concluídos:</strong> ' + concluidos + ' | ' +
+        '<strong>PEIs vencidos:</strong> ' + vencidos + ' | <strong>Sem PEI:</strong> ' + semPEI + '</div>' +
+        (vencidos > 0 ? '<div class="alerta">⚠️ ATENÇÃO: ' + vencidos + ' caso(s) com PEI de revisão vencida. Providenciar revisão junto à coordenação.</div>' : '') +
+        '<table><thead><tr><th>#</th><th>Aluno</th><th>Turma</th><th>NEE</th><th>Status</th><th>PEIs</th><th>Revisão</th></tr></thead><tbody>' + linhas + '</tbody></table>' +
+        '<div class="assinatura"><div>Professor(a) do AEE</div><div>Coordenação Pedagógica</div></div>' +
+        '<div class="rodape">OMR 2.0 — Sistema de Gestão Pedagógica • Relatório de Inclusão (AEE)</div>' +
+        '<script>window.onload=function(){window.print();};</script></body></html>';
+
+    const w = window.open('', '_blank');
+    w.document.write(html);
+    w.document.close();
+}
+
 // Exportar
 window.carregarCasosAEE = carregarCasosAEE;
 window.filtrarAEE = filtrarAEE;
@@ -2033,3 +2304,5 @@ window.aplicarRecursoAEE = aplicarRecursoAEE;
 window.excluirRecursoAEE = excluirRecursoAEE;
 window.fecharBibliotecaAEE = fecharBibliotecaAEE;
 window.fecharModalNovoRecursoAEE = fecharModalNovoRecursoAEE;
+window.carregarRelatorioAEE = carregarRelatorioAEE;
+window.exportarRelatorioAEEPDF = exportarRelatorioAEEPDF;

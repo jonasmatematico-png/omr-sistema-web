@@ -4302,34 +4302,76 @@
             </div>
         </div>
 
-        <!-- VIEW: RELATÓRIOS DE INCLUSÃO -->
+        <!-- ==================================================================
+        VIEW: RELATÓRIOS DE INCLUSÃO (PAINEL DO GESTOR AEE)
+        ================================================================== -->
         <div id="view-inclusao-relatorios" class="view">
             <h2>📊 Relatórios de Inclusão</h2>
-            <div class="inc-adv-hero">
+            <p style="color:#666; margin-bottom:20px;">Visão geral de todos os casos AEE e PEIs. Filtre, acompanhe e
+                exporte relatórios para a coordenação.</p>
+
+            <!-- Filtros -->
+            <div
+                style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1); display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
                 <div>
-                    <strong>O sistema aprende com cada aula.</strong>
-                    <p>Feedback dos professores alimenta a memória coletiva: as estratégias com maior sucesso
-                        aparecem primeiro nas próximas adaptações.</p>
+                    <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">🧩 Tipo de
+                        NEE</label>
+                    <select id="relAEEFiltroNEE" onchange="carregarRelatorioAEE()"
+                        style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:180px;">
+                        <option value="">Todos</option>
+                        <option value="TEA">🧠 TEA</option>
+                        <option value="TDAH">⚡ TDAH</option>
+                        <option value="Deficiência Visual">👁️ Def. Visual</option>
+                        <option value="Deficiência Auditiva">👂 Def. Auditiva</option>
+                        <option value="Deficiência Intelectual">🔹 Def. Intelectual</option>
+                        <option value="AH/SD">🌟 Altas Habilidades</option>
+                        <option value="Múltiplas">🔸 Múltiplas</option>
+                    </select>
                 </div>
-                <button class="btn btn-secondary btn-sm" onclick="carregarRelatoriosInclusao()">🔄
+                <div>
+                    <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">📊 Status</label>
+                    <select id="relAEEFiltroStatus" onchange="carregarRelatorioAEE()"
+                        style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:160px;">
+                        <option value="">Todos</option>
+                        <option value="aberto">🔵 Aberto</option>
+                        <option value="em_andamento">🟡 Em andamento</option>
+                        <option value="concluido">🟢 Concluído</option>
+                    </select>
+                </div>
+                <button onclick="exportarRelatorioAEEPDF()"
+                    style="padding:9px 18px; background:#92400e; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📄
+                    Exportar PDF</button>
+                <button onclick="carregarRelatorioAEE()"
+                    style="padding:9px 18px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer;">🔄
                     Atualizar</button>
             </div>
-            <div id="incStatsGrid" class="inc-stats-grid"></div>
-            <div class="inc-charts-grid">
-                <div class="card">
-                    <h3>🧩 Perfis por tipo de NEE</h3><canvas id="chartNeTipos" height="220"></canvas>
+
+            <!-- KPIs -->
+            <div id="relAEECardsKPI"
+                style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:25px;">
+            </div>
+
+            <!-- Gráficos lado a lado -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:25px;">
+                <div style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                    <h4 style="margin:0 0 15px 0; color:#92400e;">🧩 Distribuição por Tipo de NEE</h4>
+                    <div style="position:relative; height:280px;"><canvas id="graficoNEE"></canvas></div>
                 </div>
-                <div class="card">
-                    <h3>📝 Feedback das adaptações</h3><canvas id="chartFeedback" height="220"></canvas>
+                <div style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                    <h4 style="margin:0 0 15px 0; color:#92400e;">📋 Status dos PEIs</h4>
+                    <div style="position:relative; height:280px;"><canvas id="graficoStatusPEI"></canvas></div>
                 </div>
             </div>
-            <div class="card">
-                <h3>🧠 Memória do sistema — estratégias que mais funcionam</h3>
-                <div id="incEstrategiasRank" class="inc-adv-list"></div>
-            </div>
-            <div class="card">
-                <h3>🕒 Atividade recente</h3>
-                <div id="incRecentes" class="inc-adv-list"></div>
+
+            <!-- Alerta de PEIs vencidos -->
+            <div id="relAEEAlertas" style="margin-bottom:25px;"></div>
+
+            <!-- Tabela de casos -->
+            <div style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                <h4 style="margin:0 0 15px 0; color:#92400e;">👥 Casos AEE em Acompanhamento</h4>
+                <div id="relAEEListaCasos">
+                    <p style="color:#666;">⏳ Carregando...</p>
+                </div>
             </div>
         </div>
 

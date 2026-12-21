@@ -6011,6 +6011,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
         if (el) {
             observer.observe(el, { attributes: true, attributeFilter: ['class'] });
         }
+        if (id === 'view-inclusao-relatorios' && typeof carregarRelatorioAEE === 'function') {
+            carregarRelatorioAEE();
+        }
     });
 
     console.log('✅ [GATILHO] Monitor do Apoio ativado! (v2 - sem cache)');
