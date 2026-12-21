@@ -17,6 +17,50 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+    <style>
+        /* ☢️ NUCLEAR: mata a faixa cinza nos Relatórios de Inclusão */
+        #view-inclusao-relatorios {
+            background: #f5f5f5 !important;
+        }
+
+        #view-inclusao-relatorios>div {
+            background: white !important;
+            border-radius: 8px;
+        }
+
+        #view-inclusao-relatorios [style*="display:flex"] {
+            background: white !important;
+        }
+
+        #view-inclusao-relatorios [style*="display:flex"]>div {
+            background: white !important;
+        }
+
+        #graficoNEE,
+        #graficoStatusPEI {
+            background: white !important;
+        }
+
+        /* Scrollbar discreta */
+        .view::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .view::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .view::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 8px;
+        }
+
+        .view {
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db transparent;
+        }
+    </style>
+
 </head>
 
 <body>
