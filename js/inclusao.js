@@ -1379,6 +1379,15 @@ async function abrirDetalhesAEE(casoId) {
         // 📋 PEI — CHAMADA NO FINAL (o elo que faltava!)
         carregarPEIsDoCaso(casoId);
 
+        // ♿ Botão da Biblioteca (injetado no chat se não existir)
+        if (!document.getElementById('btnBibliotecaAEE')) {
+            const btn = document.createElement('button');
+            btn.id = 'btnBibliotecaAEE';
+            btn.textContent = '♿ Biblioteca de Recursos';
+            btn.onclick = abrirBibliotecaAEE;
+            btn.style.cssText = 'padding:8px 16px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size:13px; margin-top:10px;';
+            document.getElementById('modalAEEChat').parentNode.insertBefore(btn, document.getElementById('modalAEEMensagem').parentNode);
+        }
         document.getElementById('modalDetalhesAEE').style.display = 'block';
     } catch (e) {
         console.error('❌ [AEE] Erro ao abrir:', e);
@@ -1826,6 +1835,171 @@ function fecharModalAplicarPEI() {
     peiOriginalId = null;
 }
 
+// ========================================================================
+// ♿ BIBLIOTECA DE RECURSOS ADAPTADOS (AEE)
+// ========================================================================
+var bibliotecaAEE = [];
+
+async function abrirBibliotecaAEE() {
+    console.log('♿ [BIB-AEE] Abrindo...');
+    document.getElementById('modalBibliotecaAEE').style.display = 'block';
+    await carregarBibliotecaAEE();
+}
+
+async function carregarBibliotecaAEE() {
+    console.log('♿ [BIB-AEE] Carregando...');
+    const container = document.getElementById('bibAEELista');
+    if (!container) return;
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
+
+    try {
+        const { data, error } = await supabase.from('aee_biblioteca').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        bibliotecaAEE = data || [];
+        renderizarBibliotecaAEE(bibliotecaAEE);
+        console.log('✅ [BIB-AEE] ' + bibliotecaAEE.length + ' recursos');
+    } catch (e) {
+        console.error('❌ [BIB-AEE] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545;">❌ ' + e.message + '</p>';
+    }
+}
+
+function renderizarBibliotecaAEE(lista) {
+    const container = document.getElementById('bibAEELista');
+    if (!container) return;
+    if (lista.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum recurso. Clique em ➕ Novo Recurso.</p>';
+        return;
+    }
+    const meuId = localStorage.getItem('sb_uid');
+    const tipoIcon = {
+        'jogo_sensorial': '🎲', 'comunicacao_alternativa': '💬', 'material_baixa_visao': '👁️',
+        'agenda_visual': '📅', 'atividade_adaptada': '📝', 'recurso_tecnologico': '💻',
+        'estrategia_comportamental': '🧘', 'outro': '📦'
+    };
+    const visIcon = { 'privado': '🔒', 'compartilhado': '🤝', 'publico': '🌍' };
+
+    container.innerHTML = lista.map(a => {
+        const ehMinha = a.professor_id === meuId;
+        const icon = tipoIcon[a.tipo_recurso] || '📦';
+        const vis = visIcon[a.visibilidade] || '🔒';
+        return '<div style="background:white; padding:15px; border-radius:8px; margin-bottom:12px; box-shadow:0 2px 4px rgba(0,0,0,0.1); border-left:4px solid #f59e0b;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
+            '<div style="flex:1;"><h4 style="margin:0; color:#92400e;">' + icon + ' ' + (a.titulo || 'Sem título') + ' ' + vis + '</h4>' +
+            '<div style="font-size:12px; color:#666; margin-top:4px;">' +
+            (a.tipo_nee ? '🧩 ' + a.tipo_nee + ' | ' : '') +
+            '👤 ' + (ehMinha ? 'Você' : 'Outro professor') +
+            (a.uso_count ? ' | 📊 Usado ' + a.uso_count + 'x' : '') +
+            '</div></div>' +
+            (ehMinha ? '<button onclick="excluirRecursoAEE(\'' + a.id + '\')" style="padding:4px 8px; background:#dc3545; color:white; border:none; border-radius:4px; cursor:pointer; font-size:11px;">🗑️</button>' : '') +
+            '</div>' +
+            (a.descricao ? '<div style="font-size:13px; color:#333; margin-bottom:8px;">' + a.descricao + '</div>' : '') +
+            (a.conteudo ? '<details style="font-size:12px;"><summary style="cursor:pointer; font-weight:600; color:#f59e0b;">Ver conteúdo</summary><div style="white-space:pre-wrap; margin-top:8px; padding:8px; background:#f9fafb; border-radius:4px;">' + a.conteudo + '</div></details>' : '') +
+            (a.link_arquivo ? '<div style="margin-top:8px;"><a href="' + a.link_arquivo + '" target="_blank" style="color:#3b82f6; text-decoration:none; font-weight:600;">🔗 Abrir arquivo</a></div>' : '') +
+            (a.tags ? '<div style="margin-top:8px; font-size:11px; color:#999;">🏷️ ' + a.tags + '</div>' : '') +
+            '<div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">' +
+            (ehMinha ? '<button onclick="editarRecursoAEE(\'' + a.id + '\')" style="padding:6px 12px; background:#3b82f6; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">✏️ Editar</button>' : '') +
+            '<button onclick="aplicarRecursoAEE(\'' + a.id + '\')" style="padding:6px 12px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">📋 Usar com meu aluno</button>' +
+            '</div>' +
+            '</div>';
+    }).join('');
+}
+
+function filtrarBibliotecaAEE() {
+    const busca = document.getElementById('bibAEEBusca').value.toLowerCase();
+    const tipoNEE = document.getElementById('bibAEETipoNEE').value;
+    const filtradas = bibliotecaAEE.filter(a => {
+        const matchBusca = !busca || (a.titulo && a.titulo.toLowerCase().includes(busca)) || (a.tags && a.tags.toLowerCase().includes(busca));
+        const matchNEE = !tipoNEE || a.tipo_nee === tipoNEE;
+        return matchBusca && matchNEE;
+    });
+    renderizarBibliotecaAEE(filtradas);
+}
+
+function abrirModalNovoRecursoAEE() {
+    document.getElementById('recursoAEEId').value = '';
+    ['recursoAEETitulo', 'recursoAEEDescricao', 'recursoAEEConteudo', 'recursoAEELink', 'recursoAEETags'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('recursoAEETipoNEE').value = '';
+    document.getElementById('recursoAEETipo').value = 'jogo_sensorial';
+    document.querySelector('input[name="recursoAEEVisibilidade"][value="privado"]').checked = true;
+    document.getElementById('tituloModalRecursoAEE').textContent = '➕ Novo Recurso Adaptado';
+    document.getElementById('btnSalvarRecursoAEE').textContent = '💾 Publicar';
+    document.getElementById('modalNovoRecursoAEE').style.display = 'block';
+}
+
+async function salvarRecursoAEE() {
+    const meuId = localStorage.getItem('sb_uid');
+    const id = document.getElementById('recursoAEEId').value;
+    const dados = {
+        professor_id: meuId,
+        titulo: document.getElementById('recursoAEETitulo').value.trim(),
+        descricao: document.getElementById('recursoAEEDescricao').value.trim(),
+        tipo_nee: document.getElementById('recursoAEETipoNEE').value,
+        tipo_recurso: document.getElementById('recursoAEETipo').value,
+        conteudo: document.getElementById('recursoAEEConteudo').value.trim(),
+        link_arquivo: document.getElementById('recursoAEELink').value.trim(),
+        tags: document.getElementById('recursoAEETags').value.trim(),
+        visibilidade: document.querySelector('input[name="recursoAEEVisibilidade"]:checked').value
+    };
+    if (!dados.titulo) { alert('⚠️ Preencha o título!'); return; }
+
+    try {
+        let result;
+        if (id) { result = await supabase.from('aee_biblioteca').update(dados).eq('id', id); }
+        else { result = await supabase.from('aee_biblioteca').insert([{ ...dados, uso_count: 0 }]); }
+        if (result.error) throw result.error;
+        alert(id ? '✅ Recurso atualizado!' : '✅ Recurso publicado!');
+        fecharModalNovoRecursoAEE();
+        await carregarBibliotecaAEE();
+    } catch (e) { alert('❌ Erro: ' + e.message); }
+}
+
+async function editarRecursoAEE(id) {
+    const { data, error } = await supabase.from('aee_biblioteca').select('*').eq('id', id).single();
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+    document.getElementById('recursoAEEId').value = data.id;
+    document.getElementById('recursoAEETitulo').value = data.titulo || '';
+    document.getElementById('recursoAEEDescricao').value = data.descricao || '';
+    document.getElementById('recursoAEETipoNEE').value = data.tipo_nee || '';
+    document.getElementById('recursoAEETipo').value = data.tipo_recurso || 'outro';
+    document.getElementById('recursoAEEConteudo').value = data.conteudo || '';
+    document.getElementById('recursoAEELink').value = data.link_arquivo || '';
+    document.getElementById('recursoAEETags').value = data.tags || '';
+    const vis = data.visibilidade || 'privado';
+    const radio = document.querySelector('input[name="recursoAEEVisibilidade"][value="' + vis + '"]');
+    if (radio) radio.checked = true;
+    document.getElementById('tituloModalRecursoAEE').textContent = '✏️ Editar Recurso';
+    document.getElementById('btnSalvarRecursoAEE').textContent = '💾 Salvar Alterações';
+    document.getElementById('modalNovoRecursoAEE').style.display = 'block';
+}
+
+async function aplicarRecursoAEE(id) {
+    const recurso = bibliotecaAEE.find(a => a.id === id);
+    if (!recurso) return;
+    if (!casoAEEAtualId) { alert('⚠️ Abra um caso AEE primeiro!'); return; }
+    const meuId = localStorage.getItem('sb_uid');
+    const { error } = await supabase.from('aee_comentarios').insert([{
+        caso_id: casoAEEAtualId, autor_id: meuId, autor_tipo: 'aee',
+        mensagem: '📚 **Recurso aplicado:** ' + recurso.titulo + '\n' + (recurso.descricao || '') + '\n' + (recurso.link_arquivo ? '🔗 ' + recurso.link_arquivo : '')
+    }]);
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+    await supabase.from('aee_biblioteca').update({ uso_count: (recurso.uso_count || 0) + 1 }).eq('id', id);
+    alert('✅ Recurso aplicado ao caso!');
+    fecharBibliotecaAEE();
+    abrirDetalhesAEE(casoAEEAtualId);
+}
+
+async function excluirRecursoAEE(id) {
+    if (!confirm('Excluir este recurso?')) return;
+    const { error } = await supabase.from('aee_biblioteca').delete().eq('id', id);
+    if (error) { alert('❌ Erro: ' + error.message); return; }
+    alert('✅ Recurso excluído!');
+    await carregarBibliotecaAEE();
+}
+
+function fecharBibliotecaAEE() { document.getElementById('modalBibliotecaAEE').style.display = 'none'; }
+function fecharModalNovoRecursoAEE() { document.getElementById('modalNovoRecursoAEE').style.display = 'none'; }
+
 // Exportar
 window.carregarCasosAEE = carregarCasosAEE;
 window.filtrarAEE = filtrarAEE;
@@ -1849,3 +2023,13 @@ window.carregarKPIsPEIs = carregarKPIsPEIs;
 window.abrirModalAplicarPEI = abrirModalAplicarPEI;
 window.confirmarAplicacaoPEI = confirmarAplicacaoPEI;
 window.fecharModalAplicarPEI = fecharModalAplicarPEI;
+window.abrirBibliotecaAEE = abrirBibliotecaAEE;
+window.carregarBibliotecaAEE = carregarBibliotecaAEE;
+window.filtrarBibliotecaAEE = filtrarBibliotecaAEE;
+window.abrirModalNovoRecursoAEE = abrirModalNovoRecursoAEE;
+window.salvarRecursoAEE = salvarRecursoAEE;
+window.editarRecursoAEE = editarRecursoAEE;
+window.aplicarRecursoAEE = aplicarRecursoAEE;
+window.excluirRecursoAEE = excluirRecursoAEE;
+window.fecharBibliotecaAEE = fecharBibliotecaAEE;
+window.fecharModalNovoRecursoAEE = fecharModalNovoRecursoAEE;

@@ -216,7 +216,8 @@
                                 onclick="navegarPara('view-inclusao-relatorios', this);">
                                 <span class="omr-folha-icone">📈</span> Relatórios de Inclusão
                             </button>
-                            <div class="omr-folha" data-view="view-inclusao-peis" onclick="navegarPara('view-inclusao-peis', this)">📋 Meus PEIs</div>
+                            <div class="omr-folha" data-view="view-inclusao-peis"
+                                onclick="navegarPara('view-inclusao-peis', this)">📋 Meus PEIs</div>
                         </div>
                     </div>
                 </section>
@@ -4491,7 +4492,8 @@
                 style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
                 <label style="display:block; margin-bottom:8px; font-weight:600;">📋 Selecione o caso AEE:</label>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <select id="peisSelecionarCaso" onfocus="carregarCasosParaPEIs()" onchange="carregarPEIsDaView()" ...>
+                    <select id="peisSelecionarCaso" onfocus="carregarCasosParaPEIs()" onchange="carregarPEIsDaView()"
+                        ...>
                         style="flex:1; min-width:250px; padding:10px; border:1px solid #ddd; border-radius:6px;">
                         <option value="">Carregando casos...</option>
                     </select>
@@ -4546,6 +4548,156 @@
                     <button onclick="confirmarAplicacaoPEI()"
                         style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📋
                         Aplicar Selecionados</button>
+                </div>
+            </div>
+        </div>]
+
+        <!-- ==================================================================
+        MODAL: BIBLIOTECA DE RECURSOS ADAPTADOS
+        ================================================================== -->
+        <div id="modalBibliotecaAEE"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10001; overflow-y:auto;">
+            <div
+                style="max-width:900px; margin:30px auto; background:white; border-radius:12px; padding:0; box-shadow:0 10px 40px rgba(0,0,0,0.3); display:flex; flex-direction:column; height:90vh;">
+                <div
+                    style="padding:20px; background:#f59e0b; color:white; border-radius:12px 12px 0 0; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3 style="margin:0;">♿ Biblioteca de Recursos Adaptados</h3>
+                        <small style="opacity:0.9;">Recursos de acessibilidade para alunos com NEE</small>
+                    </div>
+                    <button onclick="fecharBibliotecaAEE()"
+                        style="background:none; border:none; color:white; font-size:24px; cursor:pointer;">✕</button>
+                </div>
+                <div style="flex:1; overflow-y:auto; padding:20px; background:#f9fafb;">
+                    <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
+                        <input type="text" id="bibAEEBusca" placeholder="🔍 Buscar..." oninput="filtrarBibliotecaAEE()"
+                            style="flex:1; min-width:200px; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        <select id="bibAEETipoNEE" onchange="filtrarBibliotecaAEE()"
+                            style="padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="">Todos os tipos de NEE</option>
+                            <option value="TEA">🧠 TEA</option>
+                            <option value="TDAH">⚡ TDAH</option>
+                            <option value="Deficiência Visual">👁️ Def. Visual</option>
+                            <option value="Deficiência Auditiva">👂 Def. Auditiva</option>
+                            <option value="Deficiência Intelectual">🔹 Def. Intelectual</option>
+                            <option value="AH/SD">🌟 Altas Habilidades</option>
+                        </select>
+                        <button onclick="abrirModalNovoRecursoAEE()"
+                            style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">➕
+                            Novo Recurso</button>
+                    </div>
+                    <div id="bibAEELista">
+                        <p style="text-align:center; color:#666; padding:40px;">⏳ Carregando...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================================================================
+        MODAL: NOVO RECURSO ADAPTADO
+        ================================================================== -->
+        <div id="modalNovoRecursoAEE"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10002; overflow-y:auto;">
+            <div
+                style="max-width:700px; margin:30px auto; background:white; border-radius:12px; padding:30px; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h3 id="tituloModalRecursoAEE" style="margin:0; color:#f59e0b;">➕ Novo Recurso Adaptado</h3>
+                    <button onclick="fecharModalNovoRecursoAEE()"
+                        style="background:none; border:none; font-size:24px; cursor:pointer; color:#666;">✕</button>
+                </div>
+                <input type="hidden" id="recursoAEEId">
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📌 Título</label>
+                    <input type="text" id="recursoAEETitulo" placeholder="Ex: Agenda Visual para Rotina Diária"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                </div>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📝 Descrição / Como usar</label>
+                    <textarea id="recursoAEEDescricao" rows="3" placeholder="Descreva o recurso e como aplicá-lo..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">🧩 Tipo de NEE</label>
+                        <select id="recursoAEETipoNEE"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="">Selecione...</option>
+                            <option value="TEA">🧠 TEA</option>
+                            <option value="TDAH">⚡ TDAH</option>
+                            <option value="Deficiência Visual">👁️ Def. Visual</option>
+                            <option value="Deficiência Auditiva">👂 Def. Auditiva</option>
+                            <option value="Deficiência Intelectual">🔹 Def. Intelectual</option>
+                            <option value="AH/SD">🌟 Altas Habilidades</option>
+                            <option value="Múltiplas">🔸 Múltiplas Deficiências</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📋 Tipo de Recurso</label>
+                        <select id="recursoAEETipo"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="jogo_sensorial">🎲 Jogo Sensorial</option>
+                            <option value="comunicacao_alternativa">💬 Comunicação Alternativa</option>
+                            <option value="material_baixa_visao">👁️ Material Baixa Visão</option>
+                            <option value="agenda_visual">📅 Agenda Visual</option>
+                            <option value="atividade_adaptada">📝 Atividade Adaptada</option>
+                            <option value="recurso_tecnologico">💻 Recurso Tecnológico</option>
+                            <option value="estrategia_comportamental">🧘 Estratégia Comportamental</option>
+                            <option value="outro">📦 Outro</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">📄 Conteúdo / Instruções</label>
+                    <textarea id="recursoAEEConteudo" rows="6"
+                        placeholder="Cole aqui o conteúdo, instruções de uso, etc..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
+                </div>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🔗 Link do Arquivo (Drive,
+                        Dropbox)</label>
+                    <input type="url" id="recursoAEELink" placeholder="https://drive.google.com/..."
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; margin-bottom:6px; font-weight:600;">🏷️ Tags (separadas por
+                        vírgula)</label>
+                    <input type="text" id="recursoAEETags" placeholder="Ex: rotina, visual, concreto, lúdico"
+                        style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                </div>
+                <div
+                    style="margin-bottom:15px; padding:12px; background:#fef3c7; border-radius:8px; border-left:4px solid #f59e0b;">
+                    <label style="display:block; margin-bottom:8px; font-weight:600; color:#92400e;">🔒
+                        Visibilidade</label>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="recursoAEEVisibilidade" value="privado" checked
+                                style="width:18px; height:18px;">
+                            <div><strong>🔒 Privado</strong>
+                                <div style="font-size:11px; color:#666;">Apenas você</div>
+                            </div>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="recursoAEEVisibilidade" value="compartilhado"
+                                style="width:18px; height:18px;">
+                            <div><strong>🤝 Compartilhar com pares</strong>
+                                <div style="font-size:11px; color:#666;">Professores dos mesmos alunos</div>
+                            </div>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                            <input type="radio" name="recursoAEEVisibilidade" value="publico"
+                                style="width:18px; height:18px;">
+                            <div><strong>🌍 Público</strong>
+                                <div style="font-size:11px; color:#666;">Todos os professores</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                    <button onclick="fecharModalNovoRecursoAEE()"
+                        style="padding:10px 20px; background:#ccc; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+                    <button id="btnSalvarRecursoAEE" onclick="salvarRecursoAEE()"
+                        style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                        Publicar</button>
                 </div>
             </div>
         </div>
