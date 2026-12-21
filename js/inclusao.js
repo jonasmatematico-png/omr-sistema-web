@@ -1141,3 +1141,265 @@ async function carregarAlunosAdaptacao() {
         select.innerHTML = '<option value="">Erro ao carregar</option>';
     }
 }
+
+// ========================================================================
+// 🧩 COLABORAÇÃO AEE (SALA REGULAR + AEE)
+// ========================================================================
+var filtroAEEAtual = 'meus';
+var casoAEEAtualId = null;
+
+async function carregarCasosAEE() {
+    console.log('🧩 [AEE] Carregando casos...');
+    const container = document.getElementById('listaCasosAEEContainer');
+    if (!container) return;
+    
+    container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando...</p>';
+    
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+    
+    try {
+        const { data: casos, error } = await supabase
+            .from('aee_casos')
+            .select('*, alunos(nome_completo), turmas(nome)')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const filtrados = (casos || []).filter(c => {
+            const ehRegular = c.professor_regular_id === meuId;
+            const ehAEE = c.professor_aee_id === meuId;
+            const concluido = c.status_global === 'concluido';
+            const minhaAprov = ehRegular ? c.aprovacao_regular : c.aprovacao_aee;
+            const aprovOutro = ehRegular ? c.aprovacao_aee : c.aprovacao_regular;
+            
+            if (filtroAEEAtual === 'concluidos') return concluido;
+            if (filtroAEEAtual === 'aguardando') return !concluido && !minhaAprov && aprovOutro;
+            return !concluido && (ehRegular || ehAEE);
+        });
+        
+        if (filtrados.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#666; padding:40px;">📭 Nenhum caso nesta categoria.</p>';
+            return;
+        }
+        
+        container.innerHTML = filtrados.map(c => {
+            const nome = c.alunos?.nome_completo || 'Aluno';
+            const turma = c.turmas?.nome || '?';
+            const statusCor = c.status_global === 'concluido' ? '#10b981' : (c.status_global === 'em_andamento' ? '#f59e0b' : '#3b82f6');
+            return '<div style="display:flex; justify-content:space-between; align-items:center; padding:15px; border-bottom:1px solid #eee; cursor:pointer;" onclick="abrirDetalhesAEE(\'' + c.id + '\')">' +
+                '<div><strong style="font-size:16px;">' + nome + '</strong><div style="color:#666; font-size:13px;">🏫 ' + turma + ' | 🧩 ' + (c.tipo_nee || 'NEE não informada') + '</div></div>' +
+                '<div style="text-align:right;"><span style="background:' + statusCor + '; color:white; padding:4px 8px; border-radius:12px; font-size:11px;">' + c.status_global.replace('_', ' ').toUpperCase() + '</span><div style="font-size:11px; color:#999; margin-top:4px;">Clique para abrir ➔</div></div>' +
+            '</div>';
+        }).join('');
+        
+        console.log('✅ [AEE] ' + filtrados.length + ' casos carregados');
+    } catch (e) {
+        console.error('❌ [AEE] Erro:', e);
+        container.innerHTML = '<p style="color:#dc3545;">❌ ' + e.message + '</p>';
+    }
+}
+
+function filtrarAEE(filtro) {
+    filtroAEEAtual = filtro;
+    ['meus', 'aguardando', 'concluidos'].forEach(f => {
+        const btn = document.getElementById('abaAEE_' + f);
+        if (btn) {
+            btn.style.background = f === filtro ? '#4A148C' : '#e5e7eb';
+            btn.style.color = f === filtro ? 'white' : '#333';
+        }
+    });
+    carregarCasosAEE();
+}
+
+async function abrirModalNovoCasoAEE() {
+    document.getElementById('casoAEEId').value = '';
+    document.getElementById('casoAEETurma').value = '';
+    document.getElementById('casoAEEAluno').innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+    document.getElementById('casoAEETipoNEE').value = '';
+    document.getElementById('casoAEEObs').value = '';
+    
+    // Carrega turmas
+    const { data: turmas } = await supabase.from('turmas').select('id, nome').order('nome');
+    const selTurma = document.getElementById('casoAEETurma');
+    selTurma.innerHTML = '<option value="">Selecione a turma...</option>' + (turmas || []).map(t => '<option value="' + t.id + '">' + t.nome + '</option>').join('');
+    
+    // Carrega professores AEE
+    const { data: profs } = await supabase.from('perfis').select('id, nome_completo').in('tipo_usuario', ['professor', 'aee', 'coordenador']).order('nome_completo');
+    const selProf = document.getElementById('casoAEEProfessor');
+    selProf.innerHTML = '<option value="">Selecione o professor AEE...</option>' + (profs || []).map(p => '<option value="' + p.id + '">' + (p.nome_completo || p.id) + '</option>').join('');
+    
+    document.getElementById('modalNovoCasoAEE').style.display = 'block';
+}
+
+async function carregarAlunosAEE() {
+    const turmaId = document.getElementById('casoAEETurma').value;
+    const selAluno = document.getElementById('casoAEEAluno');
+    if (!turmaId) {
+        selAluno.innerHTML = '<option value="">Selecione a turma primeiro...</option>';
+        return;
+    }
+    
+    // Busca alunos da turma que têm perfil NEE
+    const { data: perfisNEE } = await supabase.from('perfis_nee').select('aluno_id').eq('turma_id', turmaId);
+    const idsAlunosNEE = (perfisNEE || []).map(p => p.aluno_id);
+    
+    if (idsAlunosNEE.length === 0) {
+        selAluno.innerHTML = '<option value="">Nenhum aluno com perfil NEE nesta turma</option>';
+        return;
+    }
+    
+    const { data: alunos } = await supabase.from('alunos').select('id, nome_completo').in('id', idsAlunosNEE).order('nome_completo');
+    selAluno.innerHTML = '<option value="">Selecione o aluno...</option>' + (alunos || []).map(a => '<option value="' + a.id + '">' + a.nome_completo + '</option>').join('');
+}
+
+async function salvarCasoAEE() {
+    const alunoId = document.getElementById('casoAEEAluno').value;
+    const turmaId = document.getElementById('casoAEETurma').value;
+    const tipoNEE = document.getElementById('casoAEETipoNEE').value;
+    const profAEEId = document.getElementById('casoAEEProfessor').value;
+    const obs = document.getElementById('casoAEEObs').value;
+    const meuId = localStorage.getItem('sb_uid');
+    
+    if (!alunoId || !turmaId || !tipoNEE || !profAEEId) {
+        alert('⚠️ Preencha todos os campos obrigatórios!');
+        return;
+    }
+    
+    const dados = {
+        aluno_id: parseInt(alunoId),
+        turma_id: parseInt(turmaId),
+        professor_regular_id: meuId,
+        professor_aee_id: profAEEId,
+        tipo_nee: tipoNEE,
+        observacoes_iniciais: obs,
+        criado_por: meuId,
+        status_global: 'aberto'
+    };
+    
+    try {
+        const { error } = await supabase.from('aee_casos').insert([dados]);
+        if (error) throw error;
+        
+        alert('✅ Caso AEE criado!');
+        fecharModalNovoCasoAEE();
+        carregarCasosAEE();
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+function fecharModalNovoCasoAEE() {
+    document.getElementById('modalNovoCasoAEE').style.display = 'none';
+}
+
+async function abrirDetalhesAEE(casoId) {
+    console.log('🧩 [AEE] Abrindo caso:', casoId);
+    casoAEEAtualId = casoId;
+    
+    const { data: caso } = await supabase.from('aee_casos').select('*, alunos(nome_completo), turmas(nome)').eq('id', casoId).single();
+    if (!caso) {
+        alert('❌ Caso não encontrado');
+        return;
+    }
+    
+    document.getElementById('modalAEETitulo').textContent = 'Caso: ' + (caso.alunos?.nome_completo || 'Aluno');
+    document.getElementById('modalAEESubtitulo').textContent = 'Turma: ' + (caso.turmas?.nome || '?') + ' | NEE: ' + (caso.tipo_nee || '-');
+    
+    document.getElementById('modalAEEInfo').innerHTML = '<strong>📝 Observações:</strong> ' + (caso.observacoes_iniciais || 'Nenhuma observação inicial.');
+    
+    // Carrega chat
+    const { data: comentarios } = await supabase.from('aee_comentarios').select('*').eq('caso_id', casoId).order('created_at', { ascending: true });
+    const meuId = localStorage.getItem('sb_uid');
+    
+    const chatDiv = document.getElementById('modalAEEChat');
+    if (!comentarios || comentarios.length === 0) {
+        chatDiv.innerHTML = '<p style="text-align:center; color:#999;">Nenhuma mensagem ainda. Seja o primeiro a comentar!</p>';
+    } else {
+        chatDiv.innerHTML = comentarios.map(c => {
+            const ehMeu = c.autor_id === meuId;
+            const bg = ehMeu ? '#e0e7ff' : '#f3f4f6';
+            const align = ehMeu ? 'flex-end' : 'flex-start';
+            const autor = c.autor_tipo === 'regular' ? '👩‍🏫 Sala Regular' : '🧑‍🏫 AEE';
+            return '<div style="display:flex; flex-direction:column; align-items:' + align + '; margin-bottom:10px;">' +
+                '<small style="color:#666; margin-bottom:2px;">' + autor + ' • ' + new Date(c.created_at).toLocaleString('pt-BR') + '</small>' +
+                '<div style="background:' + bg + '; padding:10px 14px; border-radius:12px; max-width:80%;">' + c.mensagem + '</div>' +
+            '</div>';
+        }).join('');
+    }
+    
+    // Botões de aprovação
+    const ehRegular = caso.professor_regular_id === meuId;
+    const areaAprov = document.getElementById('modalAEEAprovacao');
+    if (caso.status_global === 'concluido') {
+        areaAprov.innerHTML = '<span style="color:#10b981; font-weight:bold;">✅ Caso Encerrado</span>';
+    } else {
+        let html = '';
+        if (ehRegular) {
+            const dis = caso.aprovacao_regular ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px;"' : 'style="background:#3b82f6; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"';
+            html += '<button onclick="aprovarAEE(\'regular\')" ' + dis + '>' + (caso.aprovacao_regular ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
+        } else {
+            const dis = caso.aprovacao_aee ? 'disabled style="background:#10b981; color:white; border:none; padding:10px 20px; border-radius:6px;"' : 'style="background:#8b5cf6; color:white; border:none; padding:10px 20px; border-radius:6px; cursor:pointer;"';
+            html += '<button onclick="aprovarAEE(\'aee\')" ' + dis + '>' + (caso.aprovacao_aee ? '✅ Aprovado' : '✔️ Concordo em encerrar') + '</button>';
+        }
+        areaAprov.innerHTML = html;
+    }
+    
+    document.getElementById('modalDetalhesAEE').style.display = 'block';
+}
+
+async function enviarMensagemAEE() {
+    const msg = document.getElementById('modalAEEMensagem').value.trim();
+    if (!msg) return;
+    
+    const meuId = localStorage.getItem('sb_uid');
+    const caso = await supabase.from('aee_casos').select('professor_regular_id').eq('id', casoAEEAtualId).single();
+    const ehRegular = caso.data?.professor_regular_id === meuId;
+    
+    const { error } = await supabase.from('aee_comentarios').insert([{
+        caso_id: casoAEEAtualId,
+        autor_id: meuId,
+        autor_tipo: ehRegular ? 'regular' : 'aee',
+        mensagem: msg
+    }]);
+    
+    if (error) {
+        alert('❌ Erro: ' + error.message);
+        return;
+    }
+    
+    document.getElementById('modalAEEMensagem').value = '';
+    abrirDetalhesAEE(casoAEEAtualId); // Recarrega
+}
+
+async function aprovarAEE(tipo) {
+    const campo = tipo === 'regular' ? 'aprovacao_regular' : 'aprovacao_aee';
+    const { data: caso } = await supabase.from('aee_casos').select('*').eq('id', casoAEEAtualId).single();
+    
+    const update = { [campo]: true };
+    if (caso.aprovacao_regular && caso.aprovacao_aee) {
+        update.status_global = 'concluido';
+        update.data_fechamento = new Date().toISOString();
+    }
+    
+    await supabase.from('aee_casos').update(update).eq('id', casoAEEAtualId);
+    abrirDetalhesAEE(casoAEEAtualId);
+    carregarCasosAEE();
+}
+
+function fecharModalDetalhesAEE() {
+    document.getElementById('modalDetalhesAEE').style.display = 'none';
+}
+
+// Exportar
+window.carregarCasosAEE = carregarCasosAEE;
+window.filtrarAEE = filtrarAEE;
+window.abrirModalNovoCasoAEE = abrirModalNovoCasoAEE;
+window.carregarAlunosAEE = carregarAlunosAEE;
+window.salvarCasoAEE = salvarCasoAEE;
+window.fecharModalNovoCasoAEE = fecharModalNovoCasoAEE;
+window.abrirDetalhesAEE = abrirDetalhesAEE;
+window.enviarMensagemAEE = enviarMensagemAEE;
+window.aprovarAEE = aprovarAEE;
+window.fecharModalDetalhesAEE = fecharModalDetalhesAEE;

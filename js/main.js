@@ -5947,7 +5947,10 @@ console.log('✅ [IA] Funções de IA carregadas!');
 // 📚 GATILHO: carrega dados do Apoio quando a view abre (VERSÃO FIX)
 // ========================================================================
 (function gatilhoApoio() {
-    const viewsApoio = ['view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios', 'view-apoio-colaboracao'];
+    const viewsApoio = [
+        'view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios', 'view-apoio-colaboracao',
+        'view-inclusao-perfis', 'view-inclusao-gerar', 'view-inclusao-colaboracao', 'view-inclusao-relatorios'
+    ];
 
     const observer = new MutationObserver(function (mutacoes) {
         mutacoes.forEach(function (m) {
@@ -5984,6 +5987,16 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 }
                 if (id === 'view-inclusao-colaboracao' && typeof carregarCasosAEE === 'function') {
                     carregarCasosAEE();
+                }
+                // 🧩 INCLUSÃO (AEE)
+                if (id === 'view-inclusao-colaboracao' && typeof carregarCasosAEE === 'function') {
+                    carregarCasosAEE();
+                }
+                if (id === 'view-inclusao-perfis' && typeof carregarPerfisNEE === 'function') {
+                    carregarPerfisNEE();
+                }
+                if (id === 'view-inclusao-gerar' && typeof carregarTurmasInclusao === 'function') {
+                    carregarTurmasInclusao();
                 }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
