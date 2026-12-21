@@ -4491,7 +4491,7 @@
                 style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
                 <label style="display:block; margin-bottom:8px; font-weight:600;">📋 Selecione o caso AEE:</label>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <select id="peisSelecionarCaso" onchange="carregarPEIsDaView()"
+                    <select id="peisSelecionarCaso" onfocus="carregarCasosParaPEIs()" onchange="carregarPEIsDaView()" ...>
                         style="flex:1; min-width:250px; padding:10px; border:1px solid #ddd; border-radius:6px;">
                         <option value="">Carregando casos...</option>
                     </select>
