@@ -2090,8 +2090,8 @@ function renderizarKPIsAEE(lista, peis) {
     ];
     document.getElementById('relAEECardsKPI').innerHTML = cards.map(c =>
         '<div style="background:white; padding:15px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid ' + c.cor + ';">' +
-            '<div style="font-size:24px; font-weight:bold; color:' + c.cor + ';">' + c.valor + '</div>' +
-            '<div style="font-size:11px; color:#666; margin-top:4px;">' + c.label + '</div>' +
+        '<div style="font-size:24px; font-weight:bold; color:' + c.cor + ';">' + c.valor + '</div>' +
+        '<div style="font-size:11px; color:#666; margin-top:4px;">' + c.label + '</div>' +
         '</div>'
     ).join('');
 }
@@ -2161,11 +2161,20 @@ function renderizarGraficoStatusPEI(peis) {
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+                y: {
+                    beginAtZero: true,
+                    suggestedMax: 5,
+                    ticks: { stepSize: 1, font: { size: 11 } },
+                    grid: { color: 'rgba(0,0,0,0.05)' }
+                },
+                x: {
+                    ticks: { font: { size: 10 } },
+                    grid: { display: false }
+                }
             }
         }
     });
@@ -2216,7 +2225,7 @@ function renderizarListaCasosAEE(lista) {
                 '<td style="padding:10px;"><span style="color:' + corStatus + '; font-weight:600;">' + (statusLabel[c.status_global] || c.status_global) + '</span></td>' +
                 '<td style="padding:10px; text-align:center;">' + (c.totalPEIs || 0) + '</td>' +
                 '<td style="padding:10px;">' + (c.peiVencido ? '<span style="background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:10px; font-size:11px;">⚠️ Vencido</span>' : '<span style="color:#10b981;">✓ OK</span>') + '</td>' +
-            '</tr>';
+                '</tr>';
         }).join('') + '</tbody></table>';
 }
 
