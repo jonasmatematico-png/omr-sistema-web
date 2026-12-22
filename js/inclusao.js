@@ -1070,15 +1070,6 @@ async function excluirPerfilNEE(perfilId) {
 // 👤 CARREGAR ALUNOS COM PERFIL NEE NO SELECT DE ADAPTAÇÃO
 // ========================================================================
 async function carregarAlunosAdaptacao() {
-    console.log('🔍 [ADAPTACAO] === INÍCIO carregarAlunosAdaptacao ===');
-
-    const select = document.getElementById('selPerfilAdaptacao');
-    if (!select) {
-        console.error('❌ [ADAPTACAO] Select selPerfilAdaptacao não encontrado!');
-        return;
-    }
-
-    select.innerHTML = '<option value="">⏳ Carregando alunos com NEE...</option>';
 
     try {
         const professorId = getUsuarioLogadoId();
@@ -2285,9 +2276,10 @@ function exportarRelatorioAEEPDF() {
 var atividadeGeradaAEE = null;
 
 async function carregarAlunosIA() {
-    console.log('🤖 [IA-AEE] Carregando alunos...');
     const select = document.getElementById('iaAlunoAEE');
     if (!select) return;
+    if (select.dataset.loaded === 'true') { console.log('🤖 [IA-AEE] Já carregado, ignorando'); return; }  // 🛡️ GUARDA
+    select.dataset.loaded = 'true';
     select.innerHTML = '<option value="">Carregando...</option>';
 
     try {
