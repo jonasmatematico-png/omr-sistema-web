@@ -3255,10 +3255,9 @@
                 </div>
             </div>
 
-            <!-- VIEW: COLABORAÇÃO AEE -->
             <!-- ==================================================================
-                VIEW: COLABORAÇÃO AEE (SALA REGULAR + AEE)
-                ================================================================== -->
+            VIEW: COLABORAÇÃO AEE (SALA REGULAR + AEE)
+            ================================================================== -->
             <div id="view-inclusao-colaboracao" class="view">
                 <h2>🤝 Colaboração Sala Regular + AEE</h2>
                 <p style="color:#666; margin-bottom:20px;">Espaço de diálogo entre o professor da sala regular e o
@@ -3285,6 +3284,126 @@
                 <!-- Lista de Casos -->
                 <div id="listaCasosAEEContainer">
                     <p style="text-align:center; color:#666; padding:40px;">⏳ Carregando...</p>
+                </div>
+            </div>
+
+            <!-- ==================================================================
+            VIEW: RELATÓRIOS DE INCLUSÃO (PAINEL DO GESTOR AEE)
+            ================================================================== -->
+            <div id="view-inclusao-relatorios" class="view" style="background:white; min-height:100%;">
+                <h2>📊 Relatórios de Inclusão</h2>
+                <p style="color:#666; margin-bottom:20px;">Visão geral de todos os casos AEE e PEIs. Filtre, acompanhe e
+                    exporte relatórios para a coordenação.</p>
+
+                <!-- Filtros -->
+                <div
+                    style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1); display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+                    <div>
+                        <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">🧩 Tipo de
+                            NEE</label>
+                        <select id="relAEEFiltroNEE" onchange="carregarRelatorioAEE()"
+                            style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:180px;">
+                            <option value="">Todos</option>
+                            <option value="TEA">🧠 TEA</option>
+                            <option value="TDAH">⚡ TDAH</option>
+                            <option value="Deficiência Visual">👁️ Def. Visual</option>
+                            <option value="Deficiência Auditiva">👂 Def. Auditiva</option>
+                            <option value="Deficiência Intelectual">🔹 Def. Intelectual</option>
+                            <option value="AH/SD">🌟 Altas Habilidades</option>
+                            <option value="Múltiplas">🔸 Múltiplas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">📊
+                            Status</label>
+                        <select id="relAEEFiltroStatus" onchange="carregarRelatorioAEE()"
+                            style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:160px;">
+                            <option value="">Todos</option>
+                            <option value="aberto">🔵 Aberto</option>
+                            <option value="em_andamento">🟡 Em andamento</option>
+                            <option value="concluido">🟢 Concluído</option>
+                        </select>
+                    </div>
+                    <button onclick="exportarRelatorioAEEPDF()"
+                        style="padding:9px 18px; background:#92400e; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📄
+                        Exportar PDF</button>
+                    <button onclick="carregarRelatorioAEE()"
+                        style="padding:9px 18px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer;">🔄
+                        Atualizar</button>
+                </div>
+
+                <!-- KPIs -->
+                <div id="relAEECardsKPI"
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:25px;">
+                </div>
+
+                <!-- Gráficos lado a lado (UM card só, sem faixa cinza) -->
+                <div
+                    style="background:white; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:25px; overflow:hidden;">
+                    <div style="display:flex; flex-wrap:wrap;">
+                        <div style="flex:1 1 320px; min-width:0; padding:20px; border-right:1px solid #eee;">
+                            <h4 style="margin:0 0 15px 0; color:#92400e;">🧩 Distribuição por Tipo de NEE</h4>
+                            <div style="position:relative; height:300px; width:100%;"><canvas id="graficoNEE"></canvas>
+                            </div>
+                        </div>
+                        <div style="flex:1 1 320px; min-width:0; padding:20px;">
+                            <h4 style="margin:0 0 15px 0; color:#92400e;">📋 Status dos PEIs</h4>
+                            <div style="position:relative; height:300px; width:100%;"><canvas
+                                    id="graficoStatusPEI"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerta de PEIs vencidos -->
+                <div id="relAEEAlertas" style="margin-bottom:25px;"></div>
+
+                <!-- Tabela de casos -->
+                <div style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                    <h4 style="margin:0 0 15px 0; color:#92400e;">👥 Casos AEE em Acompanhamento</h4>
+                    <div id="relAEEListaCasos">
+                        <p style="color:#666;">⏳ Carregando...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================================================================
+            VIEW: MEUS PEIs (GESTÃO CENTRAL)
+            ================================================================== -->
+            <div id="view-inclusao-peis" class="view">
+                <h2>📋 Meus PEIs - Planos Educacionais Individualizados</h2>
+                <p style="color:#666; margin-bottom:20px;">Gestão central dos PEIs de todos os alunos com NEE. Crie,
+                    revise
+                    e aplique planos a vários alunos quando necessário.</p>
+
+                <!-- KPIs -->
+                <div id="peisKPIs"
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
+                </div>
+
+                <!-- Alerta de vencidos -->
+                <div id="peisAlertaVencidos" style="margin-bottom:20px;"></div>
+
+                <!-- Seletor de Caso -->
+                <div
+                    style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                    <label style="display:block; margin-bottom:8px; font-weight:600;">📋 Selecione o caso AEE:</label>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <select id="peisSelecionarCaso" onfocus="carregarCasosParaPEIs()"
+                            onchange="carregarPEIsDaView()" ...>
+                            style="flex:1; min-width:250px; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="">Carregando casos...</option>
+                        </select>
+                        <button onclick="abrirModalNovoPEI(null)"
+                            style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">➕
+                            Novo PEI</button>
+                    </div>
+                </div>
+
+                <!-- Lista de PEIs -->
+                <div id="listaPEIsContainer">
+                    <p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os PEIs.
+                    </p>
                 </div>
             </div>
 
@@ -4293,83 +4412,7 @@
         </div>
     </div>
 
-    <!-- ==================================================================
-        VIEW: RELATÓRIOS DE INCLUSÃO (PAINEL DO GESTOR AEE)
-        ================================================================== -->
-    <div id="view-inclusao-relatorios" class="view" style="background:white; min-height:100%;">
-        <h2>📊 Relatórios de Inclusão</h2>
-        <p style="color:#666; margin-bottom:20px;">Visão geral de todos os casos AEE e PEIs. Filtre, acompanhe e
-            exporte relatórios para a coordenação.</p>
 
-        <!-- Filtros -->
-        <div
-            style="background:white; padding:15px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1); display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
-            <div>
-                <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">🧩 Tipo de
-                    NEE</label>
-                <select id="relAEEFiltroNEE" onchange="carregarRelatorioAEE()"
-                    style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:180px;">
-                    <option value="">Todos</option>
-                    <option value="TEA">🧠 TEA</option>
-                    <option value="TDAH">⚡ TDAH</option>
-                    <option value="Deficiência Visual">👁️ Def. Visual</option>
-                    <option value="Deficiência Auditiva">👂 Def. Auditiva</option>
-                    <option value="Deficiência Intelectual">🔹 Def. Intelectual</option>
-                    <option value="AH/SD">🌟 Altas Habilidades</option>
-                    <option value="Múltiplas">🔸 Múltiplas</option>
-                </select>
-            </div>
-            <div>
-                <label style="display:block; margin-bottom:4px; font-size:13px; font-weight:600;">📊 Status</label>
-                <select id="relAEEFiltroStatus" onchange="carregarRelatorioAEE()"
-                    style="padding:8px; border:1px solid #ddd; border-radius:6px; min-width:160px;">
-                    <option value="">Todos</option>
-                    <option value="aberto">🔵 Aberto</option>
-                    <option value="em_andamento">🟡 Em andamento</option>
-                    <option value="concluido">🟢 Concluído</option>
-                </select>
-            </div>
-            <button onclick="exportarRelatorioAEEPDF()"
-                style="padding:9px 18px; background:#92400e; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📄
-                Exportar PDF</button>
-            <button onclick="carregarRelatorioAEE()"
-                style="padding:9px 18px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer;">🔄
-                Atualizar</button>
-        </div>
-
-        <!-- KPIs -->
-        <div id="relAEECardsKPI"
-            style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:25px;">
-        </div>
-
-        <!-- Gráficos lado a lado (UM card só, sem faixa cinza) -->
-        <div
-            style="background:white; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1); margin-bottom:25px; overflow:hidden;">
-            <div style="display:flex; flex-wrap:wrap;">
-                <div style="flex:1 1 320px; min-width:0; padding:20px; border-right:1px solid #eee;">
-                    <h4 style="margin:0 0 15px 0; color:#92400e;">🧩 Distribuição por Tipo de NEE</h4>
-                    <div style="position:relative; height:300px; width:100%;"><canvas id="graficoNEE"></canvas>
-                    </div>
-                </div>
-                <div style="flex:1 1 320px; min-width:0; padding:20px;">
-                    <h4 style="margin:0 0 15px 0; color:#92400e;">📋 Status dos PEIs</h4>
-                    <div style="position:relative; height:300px; width:100%;"><canvas id="graficoStatusPEI"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Alerta de PEIs vencidos -->
-        <div id="relAEEAlertas" style="margin-bottom:25px;"></div>
-
-        <!-- Tabela de casos -->
-        <div style="background:white; padding:20px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-            <h4 style="margin:0 0 15px 0; color:#92400e;">👥 Casos AEE em Acompanhamento</h4>
-            <div id="relAEEListaCasos">
-                <p style="color:#666;">⏳ Carregando...</p>
-            </div>
-        </div>
-    </div>
 
     <!-- ==================================================================
         MODAL: NOVO PEI (PLANO EDUCACIONAL INDIVIDUALIZADO)
@@ -4509,42 +4552,6 @@
         </div>
     </div>
 
-    <!-- ==================================================================
-        VIEW: MEUS PEIs (GESTÃO CENTRAL)
-        ================================================================== -->
-    <div id="view-inclusao-peis" class="view">
-        <h2>📋 Meus PEIs - Planos Educacionais Individualizados</h2>
-        <p style="color:#666; margin-bottom:20px;">Gestão central dos PEIs de todos os alunos com NEE. Crie, revise
-            e aplique planos a vários alunos quando necessário.</p>
-
-        <!-- KPIs -->
-        <div id="peisKPIs"
-            style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
-        </div>
-
-        <!-- Alerta de vencidos -->
-        <div id="peisAlertaVencidos" style="margin-bottom:20px;"></div>
-
-        <!-- Seletor de Caso -->
-        <div
-            style="background:white; padding:20px; border-radius:8px; margin-bottom:20px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-            <label style="display:block; margin-bottom:8px; font-weight:600;">📋 Selecione o caso AEE:</label>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <select id="peisSelecionarCaso" onfocus="carregarCasosParaPEIs()" onchange="carregarPEIsDaView()" ...>
-                    style="flex:1; min-width:250px; padding:10px; border:1px solid #ddd; border-radius:6px;">
-                    <option value="">Carregando casos...</option>
-                </select>
-                <button onclick="abrirModalNovoPEI(null)"
-                    style="padding:10px 20px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">➕
-                    Novo PEI</button>
-            </div>
-        </div>
-
-        <!-- Lista de PEIs -->
-        <div id="listaPEIsContainer">
-            <p style="text-align:center; color:#666; padding:40px;">👆 Selecione um caso acima para ver os PEIs.</p>
-        </div>
-    </div>
 
     <!-- ==================================================================
         MODAL: APLICAR PEI A OUTROS CASOS (FORA DAS VIEWS!)
