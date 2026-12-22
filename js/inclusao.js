@@ -2279,6 +2279,198 @@ function exportarRelatorioAEEPDF() {
     w.document.write(html);
     w.document.close();
 }
+// ========================================================================
+// 🤖 IA - GERAR ATIVIDADE ADAPTADA (AEE)
+// ========================================================================
+var atividadeGeradaAEE = null;
+
+async function carregarAlunosIA() {
+    console.log('🤖 [IA-AEE] Carregando alunos...');
+    const select = document.getElementById('iaAlunoAEE');
+    if (!select) return;
+    select.innerHTML = '<option value="">Carregando...</option>';
+
+    try {
+        const meuId = localStorage.getItem('sb_uid');
+        const { data: casos } = await supabase
+            .from('aee_casos')
+            .select('*')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`)
+            .neq('status_global', 'concluido');
+
+        const { data: alunos } = await supabase.from('alunos').select('id, nome_completo');
+        const mapaAlunos = {}; (alunos || []).forEach(a => mapaAlunos[a.id] = a.nome_completo);
+
+        if (!casos || casos.length === 0) {
+            select.innerHTML = '<option value="">Nenhum caso AEE ativo</option>';
+            return;
+        }
+
+        select.innerHTML = '<option value="">Selecione o aluno...</option>' +
+            casos.map(c => `<option value="${c.id}" data-nee="${c.tipo_nee || ''}">${mapaAlunos[c.aluno_id] || 'Aluno'} | 🧩 ${c.tipo_nee || '-'}</option>`).join('');
+
+        select.onchange = function() {
+            const opt = this.options[this.selectedIndex];
+            document.getElementById('iaTipoNEE').value = opt?.dataset?.nee || '';
+        };
+    } catch (e) {
+        console.error('❌ [IA-AEE] Erro:', e);
+    }
+}
+
+async function gerarAtividadeAdaptada() {
+    const casoId = document.getElementById('iaAlunoAEE').value;
+    const habilidade = document.getElementById('iaHabilidade').value.trim();
+    const ano = document.getElementById('iaAnoAEE').value;
+    const tipoAdapt = document.getElementById('iaTipoAdaptacao').value;
+    const instrucoes = document.getElementById('iaInstrucoes').value.trim();
+    const tipoNEE = document.getElementById('iaTipoNEE').value;
+
+    if (!casoId || !habilidade) {
+        alert('⚠️ Selecione o aluno e preencha a habilidade/conteúdo!');
+        return;
+    }
+
+    // Mostra loading
+    document.getElementById('iaLoadingAEE').style.display = 'block';
+    document.getElementById('iaResultadoAEE').style.display = 'none';
+
+    // Monta o prompt específico para NEE
+    const adaptacoes = {
+        'TEA': 'Use linguagem clara e direta. Estruture com tópicos visuais. Evite metáforas complexas. Inclua rotina previsível. Use reforço positivo.',
+        'TDAH': 'Divida em blocos curtos (máx 5 questões). Inclua pausas sugeridas. Use linguagem motivadora. Varie tipos de atividade.',
+        'Deficiência Visual': 'Use fonte grande (14pt+). Descreva imagens detalhadamente. Use alto contraste. Evite dependência visual excessiva.',
+        'Deficiência Auditiva': 'Priorize instruções escritas. Use apoio visual (diagramas, imagens). Evite dependência de áudio.',
+        'Deficiência Intelectual': 'Use linguagem simples e concreta. Inclua exemplos do cotidiano. Reduza complexidade. Use apoio visual.',
+        'AH/SD': 'Inclua desafios extras. Proponha aprofundamento. Estimule criatividade. Ofereça problemas abertos.',
+        'Múltiplas': 'Combine adaptações visuais, simplificação linguística e apoio concreto.'
+    };
+
+    const adaptacaoNEE = adaptacoes[tipoNEE] || 'Adapte conforme as necessidades do aluno.';
+    const adaptacaoTipo = {
+        'automatica': `Aplique: ${adaptacaoNEE}`,
+        'fonte_grande': 'Use fonte grande (14pt+), alto contraste, espaçamento amplo.',
+        'linguagem_simples': 'Use linguagem simples, frases curtas, vocabulário acessível.',
+        'menos_questoes': 'Reduza para 50% das questões, mantendo os objetivos principais.',
+        'apoio_visual': 'Inclua descrições de imagens/diagramas de apoio.',
+        'tempo_extra': 'Sugira tempo extra (50%) e pausas regulares.',
+        'atividade_ludica': 'Transforme em atividade lúdica/concreta (jogo, manipulação).'
+    }[tipoAdapt];
+
+    const prompt = `Você é um especialista em educação especial. Crie uma atividade adaptada para aluno com ${tipoNEE || 'NEE'}, ano ${ano || 'não informado'}.
+
+Habilidade BNCC/Conteúdo: ${habilidade}
+Tipo de adaptação: ${adaptacaoTipo}
+Instruções adicionais: ${instrucoes || 'Nenhuma'}
+
+Estruture a atividade com:
+1. Título claro
+2. Objetivo de aprendizagem
+3. Instruções passo a passo
+4. Questões/atividades (adaptadas)
+5. Critérios de avaliação simplificados
+6. Sugestões de recursos de apoio
+
+Formato: texto claro, pronto para imprimir.`;
+
+    try {
+        // Chama a IA (usa a mesma função do apoio, mas com prompt adaptado)
+        const resposta = await chamarIA(prompt);
+        
+        atividadeGeradaAEE = {
+            titulo: `Atividade Adaptada - ${habilidade} (${tipoNEE || 'NEE'})`,
+            conteudo: resposta,
+            tipoNEE,
+            ano,
+            tipoAdaptacao: tipoAdapt,
+            habilidade
+        };
+
+        document.getElementById('iaConteudoAEE').textContent = resposta;
+        document.getElementById('iaLoadingAEE').style.display = 'none';
+        document.getElementById('iaResultadoAEE').style.display = 'block';
+        
+        console.log('✅ [IA-AEE] Atividade gerada!');
+    } catch (e) {
+        console.error('❌ [IA-AEE] Erro:', e);
+        document.getElementById('iaLoadingAEE').style.display = 'none';
+        alert('❌ Erro ao gerar: ' + e.message);
+    }
+}
+
+async function chamarIA(prompt) {
+    // Usa a mesma lógica do apoio.js (Groq ou Gemini)
+    if (typeof window.chamarIA === 'function') {
+        return await window.chamarIA(prompt);
+    }
+    
+    // Fallback: usa fetch direto para Groq
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Authorization': 'Bearer ' + (localStorage.getItem('groq_key') || ''),
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            model: 'llama-3.1-70b-versatile',
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7
+        })
+    });
+    
+    const data = await response.json();
+    return data.choices[0].message.content;
+}
+
+function regenerarIA() {
+    gerarAtividadeAdaptada();
+}
+
+async function salvarNaBibliotecaAEE() {
+    if (!atividadeGeradaAEE) {
+        alert('⚠️ Nenhuma atividade para salvar!');
+        return;
+    }
+
+    const titulo = prompt('Título da atividade:', atividadeGeradaAEE.titulo);
+    if (!titulo) return;
+
+    const meuId = localStorage.getItem('sb_uid');
+    const dados = {
+        professor_id: meuId,
+        titulo: titulo,
+        descricao: `Atividade adaptada para ${atividadeGeradaAEE.tipoNEE || 'NEE'} - ${atividadeGeradaAEE.habilidade}`,
+        tipo_nee: atividadeGeradaAEE.tipoNEE,
+        ano_escolar: atividadeGeradaAEE.ano,
+        tipo_recurso: 'atividade_adaptada',
+        conteudo: atividadeGeradaAEE.conteudo,
+        tags: `${atividadeGeradaAEE.tipoNEE}, ${atividadeGeradaAEE.habilidade}, ${atividadeGeradaAEE.tipoAdaptacao}`,
+        visibilidade: 'privado',
+        uso_count: 0
+    };
+
+    try {
+        const { error } = await supabase.from('aee_biblioteca').insert([dados]);
+        if (error) throw error;
+        
+        alert('✅ Atividade salva na Biblioteca!');
+        limparFormIA();
+    } catch (e) {
+        alert('❌ Erro: ' + e.message);
+    }
+}
+
+function limparFormIA() {
+    document.getElementById('iaAlunoAEE').value = '';
+    document.getElementById('iaTipoNEE').value = '';
+    document.getElementById('iaHabilidade').value = '';
+    document.getElementById('iaAnoAEE').value = '';
+    document.getElementById('iaTipoAdaptacao').value = 'automatica';
+    document.getElementById('iaInstrucoes').value = '';
+    document.getElementById('iaLoadingAEE').style.display = 'none';
+    document.getElementById('iaResultadoAEE').style.display = 'none';
+    atividadeGeradaAEE = null;
+}
 
 // Exportar
 window.carregarCasosAEE = carregarCasosAEE;

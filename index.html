@@ -205,6 +205,7 @@
                             <button type="button" class="menu-item omr-folha" data-modulo="inclusao_gerar"
                                 data-view="view-inclusao-gerar" onclick="navegarPara('view-inclusao-gerar', this);">
                                 <span class="omr-folha-icone">🎯</span> Gerar Atividade Adaptada
+                                <div class="omr-folha" data-view="view-inclusao-gerar" onclick="navegarPara('view-inclusao-gerar', this)">🤖 Gerar Atividade Adaptada</div>
                             </button>
                             <button type="button" class="menu-item omr-folha" data-modulo="inclusao_colaboracao"
                                 data-view="view-inclusao-colaboracao"
@@ -219,6 +220,7 @@
                             <div class="omr-folha" data-view="view-inclusao-peis"
                                 onclick="navegarPara('view-inclusao-peis', this)">📋 Meus PEIs</div>
                         </div>
+                        
                     </div>
                 </section>
 
@@ -3049,76 +3051,114 @@
             </div>
 
             <!-- ==================================================================
-            VIEW: GERAR ATIVIDADE ADAPTADA  
-            ==================================================================-->
+            VIEW: GERAR ATIVIDADE ADAPTADA (IA)
+            ================================================================== -->
             <div id="view-inclusao-gerar" class="view">
-                <h2>🎯 Gerar Atividade Adaptada</h2>
-                <div class="card">
-                    <div class="form-group">
-                        <label>🧩 Aluno (perfil NEE)</label>
-                        <select id="selPerfilAdaptacao">
-                            <option value="">Carregando perfis...</option>
+                <h2>🤖 Gerar Atividade Adaptada com IA</h2>
+                <p style="color:#666; margin-bottom:20px;">A IA cria atividades já adaptadas conforme o tipo de NEE do
+                    aluno. Economize tempo e garanta acessibilidade!</p>
+
+                <!-- Formulário -->
+                <div
+                    style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); margin-bottom:25px;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div>
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">👤 Aluno (com NEE)</label>
+                            <select id="iaAlunoAEE"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Carregando alunos...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">🧩 Tipo de NEE
+                                (auto)</label>
+                            <input type="text" id="iaTipoNEE" readonly placeholder="Detectado automaticamente"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; background:#f9fafb;">
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div>
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">🎯 Habilidade BNCC /
+                                Conteúdo</label>
+                            <input type="text" id="iaHabilidade" placeholder="Ex: EF06MA01 - Frações equivalentes"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                        </div>
+                        <div>
+                            <label style="display:block; margin-bottom:6px; font-weight:600;">📚 Ano Escolar</label>
+                            <select id="iaAnoAEE"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                                <option value="">Selecione...</option>
+                                <option value="1º">1º Ano</option>
+                                <option value="2º">2º Ano</option>
+                                <option value="3º">3º Ano</option>
+                                <option value="4º">4º Ano</option>
+                                <option value="5º">5º Ano</option>
+                                <option value="6º">6º Ano</option>
+                                <option value="7º">7º Ano</option>
+                                <option value="8º">8º Ano</option>
+                                <option value="9º">9º Ano</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">⚙️ Tipo de Adaptação</label>
+                        <select id="iaTipoAdaptacao"
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px;">
+                            <option value="automatica">🤖 Automática (IA decide conforme NEE)</option>
+                            <option value="fonte_grande">👁️ Fonte Grande + Alto Contraste</option>
+                            <option value="linguagem_simples">📝 Linguagem Simplificada</option>
+                            <option value="menos_questoes">✂️ Redução de Questões (50%)</option>
+                            <option value="apoio_visual">🖼️ Apoio Visual (imagens/diagramas)</option>
+                            <option value="tempo_extra">⏰ Tempo Extra + Pausas</option>
+                            <option value="atividade_ludica">🎲 Atividade Lúdica/Concreta</option>
                         </select>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Disciplina</label>
-                            <input type="text" id="adaptDisciplina" value="Matemática">
-                        </div>
-                        <div class="form-group">
-                            <label>Ano/Série</label>
-                            <input type="text" id="adaptAno" placeholder="Ex: 5º ano">
-                        </div>
-                        <div class="form-group">
-                            <label>Tema da Aula</label>
-                            <input type="text" id="adaptTema" placeholder="Ex: Frações equivalentes">
-                        </div>
+
+                    <div style="margin-bottom:15px;">
+                        <label style="display:block; margin-bottom:6px; font-weight:600;">📝 Instruções Adicionais
+                            (opcional)</label>
+                        <textarea id="iaInstrucoes" rows="3"
+                            placeholder="Ex: Usar exemplos do cotidiano, evitar metáforas complexas, incluir reforço positivo..."
+                            style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;"></textarea>
                     </div>
-                    <div class="form-group">
-                        <label>Habilidade BNCC / Descritor SAEB (opcional)</label>
-                        <input type="text" id="adaptHabilidade" placeholder="Ex: EF05MA05 / D25">
+
+                    <div style="display:flex; gap:10px; justify-content:flex-end;">
+                        <button onclick="limparFormIA()"
+                            style="padding:10px 20px; background:#ccc; color:#333; border:none; border-radius:6px; cursor:pointer;">🗑️
+                            Limpar</button>
+                        <button onclick="gerarAtividadeAdaptada()"
+                            style="padding:12px 24px; background:#f59e0b; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size:14px;">🤖
+                            GERAR ATIVIDADE ADAPTADA</button>
                     </div>
-                    <div class="form-group">
-                        <label>📄 Atividade Original (cole aqui as questões)</label>
-                        <textarea id="adaptOriginal" rows="8"
-                            placeholder="Cole aqui a atividade ou as questões que o aluno com NEE precisa fazer..."></textarea>
-                    </div>
-                    <button class="btn btn-primary" style="width: 100%; padding: 14px;" onclick="gerarAdaptacaoIA()">🤖
-                        GERAR ADAPTAÇÃO COM IA</button>
                 </div>
-                <div id="resultadoAdaptacao" style="margin-top: 16px;"></div>
-                <div class="card">
-                    <div
-                        style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <h3 style="margin:0;">📚 Adaptações Salvas (<span id="contadorAdaptacoes">0</span>)</h3>
-                        <button class="btn btn-secondary btn-sm" onclick="carregarAdaptacoesSalvas()">🔄
-                            Atualizar</button>
-                    </div>
-                    <div class="form-row" style="margin-top:12px;">
-                        <div class="form-group">
-                            <label>🔍 Buscar</label>
-                            <input type="text" id="buscaAdaptacao" placeholder="Nome do aluno ou título..."
-                                oninput="renderizarAdaptacoesSalvas()">
-                        </div>
-                        <div class="form-group">
-                            <label>🧩 Tipo de NEE</label>
-                            <select id="filtroTipoAdapt" onchange="renderizarAdaptacoesSalvas()">
-                                <option value="">Todos</option>
-                                <option value="TEA">TEA</option>
-                                <option value="TDAH">TDAH</option>
-                                <option value="TEA_TDAH">TEA + TDAH</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>↕️ Ordenar</label>
-                            <select id="ordemAdaptacao" onchange="renderizarAdaptacoesSalvas()">
-                                <option value="recentes">Mais recentes</option>
-                                <option value="antigas">Mais antigas</option>
-                                <option value="aluno">Aluno (A–Z)</option>
-                            </select>
+
+                <!-- Loading -->
+                <div id="iaLoadingAEE"
+                    style="display:none; text-align:center; padding:40px; background:white; border-radius:12px;">
+                    <div style="font-size:48px; animation:pulse 1s infinite;">🤖</div>
+                    <p style="color:#666; margin-top:15px;">A IA está criando a atividade adaptada...</p>
+                    <p style="font-size:12px; color:#999;">Isso pode levar 10-30 segundos</p>
+                </div>
+
+                <!-- Resultado -->
+                <div id="iaResultadoAEE"
+                    style="display:none; background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                        <h3 style="margin:0; color:#92400e;">📄 Atividade Gerada</h3>
+                        <div style="display:flex; gap:8px;">
+                            <button onclick="regenerarIA()"
+                                style="padding:8px 16px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer;">🔄
+                                Regenerar</button>
+                            <button onclick="salvarNaBibliotecaAEE()"
+                                style="padding:8px 16px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">💾
+                                Salvar na Biblioteca</button>
                         </div>
                     </div>
-                    <div id="listaAdaptacoesSalvas" class="loading">Carregando...</div>
+                    <div id="iaConteudoAEE"
+                        style="white-space:pre-wrap; background:#f9fafb; padding:20px; border-radius:8px; border-left:4px solid #f59e0b; font-size:14px; line-height:1.6;">
+                    </div>
                 </div>
             </div>
 
