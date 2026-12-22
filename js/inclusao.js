@@ -2399,24 +2399,38 @@ Formato: texto claro, pronto para imprimir.`;
 }
 
 async function chamarIA(prompt) {
-    // Usa a mesma lógica do apoio.js (Groq ou Gemini)
-    if (typeof window.chamarIA === 'function') {
-        return await window.chamarIA(prompt);
+    console.log('🤖 [IA-AEE] Chamando IA...');
+    
+    // Tenta usar a função de IA do apoio (se existir)
+    if (typeof window.gerarReforcoIA === 'function') {
+        console.log('🤖 [IA-AEE] Usando gerarReforcoIA do apoio');
+        return await window.gerarReforcoIA(prompt);
     }
     
-    // Fallback: usa fetch direto para Groq
+    // Fallback: chama Groq diretamente
+    const groqKey = localStorage.getItem('groq_key') || '';
+    if (!groqKey) {
+        throw new Error('Chave Groq não configurada. Configure no painel do professor.');
+    }
+    
+    console.log('🤖 [IA-AEE] Chamando Groq direto...');
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
-            'Authorization': 'Bearer ' + (localStorage.getItem('groq_key') || ''),
+            'Authorization': 'Bearer ' + groqKey,
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
             model: 'llama-3.1-70b-versatile',
             messages: [{ role: 'user', content: prompt }],
-            temperature: 0.7
+            temperature: 0.7,
+            max_tokens: 2000
         })
     });
+    
+    if (!response.ok) {
+        throw new Error('Erro na API: ' + response.status);
+    }
     
     const data = await response.json();
     return data.choices[0].message.content;
