@@ -5949,7 +5949,7 @@ console.log('✅ [IA] Funções de IA carregadas!');
 (function gatilhoApoio() {
     const viewsApoio = [
         'view-apoio-alunos', 'view-apoio-gerar', 'view-apoio-plano', 'view-apoio-relatorios', 'view-apoio-colaboracao',
-        'view-inclusao-perfis', 'view-inclusao-gerar', 'view-inclusao-colaboracao', 'view-inclusao-relatorios'
+        'view-inclusao-perfis', 'view-inclusao-gerar', 'view-inclusao-colaboracao', 'view-inclusao-relatorios', 'view-inclusao-peis',
     ];
 
     const observer = new MutationObserver(function (mutacoes) {
