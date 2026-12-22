@@ -5998,6 +5998,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
                 if (id === 'view-inclusao-gerar' && typeof carregarTurmasInclusao === 'function') {
                     carregarTurmasInclusao();
                 }
+                if (id === 'view-inclusao-gerar' && typeof carregarAlunosIA === 'function') {
+                    carregarAlunosIA();
+                }
                 if (id === 'view-inclusao-peis') {
                     if (typeof carregarCasosParaPEIs === 'function') carregarCasosParaPEIs();
                     if (typeof carregarKPIsPEIs === 'function') carregarKPIsPEIs();
@@ -6014,9 +6017,7 @@ console.log('✅ [IA] Funções de IA carregadas!');
         if (id === 'view-inclusao-relatorios' && typeof carregarRelatorioAEE === 'function') {
             carregarRelatorioAEE();
         }
-        if (id === 'view-inclusao-gerar' && typeof carregarAlunosIA === 'function') {
-            carregarAlunosIA();
-        }
+
     });
 
     console.log('✅ [GATILHO] Monitor do Apoio ativado! (v2 - sem cache)');
