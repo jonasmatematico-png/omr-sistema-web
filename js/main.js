@@ -6005,6 +6005,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
                     if (typeof carregarCasosParaPEIs === 'function') carregarCasosParaPEIs();
                     if (typeof carregarKPIsPEIs === 'function') carregarKPIsPEIs();
                 }
+                if (id === 'view-dashboard' && typeof carregarDashboard === 'function') {
+                    carregarDashboard();
+                }
             }, 400); // ← 400ms para esperar o corrigirEstruturaViews terminar o movimento
         });
     });
@@ -6022,3 +6025,116 @@ console.log('✅ [IA] Funções de IA carregadas!');
 
     console.log('✅ [GATILHO] Monitor do Apoio ativado! (v2 - sem cache)');
 })();
+
+// ========================================================================
+// 📊 DASHBOARD INICIAL
+// ========================================================================
+async function carregarDashboard() {
+    console.log('📊 [DASH] Carregando...');
+    const meuId = localStorage.getItem('sb_uid');
+    const meuEmail = localStorage.getItem('sb_email') || 'professor';
+
+    // Saudação por horário
+    const hora = new Date().getHours();
+    const saudacao = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
+    document.getElementById('dashSaudacao').textContent = saudacao;
+    document.getElementById('dashData').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('dashEmail').textContent = meuEmail;
+
+    try {
+        // 1. Turmas
+        const { data: turmas } = await supabase.from('turmas').select('id, nome').order('nome');
+        const listaTurmas = turmas || [];
+
+        // 2. Casos de Apoio
+        const { data: casosApoio } = await supabase
+            .from('apoio_pedagogico')
+            .select('id, turma_id, status_global')
+            .or(`professor_regular_id.eq.${meuId},professor_apoio_id.eq.${meuId}`);
+        const totalApoio = (casosApoio || []).length;
+
+        // 3. Casos AEE
+        const { data: casosAEE } = await supabase
+            .from('aee_casos')
+            .select('id, turma_id, tipo_nee, status_global')
+            .or(`professor_regular_id.eq.${meuId},professor_aee_id.eq.${meuId},criado_por.eq.${meuId}`);
+        const totalAEE = (casosAEE || []).length;
+
+        // 4. PEIs vencidos
+        const idsCasosAEE = (casosAEE || []).map(c => c.id);
+        let peisVencidos = 0;
+        if (idsCasosAEE.length > 0) {
+            const { data: peis } = await supabase.from('aee_planos').select('*').in('caso_id', idsCasosAEE);
+            peisVencidos = (peis || []).filter(p =>
+                p.data_revisao && new Date(p.data_revisao) < new Date() && p.status !== 'concluido'
+            ).length;
+        }
+
+        // 5. Provas ativas (opcional)
+        const { data: provas } = await supabase
+            .from('avaliacoes')
+            .select('id')
+            .eq('professor_id', meuId);
+        const totalProvas = (provas || []).length;
+
+        // KPIs
+        document.getElementById('dashKPIs').innerHTML = `
+            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #667eea;">
+                <div style="font-size:28px; font-weight:bold; color:#667eea;">${listaTurmas.length}</div>
+                <div style="font-size:12px; color:#666;">🏫 Turmas</div>
+            </div>
+            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #10b981;">
+                <div style="font-size:28px; font-weight:bold; color:#10b981;">${totalProvas}</div>
+                <div style="font-size:12px; color:#666;">📝 Provas</div>
+            </div>
+            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #f59e0b;">
+                <div style="font-size:28px; font-weight:bold; color:#f59e0b;">${totalApoio}</div>
+                <div style="font-size:12px; color:#666;">👥 Apoio</div>
+            </div>
+            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #8b5cf6;">
+                <div style="font-size:28px; font-weight:bold; color:#8b5cf6;">${totalAEE}</div>
+                <div style="font-size:12px; color:#666;">🧩 AEE</div>
+            </div>
+        `;
+
+        // Alertas
+        let alertasHTML = '';
+        if (peisVencidos > 0) {
+            alertasHTML += `<div style="background:#fee2e2; padding:15px; border-radius:8px; border-left:4px solid #dc3545; margin-bottom:12px;">
+                <strong style="color:#991b1b;">⚠️ ${peisVencidos} PEI(s) com revisão vencida!</strong>
+                <div style="font-size:13px; color:#991b1b; margin-top:4px;">Verifique em <a href="#" onclick="navegarPara('view-inclusao-relatorios'); return false;" style="color:#991b1b; text-decoration:underline;">Relatórios de Inclusão</a>.</div>
+            </div>`;
+        }
+        document.getElementById('dashAlertas').innerHTML = alertasHTML;
+
+        // Turmas
+        if (listaTurmas.length === 0) {
+            document.getElementById('dashTurmas').innerHTML = '<p style="color:#666; text-align:center;">Nenhuma turma cadastrada.</p>';
+        } else {
+            // Conta alunos de apoio/AEE por turma
+            const mapaApoio = {}, mapaAEE = {};
+            (casosApoio || []).forEach(c => { mapaApoio[c.turma_id] = (mapaApoio[c.turma_id] || 0) + 1; });
+            (casosAEE || []).forEach(c => { mapaAEE[c.turma_id] = (mapaAEE[c.turma_id] || 0) + 1; });
+
+            document.getElementById('dashTurmas').innerHTML = listaTurmas.map(t => {
+                const apoio = mapaApoio[t.id] || 0;
+                const aee = mapaAEE[t.id] || 0;
+                const temAlgo = apoio > 0 || aee > 0;
+                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px solid #f0f0f0; ${temAlgo ? 'background:#f9fafb;' : ''}">
+                    <div style="font-weight:600; color:#333;">🏫 ${t.nome}</div>
+                    <div style="display:flex; gap:10px; font-size:12px;">
+                        ${apoio > 0 ? `<span style="background:#f59e0b; color:white; padding:3px 8px; border-radius:10px;">👥 ${apoio} apoio</span>` : ''}
+                        ${aee > 0 ? `<span style="background:#8b5cf6; color:white; padding:3px 8px; border-radius:10px;">🧩 ${aee} AEE</span>` : ''}
+                        ${!temAlgo ? '<span style="color:#10b981;">✓ Sem acompanhamento</span>' : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        console.log('✅ [DASH] Carregado!');
+    } catch (e) {
+        console.error('❌ [DASH] Erro:', e);
+    }
+}
+
+window.carregarDashboard = carregarDashboard;
