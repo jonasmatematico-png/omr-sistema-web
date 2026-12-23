@@ -2268,62 +2268,40 @@ async function gerarAtividadeAdaptada() {
     document.getElementById('iaLoadingAEE').style.display = 'block';
     document.getElementById('iaResultadoAEE').style.display = 'none';
 
-    // Monta o prompt específico para NEE
-    const adaptacoes = {
-        'TEA': 'Use linguagem clara e direta. Estruture com tópicos visuais. Evite metáforas complexas. Inclua rotina previsível. Use reforço positivo.',
-        'TDAH': 'Divida em blocos curtos (máx 5 questões). Inclua pausas sugeridas. Use linguagem motivadora. Varie tipos de atividade.',
-        'Deficiência Visual': 'Use fonte grande (14pt+). Descreva imagens detalhadamente. Use alto contraste. Evite dependência visual excessiva.',
-        'Deficiência Auditiva': 'Priorize instruções escritas. Use apoio visual (diagramas, imagens). Evite dependência de áudio.',
-        'Deficiência Intelectual': 'Use linguagem simples e concreta. Inclua exemplos do cotidiano. Reduza complexidade. Use apoio visual.',
-        'AH/SD': 'Inclua desafios extras. Proponha aprofundamento. Estimule criatividade. Ofereça problemas abertos.',
-        'Múltiplas': 'Combine adaptações visuais, simplificação linguística e apoio concreto.'
-    };
-
-    const adaptacaoNEE = adaptacoes[tipoNEE] || 'Adapte conforme as necessidades do aluno.';
-    const adaptacaoTipo = {
-        'automatica': `Aplique: ${adaptacaoNEE}`,
-        'fonte_grande': 'Use fonte grande (14pt+), alto contraste, espaçamento amplo.',
-        'linguagem_simples': 'Use linguagem simples, frases curtas, vocabulário acessível.',
-        'menos_questoes': 'Reduza para 50% das questões, mantendo os objetivos principais.',
-        'apoio_visual': 'Inclua descrições de imagens/diagramas de apoio.',
-        'tempo_extra': 'Sugira tempo extra (50%) e pausas regulares.',
-        'atividade_ludica': 'Transforme em atividade lúdica/concreta (jogo, manipulação).'
-    }[tipoAdapt];
-
-    const prompt = `Você é um especialista em educação especial. Crie uma atividade adaptada para aluno com ${tipoNEE || 'NEE'}, ano ${ano || 'não informado'}.
-
-Habilidade BNCC/Conteúdo: ${habilidade}
-Tipo de adaptação: ${adaptacaoTipo}
-Instruções adicionais: ${instrucoes || 'Nenhuma'}
-
-Estruture a atividade com:
-1. Título claro
-2. Objetivo de aprendizagem
-3. Instruções passo a passo
-4. Questões/atividades (adaptadas)
-5. Critérios de avaliação simplificados
-6. Sugestões de recursos de apoio
-
-Formato: texto claro, pronto para imprimir.`;
-
     try {
-        // Chama a IA (usa a mesma função do apoio, mas com prompt adaptado)
-        const resposta = await chamarIA(prompt);
-        
-        atividadeGeradaAEE = {
-            titulo: `Atividade Adaptada - ${habilidade} (${tipoNEE || 'NEE'})`,
-            conteudo: resposta,
-            tipoNEE,
-            ano,
-            tipoAdaptacao: tipoAdapt,
-            habilidade
-        };
+        // Chama o backend Flask (mesmo endpoint do Apoio)
+        const response = await fetch(API_BASE_URL + '/api/gerar_atividade_adaptada', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tipo_nee: tipoNEE,
+                habilidade: habilidade,
+                ano: ano,
+                tipo_adaptacao: tipoAdapt,
+                instrucoes: instrucoes
+            })
+        });
 
-        document.getElementById('iaConteudoAEE').textContent = resposta;
-        document.getElementById('iaLoadingAEE').style.display = 'none';
-        document.getElementById('iaResultadoAEE').style.display = 'block';
-        
-        console.log('✅ [IA-AEE] Atividade gerada!');
+        const data = await response.json();
+
+        if (data.sucesso && data.atividade) {
+            atividadeGeradaAEE = {
+                titulo: `Atividade Adaptada - ${habilidade} (${tipoNEE || 'NEE'})`,
+                conteudo: data.atividade,
+                tipoNEE,
+                ano,
+                tipoAdaptacao: tipoAdapt,
+                habilidade
+            };
+
+            document.getElementById('iaConteudoAEE').textContent = data.atividade;
+            document.getElementById('iaLoadingAEE').style.display = 'none';
+            document.getElementById('iaResultadoAEE').style.display = 'block';
+            
+            console.log('✅ [IA-AEE] Atividade gerada!');
+        } else {
+            throw new Error(data.erro || 'Falha ao gerar');
+        }
     } catch (e) {
         console.error('❌ [IA-AEE] Erro:', e);
         document.getElementById('iaLoadingAEE').style.display = 'none';
