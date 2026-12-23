@@ -2309,69 +2309,6 @@ async function gerarAtividadeAdaptada() {
     }
 }
 
-async function chamarIA(prompt) {
-    console.log('🤖 [IA-AEE] Chamando IA...');
-
-    // 🎯 OPÇÃO 1: chamarIaAdaptacao do ia.js (função PURA, sem UI)
-    if (typeof window.chamarIaAdaptacao === 'function') {
-        console.log('🤖 [IA-AEE] Usando chamarIaAdaptacao (ia.js)');
-        try {
-            // Passa parâmetros "vazios" — a função só precisa do contexto
-            const resultado = await window.chamarIaAdaptacao('', '', prompt);
-            if (typeof resultado === 'string' && resultado.length > 10) {
-                console.log('✅ [IA-AEE] chamarIaAdaptacao funcionou!');
-                return resultado;
-            }
-        } catch (e) {
-            console.warn('⚠️ [IA-AEE] chamarIaAdaptacao falhou:', e.message);
-        }
-    }
-
-    // 🎯 OPÇÃO 2: executarExpertIA (também do ia.js, mais genérica)
-    if (typeof window.executarExpertIA === 'function') {
-        console.log('🤖 [IA-AEE] Tentando executarExpertIA...');
-        try {
-            const resultado = await window.executarExpertIA();
-            if (typeof resultado === 'string' && resultado.length > 10) {
-                console.log('✅ [IA-AEE] executarExpertIA funcionou!');
-                return resultado;
-            }
-        } catch (e) {
-            console.warn('⚠️ [IA-AEE] executarExpertIA falhou:', e.message);
-        }
-    }
-
-    // 🎯 OPÇÃO 3: Groq direto (busca a chave em vários lugares)
-    const groqKey = localStorage.getItem('groq_key') || 
-                    localStorage.getItem('GROQ_API_KEY') ||
-                    window.GROQ_KEY || '';
-    
-    if (groqKey) {
-        console.log('🤖 [IA-AEE] Chamando Groq direto...');
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + groqKey,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                model: 'llama-3.1-70b-versatile',
-                messages: [
-                    { role: 'system', content: 'Você é um especialista em educação especial e inclusão escolar no Brasil. Responda em português.' },
-                    { role: 'user', content: prompt }
-                ],
-                temperature: 0.7,
-                max_tokens: 2000
-            })
-        });
-        if (!response.ok) throw new Error('API Groq: ' + response.status);
-        const data = await response.json();
-        return data.choices[0].message.content;
-    }
-
-    throw new Error('Nenhuma função de IA disponível. Configure a chave Groq.');
-}
-
 function regenerarIA() {
     gerarAtividadeAdaptada();
 }
