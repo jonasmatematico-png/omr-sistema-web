@@ -5530,7 +5530,7 @@ const __estruturaInterval = setInterval(() => {
     setTimeout(() => {
         const ativa = document.querySelector('.view.active');
         if (ativa) isolarView(ativa.id);
-        else isolarView('view-provas');  // ← MUDE AQUI
+        else isolarView(localStorage.getItem('view_inicial') || 'view-dashboard');  // ✅
     }, 300);
 
     console.log('🚑 [REPARO] Concluído!');
