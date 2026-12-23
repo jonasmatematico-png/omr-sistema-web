@@ -6075,29 +6075,3 @@ setTimeout(() => {
         }, 500);
     }
 }, 800);
-
-window.carregarDashboard = carregarDashboard;
-// 🎯 NUCLEAR: Força Dashboard como inicial DEPOIS que tudo carregou
-(function forcarDashboard() {
-    const viewAtiva = document.querySelector('.view[style*="block"]');
-    const viewSalva = localStorage.getItem('view_inicial');
-
-    console.log('🎯 [NUCLEAR] View ativa:', viewAtiva?.id, '| Salva:', viewSalva);
-
-    // Se a view ativa NÃO é dashboard E não há view salva específica
-    if (viewAtiva && viewAtiva.id !== 'view-dashboard' && (!viewSalva || viewSalva === 'view-dashboard')) {
-        console.log('🎯 [NUCLEAR] Forçando Dashboard...');
-        localStorage.setItem('view_inicial', 'view-dashboard');
-
-        // Esconde todas as views
-        document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-
-        // Mostra o dashboard
-        const dash = document.getElementById('view-dashboard');
-        if (dash) {
-            dash.style.display = 'block';
-            if (typeof carregarDashboard === 'function') carregarDashboard();
-            console.log('✅ [NUCLEAR] Dashboard ativado!');
-        }
-    }
-})();
