@@ -2334,20 +2334,40 @@ Formato: texto claro, pronto para imprimir.`;
 async function chamarIA(prompt) {
     console.log('🤖 [IA-AEE] Chamando IA...');
 
-    // 🎯 OPÇÃO 1: função de baixo nível do ia.js (sem validação de UI)
-    if (typeof window.chamarGroq === 'function') {
-        console.log('🤖 [IA-AEE] Usando chamarGroq (ia.js)');
-        return await window.chamarGroq(prompt);
-    }
-    if (typeof window.gerarComIA === 'function') {
-        console.log('🤖 [IA-AEE] Usando gerarComIA (ia.js)');
-        return await window.gerarComIA(prompt);
+    // 🎯 OPÇÃO 1: chamarIaAdaptacao do ia.js (função PURA, sem UI)
+    if (typeof window.chamarIaAdaptacao === 'function') {
+        console.log('🤖 [IA-AEE] Usando chamarIaAdaptacao (ia.js)');
+        try {
+            // Passa parâmetros "vazios" — a função só precisa do contexto
+            const resultado = await window.chamarIaAdaptacao('', '', prompt);
+            if (typeof resultado === 'string' && resultado.length > 10) {
+                console.log('✅ [IA-AEE] chamarIaAdaptacao funcionou!');
+                return resultado;
+            }
+        } catch (e) {
+            console.warn('⚠️ [IA-AEE] chamarIaAdaptacao falhou:', e.message);
+        }
     }
 
-    // 🎯 OPÇÃO 2: gerarReforcoIA do apoio — MAS só se não travar no select dele
-    // (testa se a chave existe e chama direto o Groq)
-    const groqKey = localStorage.getItem('groq_key') || window.GROQ_KEY || '';
+    // 🎯 OPÇÃO 2: executarExpertIA (também do ia.js, mais genérica)
+    if (typeof window.executarExpertIA === 'function') {
+        console.log('🤖 [IA-AEE] Tentando executarExpertIA...');
+        try {
+            const resultado = await window.executarExpertIA();
+            if (typeof resultado === 'string' && resultado.length > 10) {
+                console.log('✅ [IA-AEE] executarExpertIA funcionou!');
+                return resultado;
+            }
+        } catch (e) {
+            console.warn('⚠️ [IA-AEE] executarExpertIA falhou:', e.message);
+        }
+    }
 
+    // 🎯 OPÇÃO 3: Groq direto (busca a chave em vários lugares)
+    const groqKey = localStorage.getItem('groq_key') || 
+                    localStorage.getItem('GROQ_API_KEY') ||
+                    window.GROQ_KEY || '';
+    
     if (groqKey) {
         console.log('🤖 [IA-AEE] Chamando Groq direto...');
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -2371,16 +2391,7 @@ async function chamarIA(prompt) {
         return data.choices[0].message.content;
     }
 
-    // 🎯 OPÇÃO 3: backend Flask (Render) — se a chave não estiver no front
-    console.log('🤖 [IA-AEE] Usando backend Flask...');
-    const resp = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt })
-    });
-    const json = await resp.json();
-    if (json.error) throw new Error(json.error);
-    return json.resposta || json.content || json.text;
+    throw new Error('Nenhuma função de IA disponível. Configure a chave Groq.');
 }
 
 function regenerarIA() {
