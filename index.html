@@ -4982,6 +4982,20 @@
         </div>
     </div>
 
+<script>
+// 🎯 FORÇA DASHBOARD COMO INICIAL (nuclear)
+window.addEventListener('load', function() {
+    setTimeout(function() {
+        const viewAtiva = document.querySelector('.view[style*="block"]');
+        if (!viewAtiva || viewAtiva.id === 'view-hoje') {
+            console.log('🎯 [FORÇA] Abrindo Dashboard...');
+            if (typeof navegarPara === 'function') {
+                navegarPara('view-dashboard');
+            }
+        }
+    }, 1000);
+});
+</script>
 
 
     <!-- ======================================================================== -->
