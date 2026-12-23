@@ -2333,40 +2333,54 @@ Formato: texto claro, pronto para imprimir.`;
 
 async function chamarIA(prompt) {
     console.log('🤖 [IA-AEE] Chamando IA...');
-    
-    // Tenta usar a função de IA do apoio (se existir)
-    if (typeof window.gerarReforcoIA === 'function') {
-        console.log('🤖 [IA-AEE] Usando gerarReforcoIA do apoio');
-        return await window.gerarReforcoIA(prompt);
+
+    // 🎯 OPÇÃO 1: função de baixo nível do ia.js (sem validação de UI)
+    if (typeof window.chamarGroq === 'function') {
+        console.log('🤖 [IA-AEE] Usando chamarGroq (ia.js)');
+        return await window.chamarGroq(prompt);
     }
-    
-    // Fallback: chama Groq diretamente
-    const groqKey = localStorage.getItem('groq_key') || '';
-    if (!groqKey) {
-        throw new Error('Chave Groq não configurada. Configure no painel do professor.');
+    if (typeof window.gerarComIA === 'function') {
+        console.log('🤖 [IA-AEE] Usando gerarComIA (ia.js)');
+        return await window.gerarComIA(prompt);
     }
-    
-    console.log('🤖 [IA-AEE] Chamando Groq direto...');
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+
+    // 🎯 OPÇÃO 2: gerarReforcoIA do apoio — MAS só se não travar no select dele
+    // (testa se a chave existe e chama direto o Groq)
+    const groqKey = localStorage.getItem('groq_key') || window.GROQ_KEY || '';
+
+    if (groqKey) {
+        console.log('🤖 [IA-AEE] Chamando Groq direto...');
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + groqKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: 'llama-3.1-70b-versatile',
+                messages: [
+                    { role: 'system', content: 'Você é um especialista em educação especial e inclusão escolar no Brasil. Responda em português.' },
+                    { role: 'user', content: prompt }
+                ],
+                temperature: 0.7,
+                max_tokens: 2000
+            })
+        });
+        if (!response.ok) throw new Error('API Groq: ' + response.status);
+        const data = await response.json();
+        return data.choices[0].message.content;
+    }
+
+    // 🎯 OPÇÃO 3: backend Flask (Render) — se a chave não estiver no front
+    console.log('🤖 [IA-AEE] Usando backend Flask...');
+    const resp = await fetch('https://omr-backend-laboratorio.onrender.com/api/ia/chat', {
         method: 'POST',
-        headers: {
-            'Authorization': 'Bearer ' + groqKey,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            model: 'llama-3.1-70b-versatile',
-            messages: [{ role: 'user', content: prompt }],
-            temperature: 0.7,
-            max_tokens: 2000
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt })
     });
-    
-    if (!response.ok) {
-        throw new Error('Erro na API: ' + response.status);
-    }
-    
-    const data = await response.json();
-    return data.choices[0].message.content;
+    const json = await resp.json();
+    if (json.error) throw new Error(json.error);
+    return json.resposta || json.content || json.text;
 }
 
 function regenerarIA() {
