@@ -5934,7 +5934,19 @@ console.log('✅ [IA] Funções de IA carregadas!');
 // ========================================================================
 async function carregarDashboard() {
     console.log('📊 [DASH] Carregando...');
-    const meuId = localStorage.getItem('sb_uid');
+    
+    // 🛡️ GUARDA: espera o ID estar disponível
+    let meuId = localStorage.getItem('sb_uid');
+    if (!meuId) {
+        console.log('⏳ [DASH] ID não disponível, aguardando...');
+        await new Promise(r => setTimeout(r, 1000));
+        meuId = localStorage.getItem('sb_uid');
+        if (!meuId) {
+            console.error('❌ [DASH] ID ainda não disponível, abortando');
+            return;
+        }
+    }
+    
     const meuEmail = localStorage.getItem('sb_email') || 'professor';
 
     // Saudação por horário
@@ -5973,7 +5985,7 @@ async function carregarDashboard() {
             ).length;
         }
 
-        // 5. Provas ativas (opcional)
+        // 5. Provas ativas
         const { data: provas } = await supabase
             .from('avaliacoes')
             .select('id')
@@ -6014,7 +6026,6 @@ async function carregarDashboard() {
         if (listaTurmas.length === 0) {
             document.getElementById('dashTurmas').innerHTML = '<p style="color:#666; text-align:center;">Nenhuma turma cadastrada.</p>';
         } else {
-            // Conta alunos de apoio/AEE por turma
             const mapaApoio = {}, mapaAEE = {};
             (casosApoio || []).forEach(c => { mapaApoio[c.turma_id] = (mapaApoio[c.turma_id] || 0) + 1; });
             (casosAEE || []).forEach(c => { mapaAEE[c.turma_id] = (mapaAEE[c.turma_id] || 0) + 1; });
@@ -6039,6 +6050,31 @@ async function carregarDashboard() {
         console.error('❌ [DASH] Erro:', e);
     }
 }
+
+window.carregarDashboard = carregarDashboard;
+
+// 🎯 NUCLEAR v2: Força Dashboard DEPOIS que o isolarView rodou
+setTimeout(() => {
+    const viewSalva = localStorage.getItem('view_inicial');
+    const viewAtiva = document.querySelector('.view[style*="block"]');
+    
+    console.log('🎯 [NUCLEAR v2] View ativa:', viewAtiva?.id, '| Salva:', viewSalva);
+    
+    if (viewSalva && viewAtiva && viewAtiva.id !== viewSalva) {
+        console.log('🎯 [NUCLEAR v2] Corrigindo para:', viewSalva);
+        if (typeof isolarView === 'function') {
+            isolarView(viewSalva);
+        } else if (typeof navegarPara === 'function') {
+            navegarPara(viewSalva);
+        }
+    }
+    
+    if (viewSalva === 'view-dashboard') {
+        setTimeout(() => {
+            if (typeof carregarDashboard === 'function') carregarDashboard();
+        }, 500);
+    }
+}, 800);
 
 window.carregarDashboard = carregarDashboard;
 // 🎯 NUCLEAR: Força Dashboard como inicial DEPOIS que tudo carregou
