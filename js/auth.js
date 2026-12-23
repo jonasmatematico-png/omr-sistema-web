@@ -322,3 +322,7 @@ async function carregarSelectsDiagnosticoDireto() {
         document.getElementById('mainScreen').classList.add('hidden');
     }
 })();
+
+// Define Dashboard como view inicial
+localStorage.setItem('view_inicial', 'view-dashboard');
+navegarPara('view-dashboard');
