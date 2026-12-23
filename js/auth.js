@@ -325,4 +325,14 @@ async function carregarSelectsDiagnosticoDireto() {
 
 // Define Dashboard como view inicial
 localStorage.setItem('view_inicial', 'view-dashboard');
-navegarPara('view-dashboard');
+// ✅ CORRETO (espera o main.js carregar)
+setTimeout(() => {
+    if (typeof navegarPara === 'function') {
+        navegarPara('view-dashboard');
+    } else {
+        console.warn('⚠️ [AUTH] navegarPara não disponível, tentando de novo...');
+        setTimeout(() => {
+            if (typeof navegarPara === 'function') navegarPara('view-dashboard');
+        }, 1000);
+    }
+}, 500);
