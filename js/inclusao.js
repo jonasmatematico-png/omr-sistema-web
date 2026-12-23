@@ -1067,70 +1067,11 @@ async function excluirPerfilNEE(perfilId) {
 }
 
 // ========================================================================
-// 👤 CARREGAR ALUNOS COM PERFIL NEE NO SELECT DE ADAPTAÇÃO
+// 👤 [LEGADO - DESATIVADO] Carregar alunos com perfil NEE
+// Substituído por carregarAlunosIA() na versão 2026-12-22
 // ========================================================================
 async function carregarAlunosAdaptacao() {
-
-    try {
-        const professorId = getUsuarioLogadoId();
-        console.log('🔍 [ADAPTACAO] Professor ID:', professorId);
-
-        // 1. Busca os perfis NEE deste professor
-        const { data: perfis, error: errorPerfis } = await supabase
-            .from('perfis_nee')
-            .select('id, aluno_id, tipo_nee, nivel_suporte')
-            .eq('professor_id', professorId);
-
-        if (errorPerfis) throw errorPerfis;
-
-        console.log('🔍 [ADAPTACAO] Perfis encontrados:', perfis?.length || 0);
-
-        if (!perfis || perfis.length === 0) {
-            select.innerHTML = '<option value="">Nenhum aluno com perfil NEE cadastrado</option>';
-            return;
-        }
-
-        // 2. Pega os IDs dos alunos e cria um mapa de perfis
-        const alunoIds = perfis.map(p => p.aluno_id).filter(id => id);
-        const mapaPerfis = {};
-        perfis.forEach(p => {
-            mapaPerfis[p.aluno_id] = {
-                tipo: p.tipo_nee || 'NEE',
-                nivel: p.nivel_suporte || '?'
-            };
-        });
-
-        // 3. Busca os nomes REAIS na tabela alunos
-        const { data: alunos, error: errorAlunos } = await supabase
-            .from('alunos')
-            .select('id, nome_completo')
-            .in('id', alunoIds)
-            .order('nome_completo', { ascending: true });
-
-        if (errorAlunos) throw errorAlunos;
-
-        select.innerHTML = '<option value="">-- Selecione o aluno --</option>';
-
-        if (alunos && alunos.length > 0) {
-            alunos.forEach(aluno => {
-                const perfil = mapaPerfis[aluno.id];
-                if (perfil) {
-                    const option = document.createElement('option');
-                    option.value = aluno.id;
-                    option.textContent = `${aluno.nome_completo} (${perfil.tipo} - Nível ${perfil.nivel})`;
-                    option.dataset.tipoNee = perfil.tipo;
-                    option.dataset.nivelSuporte = perfil.nivel;
-                    select.appendChild(option);
-                }
-            });
-            console.log(`✅ [ADAPTACAO] ${alunos.length} alunos com NEE carregados`);
-        } else {
-            select.innerHTML = '<option value="">Nenhum aluno encontrado</option>';
-        }
-    } catch (e) {
-        console.error('❌ [ADAPTACAO] Erro ao carregar alunos com NEE:', e);
-        select.innerHTML = '<option value="">Erro ao carregar</option>';
-    }
+    return; // 🛑 DESATIVADO
 }
 
 // ========================================================================
