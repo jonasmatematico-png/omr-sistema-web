@@ -5930,31 +5930,42 @@ console.log('✅ [IA] Funções de IA carregadas!');
 })();
 
 // ========================================================================
-// 📊 DASHBOARD INICIAL
+// 📊 DASHBOARD INICIAL (versão definitiva com espera de ID)
 // ========================================================================
+var dashCarregado = false;
+
 async function carregarDashboard() {
+    if (dashCarregado) { console.log('📊 [DASH] Já carregado, ignorando'); return; }
+    
     console.log('📊 [DASH] Carregando...');
     
-    // 🛡️ GUARDA: espera o ID estar disponível
+    // 🛡️ GUARDA: espera o ID estar disponível (até 5 segundos)
     let meuId = localStorage.getItem('sb_uid');
-    if (!meuId) {
-        console.log('⏳ [DASH] ID não disponível, aguardando...');
-        await new Promise(r => setTimeout(r, 1000));
+    let tentativas = 0;
+    while (!meuId && tentativas < 10) {
+        console.log(`⏳ [DASH] Aguardando ID... (${tentativas + 1}/10)`);
+        await new Promise(r => setTimeout(r, 500));
         meuId = localStorage.getItem('sb_uid');
-        if (!meuId) {
-            console.error('❌ [DASH] ID ainda não disponível, abortando');
-            return;
-        }
+        tentativas++;
     }
     
+    if (!meuId) {
+        console.error('❌ [DASH] ID não disponível após 5s, abortando');
+        return;
+    }
+    
+    dashCarregado = true;
     const meuEmail = localStorage.getItem('sb_email') || 'professor';
 
     // Saudação por horário
     const hora = new Date().getHours();
     const saudacao = hora < 12 ? 'Bom dia' : (hora < 18 ? 'Boa tarde' : 'Boa noite');
-    document.getElementById('dashSaudacao').textContent = saudacao;
-    document.getElementById('dashData').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    document.getElementById('dashEmail').textContent = meuEmail;
+    const elSaudacao = document.getElementById('dashSaudacao');
+    const elData = document.getElementById('dashData');
+    const elEmail = document.getElementById('dashEmail');
+    if (elSaudacao) elSaudacao.textContent = saudacao;
+    if (elData) elData.textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    if (elEmail) elEmail.textContent = meuEmail;
 
     try {
         // 1. Turmas
@@ -5985,67 +5996,73 @@ async function carregarDashboard() {
             ).length;
         }
 
-        // 5. Provas ativas
-        const { data: provas } = await supabase
-            .from('avaliacoes')
-            .select('id')
-            .eq('professor_id', meuId);
+        // 5. Provas
+        const { data: provas } = await supabase.from('avaliacoes').select('id').eq('professor_id', meuId);
         const totalProvas = (provas || []).length;
 
         // KPIs
-        document.getElementById('dashKPIs').innerHTML = `
-            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #667eea;">
-                <div style="font-size:28px; font-weight:bold; color:#667eea;">${listaTurmas.length}</div>
-                <div style="font-size:12px; color:#666;">🏫 Turmas</div>
-            </div>
-            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #10b981;">
-                <div style="font-size:28px; font-weight:bold; color:#10b981;">${totalProvas}</div>
-                <div style="font-size:12px; color:#666;">📝 Provas</div>
-            </div>
-            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #f59e0b;">
-                <div style="font-size:28px; font-weight:bold; color:#f59e0b;">${totalApoio}</div>
-                <div style="font-size:12px; color:#666;">👥 Apoio</div>
-            </div>
-            <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #8b5cf6;">
-                <div style="font-size:28px; font-weight:bold; color:#8b5cf6;">${totalAEE}</div>
-                <div style="font-size:12px; color:#666;">🧩 AEE</div>
-            </div>
-        `;
+        const elKPIs = document.getElementById('dashKPIs');
+        if (elKPIs) {
+            elKPIs.innerHTML = `
+                <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #667eea;">
+                    <div style="font-size:28px; font-weight:bold; color:#667eea;">${listaTurmas.length}</div>
+                    <div style="font-size:12px; color:#666;">🏫 Turmas</div>
+                </div>
+                <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #10b981;">
+                    <div style="font-size:28px; font-weight:bold; color:#10b981;">${totalProvas}</div>
+                    <div style="font-size:12px; color:#666;">📝 Provas</div>
+                </div>
+                <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #f59e0b;">
+                    <div style="font-size:28px; font-weight:bold; color:#f59e0b;">${totalApoio}</div>
+                    <div style="font-size:12px; color:#666;">👥 Apoio</div>
+                </div>
+                <div style="background:white; padding:18px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #8b5cf6;">
+                    <div style="font-size:28px; font-weight:bold; color:#8b5cf6;">${totalAEE}</div>
+                    <div style="font-size:12px; color:#666;">🧩 AEE</div>
+                </div>
+            `;
+        }
 
         // Alertas
-        let alertasHTML = '';
-        if (peisVencidos > 0) {
-            alertasHTML += `<div style="background:#fee2e2; padding:15px; border-radius:8px; border-left:4px solid #dc3545; margin-bottom:12px;">
-                <strong style="color:#991b1b;">⚠️ ${peisVencidos} PEI(s) com revisão vencida!</strong>
-                <div style="font-size:13px; color:#991b1b; margin-top:4px;">Verifique em <a href="#" onclick="navegarPara('view-inclusao-relatorios'); return false;" style="color:#991b1b; text-decoration:underline;">Relatórios de Inclusão</a>.</div>
-            </div>`;
+        const elAlertas = document.getElementById('dashAlertas');
+        if (elAlertas) {
+            let alertasHTML = '';
+            if (peisVencidos > 0) {
+                alertasHTML += `<div style="background:#fee2e2; padding:15px; border-radius:8px; border-left:4px solid #dc3545; margin-bottom:12px;">
+                    <strong style="color:#991b1b;">⚠️ ${peisVencidos} PEI(s) com revisão vencida!</strong>
+                    <div style="font-size:13px; color:#991b1b; margin-top:4px;">Verifique em <a href="#" onclick="navegarPara('view-inclusao-relatorios'); return false;" style="color:#991b1b; text-decoration:underline;">Relatórios de Inclusão</a>.</div>
+                </div>`;
+            }
+            elAlertas.innerHTML = alertasHTML;
         }
-        document.getElementById('dashAlertas').innerHTML = alertasHTML;
 
         // Turmas
-        if (listaTurmas.length === 0) {
-            document.getElementById('dashTurmas').innerHTML = '<p style="color:#666; text-align:center;">Nenhuma turma cadastrada.</p>';
-        } else {
-            const mapaApoio = {}, mapaAEE = {};
-            (casosApoio || []).forEach(c => { mapaApoio[c.turma_id] = (mapaApoio[c.turma_id] || 0) + 1; });
-            (casosAEE || []).forEach(c => { mapaAEE[c.turma_id] = (mapaAEE[c.turma_id] || 0) + 1; });
+        const elTurmas = document.getElementById('dashTurmas');
+        if (elTurmas) {
+            if (listaTurmas.length === 0) {
+                elTurmas.innerHTML = '<p style="color:#666; text-align:center;">Nenhuma turma cadastrada.</p>';
+            } else {
+                const mapaApoio = {}, mapaAEE = {};
+                (casosApoio || []).forEach(c => { mapaApoio[c.turma_id] = (mapaApoio[c.turma_id] || 0) + 1; });
+                (casosAEE || []).forEach(c => { mapaAEE[c.turma_id] = (mapaAEE[c.turma_id] || 0) + 1; });
 
-            document.getElementById('dashTurmas').innerHTML = listaTurmas.map(t => {
-                const apoio = mapaApoio[t.id] || 0;
-                const aee = mapaAEE[t.id] || 0;
-                const temAlgo = apoio > 0 || aee > 0;
-                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px solid #f0f0f0; ${temAlgo ? 'background:#f9fafb;' : ''}">
-                    <div style="font-weight:600; color:#333;">🏫 ${t.nome}</div>
-                    <div style="display:flex; gap:10px; font-size:12px;">
-                        ${apoio > 0 ? `<span style="background:#f59e0b; color:white; padding:3px 8px; border-radius:10px;">👥 ${apoio} apoio</span>` : ''}
-                        ${aee > 0 ? `<span style="background:#8b5cf6; color:white; padding:3px 8px; border-radius:10px;">🧩 ${aee} AEE</span>` : ''}
-                        ${!temAlgo ? '<span style="color:#10b981;">✓ Sem acompanhamento</span>' : ''}
-                    </div>
-                </div>`;
-            }).join('');
+                elTurmas.innerHTML = listaTurmas.map(t => {
+                    const apoio = mapaApoio[t.id] || 0;
+                    const aee = mapaAEE[t.id] || 0;
+                    const temAlgo = apoio > 0 || aee > 0;
+                    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px solid #f0f0f0; ${temAlgo ? 'background:#f9fafb;' : ''}">
+                        <div style="font-weight:600; color:#333;">🏫 ${t.nome}</div>
+                        <div style="display:flex; gap:10px; font-size:12px;">
+                            ${apoio > 0 ? `<span style="background:#f59e0b; color:white; padding:3px 8px; border-radius:10px;">👥 ${apoio} apoio</span>` : ''}
+                            ${aee > 0 ? `<span style="background:#8b5cf6; color:white; padding:3px 8px; border-radius:10px;">🧩 ${aee} AEE</span>` : ''}
+                            ${!temAlgo ? '<span style="color:#10b981;">✓ Sem acompanhamento</span>' : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
         }
 
-        console.log('✅ [DASH] Carregado!');
+        console.log('✅ [DASH] Carregado com sucesso!');
     } catch (e) {
         console.error('❌ [DASH] Erro:', e);
     }
@@ -6053,25 +6070,37 @@ async function carregarDashboard() {
 
 window.carregarDashboard = carregarDashboard;
 
-// 🎯 NUCLEAR v2: Força Dashboard DEPOIS que o isolarView rodou
-setTimeout(() => {
-    const viewSalva = localStorage.getItem('view_inicial');
-    const viewAtiva = document.querySelector('.view[style*="block"]');
+// 🎯 NUCLEAR v3: Espera o ID e garante Dashboard fixo
+(function forcarDashboardDefinitivo() {
+    console.log('🎯 [NUCLEAR v3] Iniciando...');
     
-    console.log('🎯 [NUCLEAR v2] View ativa:', viewAtiva?.id, '| Salva:', viewSalva);
-    
-    if (viewSalva && viewAtiva && viewAtiva.id !== viewSalva) {
-        console.log('🎯 [NUCLEAR v2] Corrigindo para:', viewSalva);
-        if (typeof isolarView === 'function') {
-            isolarView(viewSalva);
-        } else if (typeof navegarPara === 'function') {
-            navegarPara(viewSalva);
+    // Espera o ID ficar disponível
+    const verificar = setInterval(() => {
+        const meuId = localStorage.getItem('sb_uid');
+        if (!meuId) return;
+        
+        clearInterval(verificar);
+        console.log('🎯 [NUCLEAR v3] ID disponível:', meuId);
+        
+        // Força o Dashboard
+        localStorage.setItem('view_inicial', 'view-dashboard');
+        
+        // Esconde todas as views
+        document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+        
+        // Mostra o dashboard
+        const dash = document.getElementById('view-dashboard');
+        if (dash) {
+            dash.style.display = 'block';
+            console.log('✅ [NUCLEAR v3] Dashboard ativado!');
+            
+            // Carrega os dados
+            setTimeout(() => {
+                if (typeof carregarDashboard === 'function') carregarDashboard();
+            }, 300);
         }
-    }
+    }, 200);
     
-    if (viewSalva === 'view-dashboard') {
-        setTimeout(() => {
-            if (typeof carregarDashboard === 'function') carregarDashboard();
-        }, 500);
-    }
-}, 800);
+    // Timeout de segurança (para o setInterval não rodar para sempre)
+    setTimeout(() => clearInterval(verificar), 10000);
+})();
