@@ -2264,12 +2264,10 @@ async function gerarAtividadeAdaptada() {
         return;
     }
 
-    // Mostra loading
     document.getElementById('iaLoadingAEE').style.display = 'block';
     document.getElementById('iaResultadoAEE').style.display = 'none';
 
     try {
-        // Chama o backend Flask (mesmo endpoint do Apoio)
         const response = await fetch(API_BASE_URL + '/api/gerar_atividade_adaptada', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
