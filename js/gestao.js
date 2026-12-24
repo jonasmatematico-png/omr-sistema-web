@@ -20,18 +20,15 @@ const TODOS_OS_MODULOS = [
 
 // 1. CARREGA A LISTA DE USUÁRIOS NA TELA
 async function carregarListaUsuarios() {
-    return;
     const container = document.getElementById('listaUsuariosGestao');
     if (!token || !userEmail) { container.innerHTML = '<p style="text-align:center; color:#999;">Faça login para acessar.</p>'; return; }
     
     const EMAIL_ADMIN_MASTER = 'jonasmatematico@yahoo.com.br';
     if (userEmail !== EMAIL_ADMIN_MASTER) { 
-        container.innerHTML = '<div style="padding:20px; background:#ffe6e6; border:1px solid #dc3545; border-radius:8px; text-align:center;"><strong>🚫 Acesso Negado</strong><br>Você não é administrador deste sistema.</div>'; 
-        return; 
+        container.innerHTML = '<div style="padding:20px; background:#ffe6e6; border:1px solid #dc3545; border-radius:8px; text-align:center;"><strong>🚫 Acesso Negado</strong><br>Você não é administrador deste sistema.</div>';
     }
     
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando lista de usuários...</p>';
-    return;
     
     try {
         // Busca apenas o básico para montar a tabela. Os detalhes são buscados ao clicar em "Editar"

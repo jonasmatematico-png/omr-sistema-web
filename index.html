@@ -3411,59 +3411,117 @@
             <div id="view-gestao" class="view">
                 <h2 style="color:#4A148C; margin-bottom:20px;">🎯 Painel do Gestor Master</h2>
 
-                <!-- KPIs Globais -->
+                <!-- KPIs (meu) -->
                 <div id="gestaoKPIs"
                     style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:15px; margin-bottom:25px;">
                     <p style="text-align:center; color:#666; grid-column:1/-1;">⏳ Carregando métricas...</p>
                 </div>
 
-                <!-- Acesso Rápido -->
+                <!-- Acesso rápido (meu) -->
                 <div
                     style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;">
                     <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">⚡ Módulos Principais</h3>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:15px;">
                         <button onclick="navegarPara('view-planejamento')"
-                            style="padding:20px; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(102,126,234,0.3);">
-                            📅 Planejamento
-                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Bimestral, semanal e aula</div>
-                        </button>
+                            style="padding:20px; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left;">📅
+                            Planejamento<div style="font-size:12px; opacity:0.9; margin-top:5px;">Bimestral, semanal e
+                                aula</div></button>
                         <button onclick="navegarPara('view-hoje')"
-                            style="padding:20px; background:linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(245,87,108,0.3);">
-                            ⚡ Fluxo Diário
-                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Rotina e atividades do dia</div>
-                        </button>
+                            style="padding:20px; background:linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left;">⚡
+                            Fluxo Diário<div style="font-size:12px; opacity:0.9; margin-top:5px;">Rotina e atividades do
+                                dia</div></button>
                         <button onclick="navegarPara('view-inclusao-colaboracao')"
-                            style="padding:20px; background:linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(79,172,254,0.3);">
-                            🧩 Inclusão / AEE
-                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Perfis, PEI, colaboração</div>
-                        </button>
+                            style="padding:20px; background:linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left;">🧩
+                            Inclusão / AEE<div style="font-size:12px; opacity:0.9; margin-top:5px;">Perfis, PEI,
+                                colaboração</div></button>
                         <button onclick="navegarPara('view-apoio-relatorios')"
-                            style="padding:20px; background:linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(67,233,123,0.3);">
-                            📊 Resultados
-                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Relatórios e métricas</div>
-                        </button>
+                            style="padding:20px; background:linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left;">📊
+                            Resultados<div style="font-size:12px; opacity:0.9; margin-top:5px;">Relatórios e métricas
+                            </div></button>
                         <button onclick="navegarPara('view-apoio-alunos')"
-                            style="padding:20px; background:linear-gradient(135deg, #fa709a 0%, #fee140 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(250,112,154,0.3);">
-                            👥 Apoio Pedagógico
-                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Casos e reforço</div>
-                        </button>
+                            style="padding:20px; background:linear-gradient(135deg, #fa709a 0%, #fee140 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left;">👥
+                            Apoio Pedagógico<div style="font-size:12px; opacity:0.9; margin-top:5px;">Casos e reforço
+                            </div></button>
                     </div>
                 </div>
 
-                <!-- Gestão de Usuários -->
+                <!-- Cadastro de professor (SEU, original) -->
                 <div
                     style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;">
-                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">👥 Gestão de Usuários</h3>
-                    <div id="gestaoUsuarios">
-                        <p style="text-align:center; color:#666;">⏳ Carregando usuários...</p>
+                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">➕ Cadastrar Novo Professor</h3>
+                    <div
+                        style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end;">
+                        <div><label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Nome
+                                Completo</label><input type="text" id="gestaoNome" placeholder="Ex: Maria Silva"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                        </div>
+                        <div><label
+                                style="display:block; font-size:13px; color:#666; margin-bottom:5px;">E-mail</label><input
+                                type="email" id="gestaoEmail" placeholder="email@exemplo.com"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                        </div>
+                        <div><label
+                                style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Senha</label><input
+                                type="password" id="gestaoSenha" placeholder="Mín. 6 caracteres"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                        </div>
+                        <div><label
+                                style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Tipo</label><select
+                                id="gestaoTipo"
+                                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; box-sizing:border-box;">
+                                <option value="professor">👨‍🏫 Professor</option>
+                                <option value="coordenador">📋 Coordenador</option>
+                                <option value="admin">🔑 Admin</option>
+                            </select></div>
+                        <button onclick="cadastrarProfessorViaAPI()"
+                            style="padding:11px 20px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">✅
+                            Cadastrar</button>
                     </div>
                 </div>
 
-                <!-- Módulos do Gestor -->
+                <!-- Tabela de usuários (SEU, original - o gestao.js preenche) -->
+                <div
+                    style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;">
+                    <h3 style="margin:0 0 10px 0; color:#4A148C; font-size:18px;">👥 Gestão de Usuários</h3>
+                    <div id="listaUsuariosGestao">
+                        <p style="text-align:center; color:#666;">⏳ Carregando...</p>
+                    </div>
+                </div>
+
+                <!-- Meus módulos (meu) -->
                 <div style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08);">
-                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">🔑 Meus Módulos de Acesso</h3>
+                    <h3 style="margin:0 0 15px 0; color:#4A148C; font-size:18px;">🔑 Meus Módulos de Acesso</h3>
                     <div id="gestaoModulos">
                         <p style="text-align:center; color:#666;">⏳ Carregando...</p>
+                    </div>
+                </div>
+
+                <!-- MODAL DE EDIÇÃO POR CHECKBOXES (SEU, original) -->
+                <div id="modalEditPerfil"
+                    style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); z-index:99999; display:none; align-items:center; justify-content:center;">
+                    <div
+                        style="background:white; padding:25px; border-radius:12px; width:90%; max-width:650px; max-height:88vh; overflow-y:auto; box-shadow:0 10px 40px rgba(0,0,0,0.3);">
+                        <h3 style="margin:0 0 5px 0; color:#4A148C;">⚙️ Editar Permissões</h3>
+                        <p style="margin:0 0 15px 0; color:#666; font-size:14px;">
+                            <strong id="nomeUsuarioEditando">-</strong>
+                            <span style="color:#999;"> • </span>
+                            <span id="emailUsuarioEditando">-</span>
+                        </p>
+                        <h4 style="margin:15px 0 8px 0; color:#4A148C; font-size:15px;">📦 Módulos de Acesso</h4>
+                        <div id="listaModulosCheckbox"
+                            style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; margin-bottom:20px;">
+                        </div>
+                        <h4 style="margin:15px 0 8px 0; color:#4A148C; font-size:15px;">🏫 Turmas Permitidas</h4>
+                        <div id="listaTurmasCheckbox"
+                            style="max-height:220px; overflow-y:auto; border:1px solid #eee; border-radius:8px; padding:8px; margin-bottom:20px;">
+                        </div>
+                        <div style="display:flex; gap:10px; justify-content:flex-end;">
+                            <button onclick="fecharModal('modalEditPerfil')"
+                                style="padding:10px 20px; background:#e5e7eb; color:#333; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Cancelar</button>
+                            <button id="btnSalvarPerfil" onclick="salvarPerfilCompleto()"
+                                style="padding:10px 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">💾
+                                SALVAR ALTERAÇÕES</button>
+                        </div>
                     </div>
                 </div>
             </div>
