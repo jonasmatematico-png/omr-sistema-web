@@ -212,47 +212,38 @@ aside.sidebar.recolhido > * {
     display: none !important;
 }
 
-/* Botão ☰ flutuante */
+/* Botão ☰ SEMPRE visível */
 #btnToggleMenu {
     position: fixed;
-    top: 15px;
-    left: 15px;
+    top: 12px;
+    left: 212px;           /* expandido: canto direito do menu (260px) */
     z-index: 10000;
     background: #4A148C;
     color: white;
     border: none;
     border-radius: 8px;
-    width: 40px;
-    height: 40px;
-    font-size: 20px;
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    display: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    display: block;        /* ✅ SEMPRE visível */
     transition: all 0.3s ease;
 }
 
 #btnToggleMenu:hover {
     background: #6A1B9A;
-    transform: scale(1.05);
+    transform: scale(1.08);
 }
 
-/* Mostra o botão quando menu recolhido */
+/* Recolhido: botão migra para o canto esquerdo da tela */
 body.menu-recolhido #btnToggleMenu {
-    display: block !important;
+    left: 12px;
 }
 
-/* Em telas pequenas: menu sempre recolhido */
+/* Em telas pequenas: botão sempre no canto esquerdo */
 @media (max-width: 768px) {
-    aside.sidebar {
-        flex: 0 0 0px !important;
-        width: 0 !important;
-        min-width: 0 !important;
-        max-width: 0 !important;
-    }
-    aside.sidebar > * {
-        display: none !important;
-    }
     #btnToggleMenu {
-        display: block !important;
+        left: 12px !important;
     }
 }

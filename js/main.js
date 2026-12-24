@@ -6195,31 +6195,50 @@ window.toggleMenu = toggleMenu;
 setTimeout(aplicarEstadoMenu, 500);
 
 // ========================================================================
-// 🎯 Esconde a seção "OUTROS SISTEMAS" (Caixa CCB) quando logado
+// 🎯 Esconde "OUTROS SISTEMAS / Caixa CCB" quando logado (v2 - observer)
 // ========================================================================
 function esconderOutrosSistemas() {
     const logado = !!localStorage.getItem('sb_uid');
-    console.log('🔔 [CCB] Logado?', logado);
-    
-    if (!logado) return; // na tela de login: deixa visível
-    
-    // 1. Esconde links que apontam para caixa-ccb
+    if (!logado) return;
+
+    let achou = 0;
+
+    // 1. Links diretos
     document.querySelectorAll('a[href*="caixa-ccb"]').forEach(el => {
-        el.style.display = 'none';
+        el.style.display = 'none'; achou++;
     });
-    
-    // 2. Esconde o título "OUTROS SISTEMAS" e o container dele
-    [...document.querySelectorAll('aside.sidebar *')].forEach(el => {
-        if (el.children.length === 0 && /outros\s+sistemas/i.test(el.textContent || '')) {
-            el.style.display = 'none';
-            const box = el.closest('div, section') || el.parentElement;
-            if (box) box.style.display = 'none';
+
+    // 2. Qualquer elemento cujo texto exato seja "Caixa CCB"
+    document.querySelectorAll('aside.sidebar div, aside.sidebar span, aside.sidebar a, aside.sidebar button').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (/^caixa\s*ccb$/i.test(t)) {
+            el.style.display = 'none'; achou++;
         }
     });
+
+    // 3. Título "OUTROS SISTEMAS" + container
+    document.querySelectorAll('aside.sidebar *').forEach(el => {
+        if (el.children.length === 0 && /outros\s+sistemas/i.test(el.textContent || '')) {
+            el.style.display = 'none';
+            const box = el.closest('div, section');
+            if (box) box.style.display = 'none';
+            achou++;
+        }
+    });
+
+    if (achou > 0) console.log('🔔 [CCB] Escondidos:', achou, 'elementos');
 }
 
-// Roda após o login e após os atalhos renderizarem
-setTimeout(esconderOutrosSistemas, 1500);
-setTimeout(esconderOutrosSistemas, 3000); // reforço (atalhos.js pode demorar)
+// Observer: dispara SEMPRE que o menu mudar (atalhos.js renderizar, etc.)
+const menuObs = new MutationObserver(() => esconderOutrosSistemas());
+setTimeout(() => {
+    const aside = document.querySelector('aside.sidebar');
+    if (aside) menuObs.observe(aside, { childList: true, subtree: true });
+    esconderOutrosSistemas();
+}, 1000);
+
+// Reforços
+setTimeout(esconderOutrosSistemas, 4000);
+setTimeout(esconderOutrosSistemas, 8000);
 
 window.esconderOutrosSistemas = esconderOutrosSistemas;
