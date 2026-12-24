@@ -188,42 +188,64 @@ body.omr-menu-v2 .omr-solo .omr-folha:hover { border-color: rgba(var(--g), .5); 
     body.omr-menu-v2 .content { padding: 0 !important; }
 }
 
-/* 🎯 Menu lateral recolhível */
-#menuLateral {
-    transition: transform 0.3s ease;
+/* ====================================================================
+   ☰ MENU LATERAL RECOLHÍVEL (v1 - 24/12/2026)
+   ==================================================================== */
+aside.sidebar {
+    transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
+    overflow: hidden;
+    min-width: 260px;
+}
+
+aside.sidebar.recolhido {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+}
+
+/* Esconde o conteúdo do menu quando recolhido */
+aside.sidebar.recolhido > * {
+    display: none !important;
+}
+
+/* Botão ☰ flutuante */
+#btnToggleMenu {
     position: fixed;
-    left: 0;
-    top: 0;
-    height: 100vh;
-    z-index: 9999;
-    width: 260px;
+    top: 15px;
+    left: 15px;
+    z-index: 10000;
+    background: #4A148C;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    display: none;
+    transition: all 0.3s ease;
 }
 
-#menuLateral.recolhido {
-    transform: translateX(-260px);
+#btnToggleMenu:hover {
+    background: #6A1B9A;
+    transform: scale(1.05);
 }
 
-#mainScreen {
-    transition: margin-left 0.3s ease;
-    margin-left: 260px;
-}
-
-#mainScreen.menu-recolhido {
-    margin-left: 0;
-}
-
-/* Botão ☰ visível quando menu recolhido */
+/* Mostra o botão quando menu recolhido */
 body.menu-recolhido #btnToggleMenu {
     display: block !important;
 }
 
 /* Em telas pequenas: menu sempre recolhido */
 @media (max-width: 768px) {
-    #menuLateral {
-        transform: translateX(-260px);
+    aside.sidebar {
+        width: 0 !important;
+        min-width: 0 !important;
     }
-    #mainScreen {
-        margin-left: 0;
+    aside.sidebar > * {
+        display: none !important;
     }
     #btnToggleMenu {
         display: block !important;

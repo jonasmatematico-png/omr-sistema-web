@@ -6140,17 +6140,15 @@ window.carregarDashboard = carregarDashboard;
 })();
 
 // ========================================================================
-// ☰ MENU LATERAL RECOLHÍVEL (automático para 32 itens!)
+// ☰ MENU LATERAL RECOLHÍVEL (v1 - 24/12/2026)
 // ========================================================================
 function toggleMenu() {
-    const menu = document.getElementById('menuLateral');
-    const main = document.getElementById('mainScreen');
+    const menu = document.querySelector('aside.sidebar');
     const body = document.body;
     
-    if (!menu || !main) return;
+    if (!menu) return;
     
     menu.classList.toggle('recolhido');
-    main.classList.toggle('menu-recolhido');
     body.classList.toggle('menu-recolhido');
     
     const estaRecolhido = menu.classList.contains('recolhido');
@@ -6160,11 +6158,10 @@ function toggleMenu() {
 }
 
 function aplicarEstadoMenu() {
-    const menu = document.getElementById('menuLateral');
-    const main = document.getElementById('mainScreen');
+    const menu = document.querySelector('aside.sidebar');
     const body = document.body;
     
-    if (!menu || !main) return;
+    if (!menu) return;
     
     const ehMobile = window.innerWidth <= 768;
     const salvo = localStorage.getItem('menu_recolhido');
@@ -6172,31 +6169,25 @@ function aplicarEstadoMenu() {
     
     if (deveRecolher) {
         menu.classList.add('recolhido');
-        main.classList.add('menu-recolhido');
         body.classList.add('menu-recolhido');
     }
 }
 
-// 🎯 AUTO-HIDE: detecta clique em QUALQUER item do menu (sem editar 32 itens!)
+// Auto-hide ao clicar em item do menu (mobile)
 document.addEventListener('click', function(e) {
-    // Procura se o clique foi dentro do menu lateral
-    const menu = document.getElementById('menuLateral');
+    const menu = document.querySelector('aside.sidebar');
     if (!menu) return;
     
-    // Se clicou em algo com onclick="navegarPara" ou data-view
     const itemMenu = e.target.closest('[onclick*="navegarPara"], [data-view], .omr-folha, .menu-item');
     
-    if (itemMenu && menu.contains(itemMenu)) {
-        // Se for mobile, recolhe automaticamente
-        if (window.innerWidth <= 768) {
-            setTimeout(() => {
-                if (!menu.classList.contains('recolhido')) {
-                    toggleMenu();
-                }
-            }, 300); // espera a navegação acontecer
-        }
+    if (itemMenu && menu.contains(itemMenu) && window.innerWidth <= 768) {
+        setTimeout(() => {
+            if (!menu.classList.contains('recolhido')) {
+                toggleMenu();
+            }
+        }, 300);
     }
-}, true); // true = captura na fase de captura (pega antes do onclick)
+}, true);
 
 window.toggleMenu = toggleMenu;
 
