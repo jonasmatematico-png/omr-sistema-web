@@ -178,12 +178,12 @@
                     <div class="omr-grupo-itens" id="omr-grupo-fluxo">
                         <div class="omr-grupo-inner">
                             <button type="button" class="menu-item omr-folha" data-view="view-hoje"
-                                onclick="navegarPara('view-dashboard', this); carregarTelaHoje();">
+                                onclick="navegarPara('view-hoje', this); carregarTelaHoje();">
                                 <span class="omr-folha-icone">📅</span> Tela "Hoje"
-                                <button class="btn btn-success" onclick="finalizarRegistroAula()"
-                                    style="background: #10b981;">
-                                    ✅ Finalizar Registro
-                                </button>
+                            </button>
+                            <button class="btn btn-success" onclick="finalizarRegistroAula()"
+                                style="background: #10b981;">
+                                ✅ Finalizar Registro
                             </button>
                         </div>
                     </div>
@@ -3409,38 +3409,62 @@
 
             <!-- VIEW: GESTÃO -->
             <div id="view-gestao" class="view">
-                <h2>👥 Gestão de Usuários</h2>
-                <div class="card">
-                    <h3>➕ Cadastrar Novo Professor</h3>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Nome Completo</label>
-                            <input type="text" id="gestaoNome" placeholder="Ex: Maria Silva">
-                        </div>
-                        <div class="form-group">
-                            <label>E-mail</label>
-                            <input type="email" id="gestaoEmail" placeholder="maria@escola.com">
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Senha Temporária</label>
-                            <input type="password" id="gestaoSenha" placeholder="Mínimo 6 caracteres">
-                        </div>
-                        <div class="form-group">
-                            <label>Tipo de Acesso</label>
-                            <select id="gestaoTipo">
-                                <option value="professor">Professor</option>
-                                <option value="admin">Administrador</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button class="btn btn-success" style="width: 100%;" onclick="cadastrarProfessorViaAPI()">🚀
-                        CADASTRAR PROFESSOR</button>
+                <h2 style="color:#4A148C; margin-bottom:20px;">🎯 Painel do Gestor Master</h2>
+
+                <!-- KPIs Globais -->
+                <div id="gestaoKPIs"
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:15px; margin-bottom:25px;">
+                    <p style="text-align:center; color:#666; grid-column:1/-1;">⏳ Carregando métricas...</p>
                 </div>
-                <div class="card">
-                    <h3>Usuários Cadastrados</h3>
-                    <div id="listaUsuariosGestao"></div>
+
+                <!-- Acesso Rápido -->
+                <div
+                    style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;">
+                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">⚡ Módulos Principais</h3>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:15px;">
+                        <button onclick="navegarPara('view-planejamento')"
+                            style="padding:20px; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(102,126,234,0.3);">
+                            📅 Planejamento
+                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Bimestral, semanal e aula</div>
+                        </button>
+                        <button onclick="navegarPara('view-hoje')"
+                            style="padding:20px; background:linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(245,87,108,0.3);">
+                            ⚡ Fluxo Diário
+                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Rotina e atividades do dia</div>
+                        </button>
+                        <button onclick="navegarPara('view-inclusao-colaboracao')"
+                            style="padding:20px; background:linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(79,172,254,0.3);">
+                            🧩 Inclusão / AEE
+                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Perfis, PEI, colaboração</div>
+                        </button>
+                        <button onclick="navegarPara('view-apoio-relatorios')"
+                            style="padding:20px; background:linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(67,233,123,0.3);">
+                            📊 Resultados
+                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Relatórios e métricas</div>
+                        </button>
+                        <button onclick="navegarPara('view-apoio-alunos')"
+                            style="padding:20px; background:linear-gradient(135deg, #fa709a 0%, #fee140 100%); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:600; font-size:15px; text-align:left; box-shadow:0 4px 12px rgba(250,112,154,0.3);">
+                            👥 Apoio Pedagógico
+                            <div style="font-size:12px; opacity:0.9; margin-top:5px;">Casos e reforço</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Gestão de Usuários -->
+                <div
+                    style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px;">
+                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">👥 Gestão de Usuários</h3>
+                    <div id="gestaoUsuarios">
+                        <p style="text-align:center; color:#666;">⏳ Carregando usuários...</p>
+                    </div>
+                </div>
+
+                <!-- Módulos do Gestor -->
+                <div style="background:white; padding:25px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+                    <h3 style="margin:0 0 20px 0; color:#4A148C; font-size:18px;">🔑 Meus Módulos de Acesso</h3>
+                    <div id="gestaoModulos">
+                        <p style="text-align:center; color:#666;">⏳ Carregando...</p>
+                    </div>
                 </div>
             </div>
 

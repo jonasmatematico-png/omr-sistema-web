@@ -5923,6 +5923,9 @@ console.log('✅ [IA] Funções de IA carregadas!');
         if (id === 'view-inclusao-relatorios' && typeof carregarRelatorioAEE === 'function') {
             carregarRelatorioAEE();
         }
+        if (id === 'view-gestao' && typeof carregarGestao === 'function') {
+            carregarGestao();
+        }
 
     });
 
@@ -5936,9 +5939,9 @@ var dashCarregado = false;
 
 async function carregarDashboard() {
     if (dashCarregado) { console.log('📊 [DASH] Já carregado, ignorando'); return; }
-    
+
     console.log('📊 [DASH] Carregando...');
-    
+
     // 🛡️ GUARDA: espera o ID estar disponível (até 5 segundos)
     let meuId = localStorage.getItem('sb_uid');
     let tentativas = 0;
@@ -5948,12 +5951,12 @@ async function carregarDashboard() {
         meuId = localStorage.getItem('sb_uid');
         tentativas++;
     }
-    
+
     if (!meuId) {
         console.error('❌ [DASH] ID não disponível após 5s, abortando');
         return;
     }
-    
+
     dashCarregado = true;
     const meuEmail = localStorage.getItem('sb_email') || 'professor';
 
@@ -6076,66 +6079,66 @@ window.carregarDashboard = carregarDashboard;
 // ========================================================================
 (function forcarDashboardDefinitivo() {
     console.log('🎯 [NUCLEAR v4] Ativando proteção...');
-    
+
     const viewBloqueada = 'view-provas';
     const tempoProtecao = 15000; // 15 segundos
     const inicio = Date.now();
-    
+
     // Guarda as funções originais
     const isolarViewOriginal = window.isolarView;
     const navegarParaOriginal = window.navegarPara;
-    
+
     // Sobrescreve isolarView
-    window.isolarView = function(viewId) {
+    window.isolarView = function (viewId) {
         const ehCliqueManual = (new Error().stack || '').includes('onclick');
         const tempoPassou = Date.now() - inicio > tempoProtecao;
-        
+
         if (viewId === viewBloqueada && !ehCliqueManual && !tempoPassou) {
             console.log('🚫 [BLOQUEIO] isolarView(' + viewId + ') AUTOMÁTICO bloqueado!');
             return;
         }
         if (isolarViewOriginal) return isolarViewOriginal(viewId);
     };
-    
+
     // Sobrescreve navegarPara
-    window.navegarPara = function(viewId) {
+    window.navegarPara = function (viewId) {
         const ehCliqueManual = (new Error().stack || '').includes('onclick');
         const tempoPassou = Date.now() - inicio > tempoProtecao;
-        
+
         if (viewId === viewBloqueada && !ehCliqueManual && !tempoPassou) {
             console.log('🚫 [BLOQUEIO] navegarPara(' + viewId + ') AUTOMÁTICO bloqueado!');
             return;
         }
         if (navegarParaOriginal) return navegarParaOriginal(viewId);
     };
-    
+
     // Espera o ID e força o Dashboard
     const verificar = setInterval(() => {
         const meuId = localStorage.getItem('sb_uid');
         if (!meuId) return;
-        
+
         clearInterval(verificar);
         console.log('🎯 [NUCLEAR v4] ID disponível, ativando Dashboard...');
-        
+
         localStorage.setItem('view_inicial', 'view-dashboard');
-        
+
         // Esconde todas as views
         document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-        
+
         // Mostra o dashboard
         const dash = document.getElementById('view-dashboard');
         if (dash) {
             dash.style.display = 'block';
             console.log('✅ [NUCLEAR v4] Dashboard ativado!');
-            
+
             setTimeout(() => {
                 if (typeof carregarDashboard === 'function') carregarDashboard();
             }, 300);
         }
     }, 200);
-    
+
     setTimeout(() => clearInterval(verificar), 10000);
-    
+
     console.log('🔒 [NUCLEAR v4] Proteção ativa por 15 segundos (permite cliques manuais)');
 })();
 
@@ -6195,11 +6198,11 @@ window.esconderOutrosSistemas = esconderOutrosSistemas;
 function toggleMenu(forcarEstado) {
     const aside = document.querySelector('aside.sidebar');
     if (!aside) { console.log('❌ [MENU] aside.sidebar não encontrado'); return; }
-    
+
     // Estado atual: recolhido?
     const estaRecolhido = aside.dataset.recolhido === '1';
     const novoEstado = (forcarEstado !== undefined) ? forcarEstado : !estaRecolhido;
-    
+
     if (novoEstado) {
         // 🎯 RECOLHER: style inline vence qualquer classe/CSS
         aside.style.setProperty('width', '0px', 'important');
@@ -6222,7 +6225,7 @@ function toggleMenu(forcarEstado) {
         aside.style.removeProperty('border');
         aside.dataset.recolhido = '0';
     }
-    
+
     localStorage.setItem('menu_recolhido', novoEstado ? '1' : '0');
     console.log('☰ [MENU]', novoEstado ? 'Recolhido ✅' : 'Expandido ✅');
 }
@@ -6230,7 +6233,7 @@ function toggleMenu(forcarEstado) {
 // 🎯 Garante que o botão ☰ SEMPRE apareça (via JS, não CSS)
 function garantirBotaoMenu() {
     let btn = document.getElementById('btnToggleMenu');
-    
+
     if (!btn) {
         // Se não existe no HTML, CRIA na hora
         btn = document.createElement('button');
@@ -6241,7 +6244,7 @@ function garantirBotaoMenu() {
         document.body.appendChild(btn);
         console.log('✅ [MENU] Botão ☰ criado via JS!');
     }
-    
+
     // Força visibilidade com style inline
     btn.style.setProperty('position', 'fixed', 'important');
     btn.style.setProperty('top', '12px', 'important');
@@ -6257,7 +6260,7 @@ function garantirBotaoMenu() {
     btn.style.setProperty('cursor', 'pointer', 'important');
     btn.style.setProperty('box-shadow', '0 2px 8px rgba(0,0,0,0.3)', 'important');
     btn.style.setProperty('display', 'block', 'important');
-    
+
     // Move o botão conforme estado do menu
     const aside = document.querySelector('aside.sidebar');
     if (aside && aside.dataset.recolhido === '1') {
@@ -6275,13 +6278,13 @@ setTimeout(() => {
 
 // Reajusta o botão quando o menu recolhe/expande
 const _toggleOriginal = toggleMenu;
-window.toggleMenu = function(forcar) {
+window.toggleMenu = function (forcar) {
     _toggleOriginal(forcar);
     setTimeout(garantirBotaoMenu, 50);
 };
 
 // Auto-hide em mobile ao clicar em item
-document.addEventListener('click', function(e) {
+document.addEventListener('click', function (e) {
     if (window.innerWidth > 768) return;
     const aside = document.querySelector('aside.sidebar');
     if (!aside) return;
@@ -6290,3 +6293,99 @@ document.addEventListener('click', function(e) {
         setTimeout(() => toggleMenu(true), 300);
     }
 }, true);
+
+// ========================================================================
+// 🎯 GESTOR MASTER — Painel completo
+// ========================================================================
+async function carregarGestao() {
+    console.log('🎯 [GESTAO] Carregando painel do gestor...');
+
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+
+    try {
+        // 1. KPIs Globais (contagens)
+        const [turmas, alunos, apoio, aee] = await Promise.all([
+            supabase.from('turmas').select('id', { count: 'exact', head: true }),
+            supabase.from('alunos').select('id', { count: 'exact', head: true }),
+            supabase.from('apoio_pedagogico').select('id', { count: 'exact', head: true }),
+            supabase.from('aee_casos').select('id', { count: 'exact', head: true })
+        ]);
+
+        const elKPIs = document.getElementById('gestaoKPIs');
+        if (elKPIs) {
+            elKPIs.innerHTML = `
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #667eea;">
+                    <div style="font-size:32px; font-weight:bold; color:#667eea;">${turmas.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🏫 Turmas</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #10b981;">
+                    <div style="font-size:32px; font-weight:bold; color:#10b981;">${alunos.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🎓 Alunos</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #f59e0b;">
+                    <div style="font-size:32px; font-weight:bold; color:#f59e0b;">${apoio.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">👥 Apoio</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #ec4899;">
+                    <div style="font-size:32px; font-weight:bold; color:#ec4899;">${aee.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🧩 AEE</div>
+                </div>
+            `;
+        }
+
+        // 2. Lista de Professores (tabela)
+        const { data: profs } = await supabase.from('professores').select('id, nome, email, modulos').order('nome');
+        const elUsuarios = document.getElementById('gestaoUsuarios');
+
+        if (elUsuarios) {
+            if (!profs || profs.length === 0) {
+                elUsuarios.innerHTML = '<p style="color:#666; text-align:center;">Nenhum professor cadastrado.</p>';
+            } else {
+                elUsuarios.innerHTML = `
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f9fafb; border-bottom:2px solid #e5e7eb;">
+                                <th style="padding:12px; text-align:left; font-size:13px; color:#666;">Nome</th>
+                                <th style="padding:12px; text-align:left; font-size:13px; color:#666;">Email</th>
+                                <th style="padding:12px; text-align:left; font-size:13px; color:#666;">Módulos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${profs.map(p => `
+                                <tr style="border-bottom:1px solid #f0f0f0;">
+                                    <td style="padding:12px; font-weight:600;">${p.nome || '-'}</td>
+                                    <td style="padding:12px; color:#666; font-size:13px;">${p.email || '-'}</td>
+                                    <td style="padding:12px;">
+                                        <span style="background:#e0e7ff; color:#4A148C; padding:3px 8px; border-radius:10px; font-size:11px;">
+                                            ${Array.isArray(p.modulos) ? p.modulos.length : 0} módulos
+                                        </span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            }
+        }
+
+        // 3. Módulos do gestor logado
+        const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
+        const elModulos = document.getElementById('gestaoModulos');
+        if (elModulos) {
+            if (modulos.length === 0) {
+                elModulos.innerHTML = '<p style="color:#10b981; font-weight:600;">🔓 MODO GESTOR MASTER — Acesso total a todos os módulos!</p>';
+            } else {
+                elModulos.innerHTML = modulos.map(m =>
+                    `<span style="display:inline-block; background:#e0e7ff; color:#4A148C; padding:6px 12px; border-radius:15px; margin:4px; font-size:13px;">✅ ${m}</span>`
+                ).join('');
+            }
+        }
+
+        console.log('✅ [GESTAO] Painel carregado!');
+    } catch (e) {
+        console.error('❌ [GESTAO] Erro:', e);
+    }
+}
+
+window.carregarGestao = carregarGestao;
