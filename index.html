@@ -293,6 +293,19 @@
                         <span class="omr-folha-icone">👥</span> Gestão de Usuários
                     </button>
                 </div>
+                <button id="btnToggleMenu" onclick="toggleMenu()" style="
+                  background: #4A148C;
+                  color: white;
+                  border: none;
+                  border-radius: 8px;
+                  width: 40px;
+                  height: 40px;
+                  font-size: 20px;
+                  cursor: pointer;
+                  margin: 10px;
+                  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                  display: none;
+                ">☰</button>
             </nav>
 
             <div class="omr-drawer-rodape">
@@ -302,6 +315,22 @@
                 </div>
                 <button type="button" class="omr-sair" onclick="sair()">🚪 Sair da conta</button>
             </div>
+            <button id="btnToggleMenu" onclick="toggleMenu()" style="
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 10000;
+    background: #4A148C;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    cursor: pointer;
+    display: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+">☰</button>
         </aside>
 
         <!-- LADO DIREITO: ÁREA DE CONTEÚDO -->
@@ -4982,20 +5011,20 @@
         </div>
     </div>
 
-<script>
-// 🎯 FORÇA DASHBOARD COMO INICIAL (nuclear)
-window.addEventListener('load', function() {
-    setTimeout(function() {
-        const viewAtiva = document.querySelector('.view[style*="block"]');
-        if (!viewAtiva || viewAtiva.id === 'view-hoje') {
-            console.log('🎯 [FORÇA] Abrindo Dashboard...');
-            if (typeof navegarPara === 'function') {
-                navegarPara('view-dashboard');
-            }
-        }
-    }, 1000);
-});
-</script>
+    <script>
+        // 🎯 FORÇA DASHBOARD COMO INICIAL (nuclear)
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                const viewAtiva = document.querySelector('.view[style*="block"]');
+                if (!viewAtiva || viewAtiva.id === 'view-hoje') {
+                    console.log('🎯 [FORÇA] Abrindo Dashboard...');
+                    if (typeof navegarPara === 'function') {
+                        navegarPara('view-dashboard');
+                    }
+                }
+            }, 1000);
+        });
+    </script>
 
 
     <!-- ======================================================================== -->

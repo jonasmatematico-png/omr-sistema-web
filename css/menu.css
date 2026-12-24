@@ -187,3 +187,45 @@ body.omr-menu-v2 .omr-solo .omr-folha:hover { border-color: rgba(var(--g), .5); 
     .omr-fab, .omr-scrim, .omr-drawer, #meuRobo { display: none !important; }
     body.omr-menu-v2 .content { padding: 0 !important; }
 }
+
+/* 🎯 Menu lateral recolhível */
+#menuLateral {
+    transition: transform 0.3s ease;
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    z-index: 9999;
+    width: 260px;
+}
+
+#menuLateral.recolhido {
+    transform: translateX(-260px);
+}
+
+#mainScreen {
+    transition: margin-left 0.3s ease;
+    margin-left: 260px;
+}
+
+#mainScreen.menu-recolhido {
+    margin-left: 0;
+}
+
+/* Botão ☰ visível quando menu recolhido */
+body.menu-recolhido #btnToggleMenu {
+    display: block !important;
+}
+
+/* Em telas pequenas: menu sempre recolhido */
+@media (max-width: 768px) {
+    #menuLateral {
+        transform: translateX(-260px);
+    }
+    #mainScreen {
+        margin-left: 0;
+    }
+    #btnToggleMenu {
+        display: block !important;
+    }
+}
