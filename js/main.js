@@ -6139,60 +6139,6 @@ window.carregarDashboard = carregarDashboard;
     console.log('🔒 [NUCLEAR v4] Proteção ativa por 15 segundos (permite cliques manuais)');
 })();
 
-// ========================================================================
-// ☰ MENU LATERAL RECOLHÍVEL (v1 - 24/12/2026)
-// ========================================================================
-function toggleMenu() {
-    const menu = document.querySelector('aside.sidebar');
-    const body = document.body;
-    
-    if (!menu) return;
-    
-    menu.classList.toggle('recolhido');
-    body.classList.toggle('menu-recolhido');
-    
-    const estaRecolhido = menu.classList.contains('recolhido');
-    localStorage.setItem('menu_recolhido', estaRecolhido ? '1' : '0');
-    
-    console.log('☰ [MENU]', estaRecolhido ? 'Recolhido' : 'Expandido');
-}
-
-function aplicarEstadoMenu() {
-    const menu = document.querySelector('aside.sidebar');
-    const body = document.body;
-    
-    if (!menu) return;
-    
-    const ehMobile = window.innerWidth <= 768;
-    const salvo = localStorage.getItem('menu_recolhido');
-    const deveRecolher = ehMobile || salvo === '1';
-    
-    if (deveRecolher) {
-        menu.classList.add('recolhido');
-        body.classList.add('menu-recolhido');
-    }
-}
-
-// Auto-hide ao clicar em item do menu (mobile)
-document.addEventListener('click', function(e) {
-    const menu = document.querySelector('aside.sidebar');
-    if (!menu) return;
-    
-    const itemMenu = e.target.closest('[onclick*="navegarPara"], [data-view], .omr-folha, .menu-item');
-    
-    if (itemMenu && menu.contains(itemMenu) && window.innerWidth <= 768) {
-        setTimeout(() => {
-            if (!menu.classList.contains('recolhido')) {
-                toggleMenu();
-            }
-        }, 300);
-    }
-}, true);
-
-window.toggleMenu = toggleMenu;
-
-// Aplica o estado ao carregar
-setTimeout(aplicarEstadoMenu, 500);
 
 // ========================================================================
 // 🎯 Esconde "OUTROS SISTEMAS / Caixa CCB" quando logado (v2 - observer)
@@ -6242,3 +6188,105 @@ setTimeout(esconderOutrosSistemas, 4000);
 setTimeout(esconderOutrosSistemas, 8000);
 
 window.esconderOutrosSistemas = esconderOutrosSistemas;
+
+// ========================================================================
+// ☰ MENU LATERAL RECOLHÍVEL — v3 NUCLEAR (style inline, vence qualquer CSS)
+// ========================================================================
+function toggleMenu(forcarEstado) {
+    const aside = document.querySelector('aside.sidebar');
+    if (!aside) { console.log('❌ [MENU] aside.sidebar não encontrado'); return; }
+    
+    // Estado atual: recolhido?
+    const estaRecolhido = aside.dataset.recolhido === '1';
+    const novoEstado = (forcarEstado !== undefined) ? forcarEstado : !estaRecolhido;
+    
+    if (novoEstado) {
+        // 🎯 RECOLHER: style inline vence qualquer classe/CSS
+        aside.style.setProperty('width', '0px', 'important');
+        aside.style.setProperty('min-width', '0px', 'important');
+        aside.style.setProperty('max-width', '0px', 'important');
+        aside.style.setProperty('flex', '0 0 0px', 'important');
+        aside.style.setProperty('padding', '0', 'important');
+        aside.style.setProperty('overflow', 'hidden', 'important');
+        aside.style.setProperty('border', 'none', 'important');
+        aside.style.setProperty('transition', 'all 0.3s ease', 'important');
+        aside.dataset.recolhido = '1';
+    } else {
+        // 🎯 EXPANDIR: volta ao normal
+        aside.style.removeProperty('width');
+        aside.style.removeProperty('min-width');
+        aside.style.removeProperty('max-width');
+        aside.style.removeProperty('flex');
+        aside.style.removeProperty('padding');
+        aside.style.removeProperty('overflow');
+        aside.style.removeProperty('border');
+        aside.dataset.recolhido = '0';
+    }
+    
+    localStorage.setItem('menu_recolhido', novoEstado ? '1' : '0');
+    console.log('☰ [MENU]', novoEstado ? 'Recolhido ✅' : 'Expandido ✅');
+}
+
+// 🎯 Garante que o botão ☰ SEMPRE apareça (via JS, não CSS)
+function garantirBotaoMenu() {
+    let btn = document.getElementById('btnToggleMenu');
+    
+    if (!btn) {
+        // Se não existe no HTML, CRIA na hora
+        btn = document.createElement('button');
+        btn.id = 'btnToggleMenu';
+        btn.innerHTML = '☰';
+        btn.title = 'Mostrar/ocultar menu';
+        btn.onclick = () => toggleMenu();
+        document.body.appendChild(btn);
+        console.log('✅ [MENU] Botão ☰ criado via JS!');
+    }
+    
+    // Força visibilidade com style inline
+    btn.style.setProperty('position', 'fixed', 'important');
+    btn.style.setProperty('top', '12px', 'important');
+    btn.style.setProperty('left', '212px', 'important');
+    btn.style.setProperty('z-index', '999999', 'important');
+    btn.style.setProperty('background', '#4A148C', 'important');
+    btn.style.setProperty('color', 'white', 'important');
+    btn.style.setProperty('border', 'none', 'important');
+    btn.style.setProperty('border-radius', '8px', 'important');
+    btn.style.setProperty('width', '38px', 'important');
+    btn.style.setProperty('height', '38px', 'important');
+    btn.style.setProperty('font-size', '18px', 'important');
+    btn.style.setProperty('cursor', 'pointer', 'important');
+    btn.style.setProperty('box-shadow', '0 2px 8px rgba(0,0,0,0.3)', 'important');
+    btn.style.setProperty('display', 'block', 'important');
+    
+    // Move o botão conforme estado do menu
+    const aside = document.querySelector('aside.sidebar');
+    if (aside && aside.dataset.recolhido === '1') {
+        btn.style.setProperty('left', '12px', 'important');
+    }
+}
+
+// Aplica estado salvo + garante botão
+setTimeout(() => {
+    garantirBotaoMenu();
+    const salvo = localStorage.getItem('menu_recolhido');
+    if (salvo === '1') toggleMenu(true);
+    if (window.innerWidth <= 768) toggleMenu(true);
+}, 800);
+
+// Reajusta o botão quando o menu recolhe/expande
+const _toggleOriginal = toggleMenu;
+window.toggleMenu = function(forcar) {
+    _toggleOriginal(forcar);
+    setTimeout(garantirBotaoMenu, 50);
+};
+
+// Auto-hide em mobile ao clicar em item
+document.addEventListener('click', function(e) {
+    if (window.innerWidth > 768) return;
+    const aside = document.querySelector('aside.sidebar');
+    if (!aside) return;
+    const item = e.target.closest('[onclick*="navegarPara"], [data-view], .omr-folha');
+    if (item && aside.contains(item) && aside.dataset.recolhido !== '1') {
+        setTimeout(() => toggleMenu(true), 300);
+    }
+}, true);
