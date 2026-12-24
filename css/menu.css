@@ -189,22 +189,25 @@ body.omr-menu-v2 .omr-solo .omr-folha:hover { border-color: rgba(var(--g), .5); 
 }
 
 /* ====================================================================
-   ☰ MENU LATERAL RECOLHÍVEL (v1 - 24/12/2026)
+   ☰ MENU LATERAL RECOLHÍVEL v2 (flexbox-safe - 24/12/2026)
    ==================================================================== */
 aside.sidebar {
-    transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
+    transition: flex-basis 0.3s ease, width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
     overflow: hidden;
-    min-width: 260px;
 }
 
+/* 🎯 Recolhido: zera TUDO que o flexbox respeita */
 aside.sidebar.recolhido {
+    flex: 0 0 0px !important;
     width: 0 !important;
     min-width: 0 !important;
-    padding: 0 !important;
+    max-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
     border: none !important;
 }
 
-/* Esconde o conteúdo do menu quando recolhido */
+/* Esconde o conteúdo interno (não deixa forçar largura) */
 aside.sidebar.recolhido > * {
     display: none !important;
 }
@@ -241,8 +244,10 @@ body.menu-recolhido #btnToggleMenu {
 /* Em telas pequenas: menu sempre recolhido */
 @media (max-width: 768px) {
     aside.sidebar {
+        flex: 0 0 0px !important;
         width: 0 !important;
         min-width: 0 !important;
+        max-width: 0 !important;
     }
     aside.sidebar > * {
         display: none !important;

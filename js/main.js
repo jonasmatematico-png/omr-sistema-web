@@ -6193,3 +6193,33 @@ window.toggleMenu = toggleMenu;
 
 // Aplica o estado ao carregar
 setTimeout(aplicarEstadoMenu, 500);
+
+// ========================================================================
+// 🎯 Esconde a seção "OUTROS SISTEMAS" (Caixa CCB) quando logado
+// ========================================================================
+function esconderOutrosSistemas() {
+    const logado = !!localStorage.getItem('sb_uid');
+    console.log('🔔 [CCB] Logado?', logado);
+    
+    if (!logado) return; // na tela de login: deixa visível
+    
+    // 1. Esconde links que apontam para caixa-ccb
+    document.querySelectorAll('a[href*="caixa-ccb"]').forEach(el => {
+        el.style.display = 'none';
+    });
+    
+    // 2. Esconde o título "OUTROS SISTEMAS" e o container dele
+    [...document.querySelectorAll('aside.sidebar *')].forEach(el => {
+        if (el.children.length === 0 && /outros\s+sistemas/i.test(el.textContent || '')) {
+            el.style.display = 'none';
+            const box = el.closest('div, section') || el.parentElement;
+            if (box) box.style.display = 'none';
+        }
+    });
+}
+
+// Roda após o login e após os atalhos renderizarem
+setTimeout(esconderOutrosSistemas, 1500);
+setTimeout(esconderOutrosSistemas, 3000); // reforço (atalhos.js pode demorar)
+
+window.esconderOutrosSistemas = esconderOutrosSistemas;
