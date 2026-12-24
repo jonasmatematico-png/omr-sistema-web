@@ -6370,3 +6370,47 @@ if (typeof fecharModal !== 'function') {
         if (m) m.classList.remove('active');
     };
 }
+
+// ========================================================================
+// ✖️ pmCancelar — versão à prova de falhas (fecha o modal de qualquer jeito)
+// ========================================================================
+window.pmCancelar = function() {
+    console.log('✖️ [PERM] Cancelando edição de permissões...');
+    
+    const modal = document.getElementById('modalEditPerfil');
+    if (modal) {
+        // Remove a classe .active (usada pelo gestao.js)
+        modal.classList.remove('active');
+        // Força display:none (mata qualquer CSS que reabra)
+        modal.style.display = 'none';
+        // Volta o display padrão caso abra de novo via classe
+        setTimeout(() => { modal.style.display = ''; }, 50);
+    }
+    
+    // Limpa o estado de edição
+    if (typeof usuarioEmEdicaoId !== 'undefined') {
+        usuarioEmEdicaoId = null;
+    }
+    
+    // Restaura o botão salvar (caso tenha ficado travado)
+    const btn = document.getElementById('btnSalvarPerfil');
+    if (btn) {
+        btn.innerText = '💾 SALVAR ALTERAÇÕES';
+        btn.disabled = false;
+    }
+    
+    console.log('✅ [PERM] Modal fechado!');
+};
+
+// 🛡️ fecharModal genérico (usado pelo salvarPerfilCompleto do gestao.js)
+if (typeof window.fecharModal !== 'function') {
+    window.fecharModal = function(id) {
+        const m = document.getElementById(id);
+        if (m) {
+            m.classList.remove('active');
+            m.style.display = 'none';
+            setTimeout(() => { m.style.display = ''; }, 50);
+        }
+    };
+    console.log('✅ [PERM] fecharModal criado como fallback');
+}
