@@ -325,38 +325,3 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 /* Modal de edição de perfil */
 #modalEditPerfil { display: none; }
 #modalEditPerfil.active { display: flex !important; }
-
-/* ====================================================================
-   🎯 FIX: Botões do modal de permissões no RODAPÉ (não sobre a lista)
-   ==================================================================== */
-
-/* 1. O box interno do modal vira coluna flexível */
-#modalEditPerfil > div {
-    display: flex !important;
-    flex-direction: column !important;
-    max-height: 90vh !important;
-    overflow: hidden !important;
-}
-
-/* 2. A lista de turmas ganha scroll próprio (e não esmaga o rodapé) */
-#modalEditPerfil #listaTurmasCheckbox {
-    flex: 1 1 auto !important;
-    min-height: 150px !important;
-    max-height: 45vh !important;
-    overflow-y: auto !important;
-}
-
-/* 3. O container dos botões: para de flutuar, vira rodapé fixo */
-#modalEditPerfil > div > div:last-child {
-    position: static !important;
-    flex-shrink: 0 !important;
-    background: #fff !important;
-    border-top: 1px solid #eee !important;
-    padding-top: 15px !important;
-    margin-top: 15px !important;
-}
-
-/* 4. Se os botões tiverem sticky/absolute individual, neutraliza */
-#modalEditPerfil button {
-    position: static !important;
-}
