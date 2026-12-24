@@ -30,6 +30,7 @@ async function carregarListaUsuarios() {
     }
     
     container.innerHTML = '<p style="text-align:center; color:#666;">⏳ Carregando lista de usuários...</p>';
+    return;
     
     try {
         // Busca apenas o básico para montar a tabela. Os detalhes são buscados ao clicar em "Editar"

@@ -5923,8 +5923,11 @@ console.log('✅ [IA] Funções de IA carregadas!');
         if (id === 'view-inclusao-relatorios' && typeof carregarRelatorioAEE === 'function') {
             carregarRelatorioAEE();
         }
-        if (id === 'view-gestao' && typeof carregarGestao === 'function') {
-            carregarGestao();
+        if (id === 'view-gestao') {
+            // 🎯 Chama o NOVO painel (ignora o gestao.js legado)
+            if (typeof window.carregarGestao === 'function') {
+                window.carregarGestao();
+            }
         }
 
     });
