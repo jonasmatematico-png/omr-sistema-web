@@ -27,6 +27,7 @@ function navegarPara(viewId, btn) {
 
     // Gestão de Usuários
     if (viewId === 'view-gestao' && typeof carregarListaUsuarios === 'function') {
+        return;
         carregarListaUsuarios();
     }
 
@@ -6298,16 +6299,16 @@ document.addEventListener('click', function (e) {
 }, true);
 
 // ========================================================================
-// 🎯 GESTOR MASTER — Painel completo
+// 🎯 GESTOR MASTER — v2 (detecta tabela de professores automaticamente)
 // ========================================================================
 async function carregarGestao() {
     console.log('🎯 [GESTAO] Carregando painel do gestor...');
-
+    
     const meuId = localStorage.getItem('sb_uid');
     if (!meuId) return;
 
     try {
-        // 1. KPIs Globais (contagens)
+        // 1. KPIs Globais
         const [turmas, alunos, apoio, aee] = await Promise.all([
             supabase.from('turmas').select('id', { count: 'exact', head: true }),
             supabase.from('alunos').select('id', { count: 'exact', head: true }),
@@ -6337,14 +6338,30 @@ async function carregarGestao() {
             `;
         }
 
-        // 2. Lista de Professores (tabela)
-        const { data: profs } = await supabase.from('professores').select('id, nome, email, modulos').order('nome');
-        const elUsuarios = document.getElementById('gestaoUsuarios');
+        // 2. 🎯 DETECTA a tabela de professores automaticamente
+        let tabelaProf = null;
+        let profs = [];
+        for (const t of ['profiles', 'perfis', 'professores', 'usuarios']) {
+            const { data, error } = await supabase.from(t).select('*').limit(100);
+            if (!error && data) {
+                tabelaProf = t;
+                profs = data;
+                console.log(`✅ [GESTAO] Tabela encontrada: "${t}" com ${data.length} registros`);
+                break;
+            }
+        }
 
+        const elUsuarios = document.getElementById('gestaoUsuarios');
         if (elUsuarios) {
-            if (!profs || profs.length === 0) {
-                elUsuarios.innerHTML = '<p style="color:#666; text-align:center;">Nenhum professor cadastrado.</p>';
+            if (!tabelaProf || profs.length === 0) {
+                elUsuarios.innerHTML = '<p style="color:#666; text-align:center;">Nenhum professor encontrado. (Tabela testada: ' + (tabelaProf || 'nenhuma') + ')</p>';
             } else {
+                // 🎯 Detecta nomes das colunas (nome vs nome_completo vs full_name)
+                const c = profs[0];
+                const getNome = p => p.nome || p.nome_completo || p.full_name || p.name || '-';
+                const getEmail = p => p.email || '-';
+                const getMod = p => Array.isArray(p.modulos) ? p.modulos : (p.permissoes || p.acessos || []);
+
                 elUsuarios.innerHTML = `
                     <table style="width:100%; border-collapse:collapse;">
                         <thead>
@@ -6357,32 +6374,26 @@ async function carregarGestao() {
                         <tbody>
                             ${profs.map(p => `
                                 <tr style="border-bottom:1px solid #f0f0f0;">
-                                    <td style="padding:12px; font-weight:600;">${p.nome || '-'}</td>
-                                    <td style="padding:12px; color:#666; font-size:13px;">${p.email || '-'}</td>
+                                    <td style="padding:12px; font-weight:600;">${getNome(p)}</td>
+                                    <td style="padding:12px; color:#666; font-size:13px;">${getEmail(p)}</td>
                                     <td style="padding:12px;">
                                         <span style="background:#e0e7ff; color:#4A148C; padding:3px 8px; border-radius:10px; font-size:11px;">
-                                            ${Array.isArray(p.modulos) ? p.modulos.length : 0} módulos
+                                            ${getMod(p).length} módulo(s)
                                         </span>
                                     </td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
+                    <p style="font-size:11px; color:#999; margin-top:10px;">📂 Fonte: tabela "${tabelaProf}"</p>
                 `;
             }
         }
 
-        // 3. Módulos do gestor logado
-        const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
+        // 3. Módulos do gestor
         const elModulos = document.getElementById('gestaoModulos');
         if (elModulos) {
-            if (modulos.length === 0) {
-                elModulos.innerHTML = '<p style="color:#10b981; font-weight:600;">🔓 MODO GESTOR MASTER — Acesso total a todos os módulos!</p>';
-            } else {
-                elModulos.innerHTML = modulos.map(m =>
-                    `<span style="display:inline-block; background:#e0e7ff; color:#4A148C; padding:6px 12px; border-radius:15px; margin:4px; font-size:13px;">✅ ${m}</span>`
-                ).join('');
-            }
+            elModulos.innerHTML = '<p style="color:#10b981; font-weight:600;">🔓 MODO GESTOR MASTER — Acesso total a todos os módulos!</p>';
         }
 
         console.log('✅ [GESTAO] Painel carregado!');

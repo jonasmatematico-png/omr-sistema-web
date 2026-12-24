@@ -20,6 +20,7 @@ const TODOS_OS_MODULOS = [
 
 // 1. CARREGA A LISTA DE USUÁRIOS NA TELA
 async function carregarListaUsuarios() {
+    return;
     const container = document.getElementById('listaUsuariosGestao');
     if (!token || !userEmail) { container.innerHTML = '<p style="text-align:center; color:#999;">Faça login para acessar.</p>'; return; }
     
