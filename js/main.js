@@ -6517,24 +6517,23 @@ window.salvarProfessorEditado = salvarProfessorEditado;
 window.fecharModalEditarProf = fecharModalEditarProf;
 
 // ========================================================================
-// ✏️ EDITAR PROFESSOR (modal simples)
+// ✏️ EDITAR PROFESSOR — v3 (modal completo com Tipo e Turmas)
 // ========================================================================
 async function editarProfessor(id) {
     console.log('✏️ [GESTAO] Editando professor:', id);
     
-    // Busca os dados do professor
     const { data: prof, error } = await supabase.from('perfis').select('*').eq('id', id).single();
     if (error || !prof) {
-        alert('❌ Erro ao carregar professor: ' + (error?.message || 'não encontrado'));
+        alert('❌ Erro ao carregar: ' + (error?.message || 'não encontrado'));
         return;
     }
     
-    // 🎯 Detecta nomes das colunas
-    const nome = prof.nome || prof.nome_completo || prof.full_name || '';
+    const nome = prof.nome_completo || '';
     const email = prof.email || '';
-    const modulos = Array.isArray(prof.modulos) ? prof.modulos : [];
+    const tipo = prof.tipo_usuario || 'professor';
+    const turmas = Array.isArray(prof.turmas_id) ? prof.turmas_id.join(', ') : '';
+    const modulos = Array.isArray(prof.modulos_ativos) ? prof.modulos_ativos.join(', ') : '';
     
-    // Monta o modal
     const modalHTML = `
         <div id="modalEditarProf" style="
             position:fixed; top:0; left:0; width:100%; height:100%; 
@@ -6543,41 +6542,44 @@ async function editarProfessor(id) {
         ">
             <div style="
                 background:white; padding:30px; border-radius:12px; 
-                width:90%; max-width:500px; box-shadow:0 10px 40px rgba(0,0,0,0.3);
+                width:90%; max-width:520px; max-height:90vh; overflow-y:auto;
+                box-shadow:0 10px 40px rgba(0,0,0,0.3);
             ">
                 <h3 style="margin:0 0 20px 0; color:#4A148C;">✏️ Editar Professor</h3>
                 
                 <div style="margin-bottom:15px;">
-                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Nome</label>
-                    <input id="editProfNome" type="text" value="${nome}" style="
-                        width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px;
-                    ">
+                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Nome Completo</label>
+                    <input id="editProfNome" type="text" value="${nome}" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box;">
                 </div>
                 
                 <div style="margin-bottom:15px;">
                     <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Email</label>
-                    <input id="editProfEmail" type="email" value="${email}" style="
-                        width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px;
-                    ">
+                    <input id="editProfEmail" type="email" value="${email}" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box;">
+                </div>
+                
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Tipo de Usuário</label>
+                    <select id="editProfTipo" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box;">
+                        <option value="professor" ${tipo === 'professor' ? 'selected' : ''}>👨‍🏫 Professor</option>
+                        <option value="admin" ${tipo === 'admin' ? 'selected' : ''}>🔑 Administrador</option>
+                        <option value="coordenador" ${tipo === 'coordenador' ? 'selected' : ''}>📋 Coordenador</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom:15px;">
+                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Turmas (IDs separados por vírgula)</label>
+                    <input id="editProfTurmas" type="text" value="${turmas}" placeholder="Ex: 1, 2, 5" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box;">
                 </div>
                 
                 <div style="margin-bottom:20px;">
-                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Módulos (separados por vírgula)</label>
-                    <input id="editProfModulos" type="text" value="${modulos.join(', ')}" style="
-                        width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px;
-                    ">
-                    <p style="font-size:11px; color:#999; margin:5px 0 0 0;">Ex: admin, todos, ia_geral, planejamento_bimestral</p>
+                    <label style="display:block; font-size:13px; color:#666; margin-bottom:5px;">Módulos Ativos (separados por vírgula)</label>
+                    <input id="editProfModulos" type="text" value="${modulos}" placeholder="Ex: admin, todos, ia_geral" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-size:14px; box-sizing:border-box;">
+                    <p style="font-size:11px; color:#999; margin:5px 0 0 0;">Valores: admin, todos, ia_geral, planejamento_bimestral, fluxo_diario</p>
                 </div>
                 
                 <div style="display:flex; gap:10px; justify-content:flex-end;">
-                    <button onclick="fecharModalEditarProf()" style="
-                        padding:10px 20px; background:#e5e7eb; color:#333; border:none; 
-                        border-radius:6px; cursor:pointer; font-weight:600;
-                    ">Cancelar</button>
-                    <button onclick="salvarProfessorEditado('${id}')" style="
-                        padding:10px 20px; background:#667eea; color:white; border:none; 
-                        border-radius:6px; cursor:pointer; font-weight:600;
-                    ">💾 Salvar</button>
+                    <button onclick="fecharModalEditarProf()" style="padding:10px 20px; background:#e5e7eb; color:#333; border:none; border-radius:6px; cursor:pointer; font-weight:600;">Cancelar</button>
+                    <button onclick="salvarProfessorEditado('${id}')" style="padding:10px 20px; background:#667eea; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:600;">💾 Salvar</button>
                 </div>
             </div>
         </div>
@@ -6589,20 +6591,27 @@ async function editarProfessor(id) {
 async function salvarProfessorEditado(id) {
     const nome = document.getElementById('editProfNome').value.trim();
     const email = document.getElementById('editProfEmail').value.trim();
+    const tipo = document.getElementById('editProfTipo').value;
+    const turmasStr = document.getElementById('editProfTurmas').value.trim();
     const modulosStr = document.getElementById('editProfModulos').value.trim();
-    const modulos = modulosStr ? modulosStr.split(',').map(m => m.trim()).filter(m => m) : [];
     
     if (!nome || !email) {
         alert('⚠️ Nome e email são obrigatórios!');
         return;
     }
     
-    console.log('💾 [GESTAO] Salvando professor:', { id, nome, email, modulos });
+    const turmas = turmasStr ? turmasStr.split(',').map(t => parseInt(t.trim())).filter(t => !isNaN(t)) : [];
+    const modulos = modulosStr ? modulosStr.split(',').map(m => m.trim()).filter(m => m) : [];
+    
+    console.log('💾 [GESTAO] Salvando:', { id, nome, email, tipo, turmas, modulos });
     
     const { error } = await supabase.from('perfis').update({
-        nome: nome,
+        nome_completo: nome,
         email: email,
-        modulos: modulos
+        tipo_usuario: tipo,
+        turmas_id: turmas,
+        modulos_ativos: modulos,
+        updated_at: new Date().toISOString()
     }).eq('id', id);
     
     if (error) {
@@ -6610,10 +6619,8 @@ async function salvarProfessorEditado(id) {
         return;
     }
     
-    alert('✅ Professor atualizado!');
+    alert('✅ Professor atualizado com sucesso!');
     fecharModalEditarProf();
-    
-    // Recarrega o painel
     if (typeof carregarGestao === 'function') carregarGestao();
 }
 
