@@ -6070,19 +6070,53 @@ async function carregarDashboard() {
 
 window.carregarDashboard = carregarDashboard;
 
-// 🎯 NUCLEAR v3: Espera o ID e garante Dashboard fixo
+// ========================================================================
+// 🎯 NUCLEAR v4: Bloqueia navegação AUTOMÁTICA para view-provas
+// Permite navegação MANUAL (clique do usuário)
+// ========================================================================
 (function forcarDashboardDefinitivo() {
-    console.log('🎯 [NUCLEAR v3] Iniciando...');
+    console.log('🎯 [NUCLEAR v4] Ativando proteção...');
     
-    // Espera o ID ficar disponível
+    const viewBloqueada = 'view-provas';
+    const tempoProtecao = 15000; // 15 segundos
+    const inicio = Date.now();
+    
+    // Guarda as funções originais
+    const isolarViewOriginal = window.isolarView;
+    const navegarParaOriginal = window.navegarPara;
+    
+    // Sobrescreve isolarView
+    window.isolarView = function(viewId) {
+        const ehCliqueManual = (new Error().stack || '').includes('onclick');
+        const tempoPassou = Date.now() - inicio > tempoProtecao;
+        
+        if (viewId === viewBloqueada && !ehCliqueManual && !tempoPassou) {
+            console.log('🚫 [BLOQUEIO] isolarView(' + viewId + ') AUTOMÁTICO bloqueado!');
+            return;
+        }
+        if (isolarViewOriginal) return isolarViewOriginal(viewId);
+    };
+    
+    // Sobrescreve navegarPara
+    window.navegarPara = function(viewId) {
+        const ehCliqueManual = (new Error().stack || '').includes('onclick');
+        const tempoPassou = Date.now() - inicio > tempoProtecao;
+        
+        if (viewId === viewBloqueada && !ehCliqueManual && !tempoPassou) {
+            console.log('🚫 [BLOQUEIO] navegarPara(' + viewId + ') AUTOMÁTICO bloqueado!');
+            return;
+        }
+        if (navegarParaOriginal) return navegarParaOriginal(viewId);
+    };
+    
+    // Espera o ID e força o Dashboard
     const verificar = setInterval(() => {
         const meuId = localStorage.getItem('sb_uid');
         if (!meuId) return;
         
         clearInterval(verificar);
-        console.log('🎯 [NUCLEAR v3] ID disponível:', meuId);
+        console.log('🎯 [NUCLEAR v4] ID disponível, ativando Dashboard...');
         
-        // Força o Dashboard
         localStorage.setItem('view_inicial', 'view-dashboard');
         
         // Esconde todas as views
@@ -6092,15 +6126,15 @@ window.carregarDashboard = carregarDashboard;
         const dash = document.getElementById('view-dashboard');
         if (dash) {
             dash.style.display = 'block';
-            console.log('✅ [NUCLEAR v3] Dashboard ativado!');
+            console.log('✅ [NUCLEAR v4] Dashboard ativado!');
             
-            // Carrega os dados
             setTimeout(() => {
                 if (typeof carregarDashboard === 'function') carregarDashboard();
             }, 300);
         }
     }, 200);
     
-    // Timeout de segurança (para o setInterval não rodar para sempre)
     setTimeout(() => clearInterval(verificar), 10000);
+    
+    console.log('🔒 [NUCLEAR v4] Proteção ativa por 15 segundos (permite cliques manuais)');
 })();

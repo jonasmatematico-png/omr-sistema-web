@@ -164,8 +164,7 @@ async function mostrarPrincipal(email) {
     }
 
     aplicarPermissoesNoMenu(modulosAtivos, emailFinal);
-
-    navegarPara('view-provas', document.querySelector('.menu-item'));
+    navegarPara('view-dashboard', document.querySelector('.menu-item'));
     novoForm();
     carregarProvas();
     carregarSelectsQR();

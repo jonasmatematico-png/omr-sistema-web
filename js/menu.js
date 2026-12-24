@@ -145,7 +145,7 @@
         sincronizarGrupos();
         sincronizarAuth();
         var ativa = $s('.view.active');
-        marcarAtivo(ativa ? ativa.id : 'view-provas');
+        marcarAtivo(ativa ? ativa.id : 'view-dashboard');
 
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
         setInterval(sincronizarAuth, 900);
