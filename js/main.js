@@ -6414,3 +6414,112 @@ if (typeof window.fecharModal !== 'function') {
     };
     console.log('✅ [PERM] fecharModal criado como fallback');
 }
+
+// ========================================================================
+// 🔐 SISTEMA DE GUARDA DE PERMISSÕES (RBAC)
+// ========================================================================
+
+// 📋 Mapa: cada view → módulo(s) necessários
+const MAPA_PERMISSOES = {
+    'view-provas': ['dissertativa', 'omr', 'correcao_dissertativa'],
+    'view-objetivas': ['objetiva'],
+    'view-diagnostico': ['diagnostico'],
+    'view-planilha': ['planilha'],
+    'view-corretor': ['corretor'],
+    'view-qr': ['qr'],
+    'view-planejamento': ['planejamento_bimestral'],
+    'view-planejamento-anual': ['planejamento_bimestral'],
+    'view-planejamento-semanal': ['planejamento_bimestral'],
+    'view-planejamento-aula': ['planejamento_bimestral'],
+    'view-meus-planejamentos': ['planejamento_bimestral'],
+    'view-hoje': ['fluxo_diario'],
+    'view-inclusao-perfis': ['ia_geral'],
+    'view-inclusao-gerar': ['ia_geral'],
+    'view-inclusao-colaboracao': ['ia_geral'],
+    'view-inclusao-relatorios': ['ia_geral'],
+    'view-inclusao-peis': ['ia_geral'],
+    'view-apoio-alunos': ['ia_geral'],
+    'view-apoio-gerar': ['ia_geral'],
+    'view-apoio-plano': ['ia_geral'],
+    'view-apoio-relatorios': ['ia_geral'],
+    'view-apoio-colaboracao': ['ia_geral'],
+    'view-gestao': ['gestao'],
+    'view-dashboard': []  // ← SEMPRE liberado (tela inicial)
+};
+
+// 🎯 Verifica se o usuário atual pode acessar uma view
+function podeAcessar(viewId) {
+    const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
+    const email = localStorage.getItem('sb_email') || '';
+    
+    // 👑 ADMIN MASTER + 'todos' = acesso irrestrito
+    if (email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos')) {
+        return true;
+    }
+    
+    // View sem restrição no mapa = liberada
+    const exigidos = MAPA_PERMISSOES[viewId];
+    if (!exigidos || exigidos.length === 0) return true;
+    
+    // Tem pelo menos UM dos módulos exigidos?
+    return exigidos.some(m => modulos.includes(m));
+}
+
+// 🎭 Filtra o menu lateral (esconde itens sem permissão)
+function filtrarMenuPorPermissao() {
+    const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
+    const email = localStorage.getItem('sb_email') || '';
+    const ehMaster = email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos');
+    
+    if (ehMaster) {
+        console.log('🔓 [GUARDA] Admin Master — menu completo liberado');
+        document.querySelectorAll('aside.sidebar [data-view]').forEach(el => el.style.display = '');
+        return;
+    }
+    
+    let escondidos = 0;
+    document.querySelectorAll('aside.sidebar [data-view]').forEach(el => {
+        const view = el.dataset.view;
+        if (view && !podeAcessar(view)) {
+            el.style.display = 'none';
+            escondidos++;
+        } else {
+            el.style.display = '';
+        }
+    });
+    console.log(`🔒 [GUARDA] Menu filtrado: ${escondidos} itens escondidos`);
+}
+
+// 🚫 Bloqueia navegação não autorizada (monkey-patch no navegarPara)
+(function protegerNavegacao() {
+    const original = window.navegarPara;
+    window.navegarPara = function(viewId, ...args) {
+        if (viewId && !podeAcessar(viewId)) {
+            console.warn('🚫 [GUARDA] Acesso negado a:', viewId);
+            alert('🔒 Você não tem permissão para acessar este módulo.\n\nSolicite ao administrador a liberação.');
+            return;
+        }
+        if (typeof original === 'function') return original(viewId, ...args);
+    };
+})();
+
+// 🔄 Recarrega permissões após salvar perfil (hook no salvarPerfilCompleto)
+(function hookSalvarPerfil() {
+    const original = window.salvarPerfilCompleto;
+    window.salvarPerfilCompleto = async function() {
+        const resultado = await original.apply(this, arguments);
+        // Se editou o PRÓPRIO perfil, atualiza o localStorage
+        const meuId = localStorage.getItem('sb_uid');
+        if (typeof usuarioEmEdicaoId !== 'undefined' && usuarioEmEdicaoId === meuId) {
+            console.log('🔄 [GUARDA] Editou o próprio perfil — recarregando...');
+            setTimeout(() => location.reload(), 1000);
+        }
+        return resultado;
+    };
+})();
+
+// 🎬 Aplica ao carregar
+setTimeout(filtrarMenuPorPermissao, 1500);
+
+window.podeAcessar = podeAcessar;
+window.filtrarMenuPorPermissao = filtrarMenuPorPermissao;
