@@ -5975,9 +5975,22 @@ async function carregarDashboard() {
     if (elEmail) elEmail.textContent = meuEmail;
 
     try {
-        // 1. Turmas
+        // 1. Busca o perfil do professor para pegar suas turmas
+        const { data: meuPerfil } = await supabase
+            .from('perfis')
+            .select('turmas_id, turmas_ids')
+            .eq('id', meuId)
+            .single();
+
+        const minhasTurmasIds = meuPerfil?.turmas_ids || meuPerfil?.turmas_id || [];
+
+        // 2. Busca TODAS as turmas
         const { data: turmas } = await supabase.from('turmas').select('id, nome').order('nome');
-        const listaTurmas = turmas || [];
+        const listaTurmas = (turmas || []).filter(t => {
+            // Admin vê todas; professor só vê as suas
+            if (minhasTurmasIds.length === 0) return true; // fallback: mostra todas
+            return minhasTurmasIds.includes(t.id);
+        });
 
         // 2. Casos de Apoio
         const { data: casosApoio } = await supabase
@@ -6365,7 +6378,7 @@ window.carregarGestao = carregarGestao;
 
 // 🛡️ Guarda: garante que fecharModal existe (usado pelo seu modal)
 if (typeof fecharModal !== 'function') {
-    window.fecharModal = function(id) {
+    window.fecharModal = function (id) {
         const m = document.getElementById(id);
         if (m) m.classList.remove('active');
     };
@@ -6374,9 +6387,9 @@ if (typeof fecharModal !== 'function') {
 // ========================================================================
 // ✖️ pmCancelar — versão à prova de falhas (fecha o modal de qualquer jeito)
 // ========================================================================
-window.pmCancelar = function() {
+window.pmCancelar = function () {
     console.log('✖️ [PERM] Cancelando edição de permissões...');
-    
+
     const modal = document.getElementById('modalEditPerfil');
     if (modal) {
         // Remove a classe .active (usada pelo gestao.js)
@@ -6386,25 +6399,25 @@ window.pmCancelar = function() {
         // Volta o display padrão caso abra de novo via classe
         setTimeout(() => { modal.style.display = ''; }, 50);
     }
-    
+
     // Limpa o estado de edição
     if (typeof usuarioEmEdicaoId !== 'undefined') {
         usuarioEmEdicaoId = null;
     }
-    
+
     // Restaura o botão salvar (caso tenha ficado travado)
     const btn = document.getElementById('btnSalvarPerfil');
     if (btn) {
         btn.innerText = '💾 SALVAR ALTERAÇÕES';
         btn.disabled = false;
     }
-    
+
     console.log('✅ [PERM] Modal fechado!');
 };
 
 // 🛡️ fecharModal genérico (usado pelo salvarPerfilCompleto do gestao.js)
 if (typeof window.fecharModal !== 'function') {
-    window.fecharModal = function(id) {
+    window.fecharModal = function (id) {
         const m = document.getElementById(id);
         if (m) {
             m.classList.remove('active');
@@ -6416,10 +6429,9 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 SISTEMA DE GUARDA DE PERMISSÕES (RBAC)
+// 🔐 SISTEMA DE GUARDA DE PERMISSÕES (RBAC v2 - com acesso padrão)
 // ========================================================================
 
-// 📋 Mapa: cada view → módulo(s) necessários
 const MAPA_PERMISSOES = {
     'view-provas': ['dissertativa', 'omr', 'correcao_dissertativa'],
     'view-objetivas': ['objetiva'],
@@ -6444,39 +6456,41 @@ const MAPA_PERMISSOES = {
     'view-apoio-relatorios': ['ia_geral'],
     'view-apoio-colaboracao': ['ia_geral'],
     'view-gestao': ['gestao'],
-    'view-dashboard': []  // ← SEMPRE liberado (tela inicial)
+    'view-dashboard': []
 };
 
-// 🎯 Verifica se o usuário atual pode acessar uma view
 function podeAcessar(viewId) {
     const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
     const email = localStorage.getItem('sb_email') || '';
-    
-    // 👑 ADMIN MASTER + 'todos' = acesso irrestrito
+
+    // 👑 ADMIN MASTER = acesso total
     if (email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos')) {
         return true;
     }
-    
-    // View sem restrição no mapa = liberada
+
+    // 🎯 View sem restrição = liberada
     const exigidos = MAPA_PERMISSOES[viewId];
     if (!exigidos || exigidos.length === 0) return true;
-    
-    // Tem pelo menos UM dos módulos exigidos?
+
+    // ⚠️ Se professor NÃO TEM módulos definidos → acesso padrão (provas + dashboard)
+    if (modulos.length === 0) {
+        return ['dissertativa', 'objetiva'].some(m => exigidos.includes(m));
+    }
+
     return exigidos.some(m => modulos.includes(m));
 }
 
-// 🎭 Filtra o menu lateral (esconde itens sem permissão)
 function filtrarMenuPorPermissao() {
     const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
     const email = localStorage.getItem('sb_email') || '';
     const ehMaster = email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos');
-    
+
     if (ehMaster) {
-        console.log('🔓 [GUARDA] Admin Master — menu completo liberado');
+        console.log('🔓 [GUARDA] Admin Master — menu completo');
         document.querySelectorAll('aside.sidebar [data-view]').forEach(el => el.style.display = '');
         return;
     }
-    
+
     let escondidos = 0;
     document.querySelectorAll('aside.sidebar [data-view]').forEach(el => {
         const view = el.dataset.view;
@@ -6490,35 +6504,18 @@ function filtrarMenuPorPermissao() {
     console.log(`🔒 [GUARDA] Menu filtrado: ${escondidos} itens escondidos`);
 }
 
-// 🚫 Bloqueia navegação não autorizada (monkey-patch no navegarPara)
 (function protegerNavegacao() {
     const original = window.navegarPara;
-    window.navegarPara = function(viewId, ...args) {
+    window.navegarPara = function (viewId, ...args) {
         if (viewId && !podeAcessar(viewId)) {
-            console.warn('🚫 [GUARDA] Acesso negado a:', viewId);
-            alert('🔒 Você não tem permissão para acessar este módulo.\n\nSolicite ao administrador a liberação.');
+            console.warn('🚫 [GUARDA] Acesso negado:', viewId);
+            alert('🔒 Você não tem permissão para acessar este módulo.');
             return;
         }
         if (typeof original === 'function') return original(viewId, ...args);
     };
 })();
 
-// 🔄 Recarrega permissões após salvar perfil (hook no salvarPerfilCompleto)
-(function hookSalvarPerfil() {
-    const original = window.salvarPerfilCompleto;
-    window.salvarPerfilCompleto = async function() {
-        const resultado = await original.apply(this, arguments);
-        // Se editou o PRÓPRIO perfil, atualiza o localStorage
-        const meuId = localStorage.getItem('sb_uid');
-        if (typeof usuarioEmEdicaoId !== 'undefined' && usuarioEmEdicaoId === meuId) {
-            console.log('🔄 [GUARDA] Editou o próprio perfil — recarregando...');
-            setTimeout(() => location.reload(), 1000);
-        }
-        return resultado;
-    };
-})();
-
-// 🎬 Aplica ao carregar
 setTimeout(filtrarMenuPorPermissao, 1500);
 
 window.podeAcessar = podeAcessar;
