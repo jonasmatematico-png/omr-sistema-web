@@ -597,12 +597,14 @@
             d.innerHTML = '⚠️ Seu acesso ainda não foi configurado. Peça ao gestor para liberar os módulos em <strong>Gestão → Permissões</strong>.';
             conteudo.insertBefore(d, conteudo.firstChild);
         } else if (!semNada && aviso) { aviso.remove(); }
-        // 🔒 Esconde botão "Finalizar Registro" se sem permissão de fluxo_diario
+
+        // 🔒 FIX 3: Esconde botão "Finalizar Registro" se sem permissão de fluxo_diario
         var btnFinal = $all('button').find(function (b) {
             return b.textContent.includes('Finalizar Registro');
         });
         if (btnFinal) {
             btnFinal.style.display = (ehMasterCache || permitidosCache.indexOf('fluxo_diario') >= 0) ? '' : 'none';
+            console.log('🔒 [PERM] Botão Finalizar:', btnFinal.style.display === 'none' ? 'ESCONDIDO' : 'visível');
         }
     }
 
