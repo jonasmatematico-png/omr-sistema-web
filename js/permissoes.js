@@ -597,6 +597,13 @@
             d.innerHTML = '⚠️ Seu acesso ainda não foi configurado. Peça ao gestor para liberar os módulos em <strong>Gestão → Permissões</strong>.';
             conteudo.insertBefore(d, conteudo.firstChild);
         } else if (!semNada && aviso) { aviso.remove(); }
+        // 🔒 Esconde botão "Finalizar Registro" se sem permissão de fluxo_diario
+        var btnFinal = $all('button').find(function (b) {
+            return b.textContent.includes('Finalizar Registro');
+        });
+        if (btnFinal) {
+            btnFinal.style.display = (ehMasterCache || permitidosCache.indexOf('fluxo_diario') >= 0) ? '' : 'none';
+        }
     }
 
     function moduloDaView(viewId) {
@@ -663,40 +670,40 @@
         montarTelaGestao();
         instalarGuarda();
         aplicarPermissoesMenu();
-    [1200, 3500, 7000].forEach(function (t) { setTimeout(aplicarPermissoesMenu, t); });
-    window.addEventListener('focus', function () { aplicarPermissoesMenu(); });
-    var modal = document.getElementById('modalEditPerfil');
-    if (modal) {
-        modal.addEventListener('click', function (e) { if (e.target === modal) pmCancelar(); });
+        [1200, 3500, 7000].forEach(function (t) { setTimeout(aplicarPermissoesMenu, t); });
+        window.addEventListener('focus', function () { aplicarPermissoesMenu(); });
+        var modal = document.getElementById('modalEditPerfil');
+        if (modal) {
+            modal.addEventListener('click', function (e) { if (e.target === modal) pmCancelar(); });
+        }
     }
-}
 
-// Exposição global
-window.pmEditar = pmEditar;
-window.pmFiltrar = pmFiltrar;
-window.pmAlternarFormulario = pmAlternarFormulario;
-window.pmAlternarSemAcesso = pmAlternarSemAcesso;
-window.pmRecarregarTudo = pmRecarregarTudo;
-window.pmToggleModulo = pmToggleModulo;
-window.pmToggleGrupo = pmToggleGrupo;
-window.pmToggleTurma = pmToggleTurma;
-window.pmTodasTurmas = pmTodasTurmas;
-window.pmTodosModulos = pmTodosModulos;
-window.pmAplicarPreset = pmAplicarPreset;
-window.pmMudarTipo = pmMudarTipo;
-window.pmCancelar = pmCancelar;
-window.salvarPerfilCompleto = salvarPerfilCompleto;
-window.cadastrarProfessorViaAPI = cadastrarProfessorViaAPI;
-window.carregarUsuariosGestao = pmRecarregarTudo;
-window.carregarUsuarios = pmRecarregarTudo;
-window.editarPerfilCompleto = function (email) { pmEditar(encodeURIComponent(String(email || '').toLowerCase())); };
-window.editarPermissoes = window.editarPerfilCompleto;
-window.editarPermissoesUsuario = window.editarPerfilCompleto;
-window.aplicarPermissoesMenu = aplicarPermissoesMenu;
+    // Exposição global
+    window.pmEditar = pmEditar;
+    window.pmFiltrar = pmFiltrar;
+    window.pmAlternarFormulario = pmAlternarFormulario;
+    window.pmAlternarSemAcesso = pmAlternarSemAcesso;
+    window.pmRecarregarTudo = pmRecarregarTudo;
+    window.pmToggleModulo = pmToggleModulo;
+    window.pmToggleGrupo = pmToggleGrupo;
+    window.pmToggleTurma = pmToggleTurma;
+    window.pmTodasTurmas = pmTodasTurmas;
+    window.pmTodosModulos = pmTodosModulos;
+    window.pmAplicarPreset = pmAplicarPreset;
+    window.pmMudarTipo = pmMudarTipo;
+    window.pmCancelar = pmCancelar;
+    window.salvarPerfilCompleto = salvarPerfilCompleto;
+    window.cadastrarProfessorViaAPI = cadastrarProfessorViaAPI;
+    window.carregarUsuariosGestao = pmRecarregarTudo;
+    window.carregarUsuarios = pmRecarregarTudo;
+    window.editarPerfilCompleto = function (email) { pmEditar(encodeURIComponent(String(email || '').toLowerCase())); };
+    window.editarPermissoes = window.editarPerfilCompleto;
+    window.editarPermissoesUsuario = window.editarPerfilCompleto;
+    window.aplicarPermissoesMenu = aplicarPermissoesMenu;
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
-}) ();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
 
 window.renderizarModulosPublico = function () {
     var evt = new Event('pm-render-modulos');
