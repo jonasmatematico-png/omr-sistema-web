@@ -90,6 +90,44 @@
     ];
 
     var TODAS_CHAVES = CATALOGO.reduce(function (acc, g) { return acc.concat(g.itens.map(function (i) { return i.chave; })); }, []);
+    // 🗺️ MAPA: view → chave do módulo (fonte da verdade, não depende do HTML)
+    var VIEW_PARA_CHAVE = {
+        'view-provas': 'dissertativa',
+        'view-correcao': 'correcao_dissertativa',
+        'view-objetivas': 'objetiva',
+        'view-omr': 'omr',
+        'view-scanner': 'correcao_rapida',
+        'view-planejamento-anual': 'planejamento_anual',
+        'view-planejamento': 'planejamento_bimestral',
+        'view-planejamento-semanal': 'planejamento_semanal',
+        'view-planejamento-aula': 'planejamento_aula',
+        'view-meus-planejamentos': 'meus_planejamentos',
+        'view-hoje': 'fluxo_diario',
+        'view-inclusao-perfis': 'inclusao_perfis',
+        'view-inclusao-gerar': 'inclusao_gerar',
+        'view-inclusao-colaboracao': 'inclusao_colaboracao',
+        'view-inclusao-relatorios': 'inclusao_relatorios',
+        'view-inclusao-peis': 'inclusao_perfis',
+        'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha',
+        'view-corretor': 'corretor',
+        'view-qr': 'qr',
+        'view-apoio-alunos': 'apoio_alunos',
+        'view-apoio-gerar': 'apoio_gerar',
+        'view-apoio-plano': 'apoio_plano',
+        'view-apoio-relatorios': 'apoio_relatorios',
+        'view-apoio-colaboracao': 'apoio_colaboracao',
+        'view-dashboard': 'painel',
+        'view-gestao': 'gestao'
+    };
+
+    // 🔑 Retorna a chave de uma view (data-modulo do DOM OU o mapa)
+    function chaveDaView(viewId) {
+        if (!viewId) return null;
+        var el = document.querySelector('[data-view="' + viewId + '"]');
+        if (el && el.getAttribute('data-modulo')) return el.getAttribute('data-modulo');
+        return VIEW_PARA_CHAVE[viewId] || null;
+    }
 
     var PRESETS = [
         { id: '', nome: '— Escolher perfil pronto —', chaves: null },
@@ -577,16 +615,36 @@
         if (permitidosCache === null) await carregarPermitidos();
         if (permitidosCache === null) return;
 
-        // 🎯 ADICIONA data-modulo faltante ANTES de filtrar
-        adicionarDataModuloFaltante();
+        function permitido(chave) {
+            return ehMasterCache || (chave && permitidosCache.indexOf(chave) >= 0);
+        }
 
-        $all('[data-modulo]').forEach(function (el) {
-            var chave = el.getAttribute('data-modulo');
+        // 🎯 1. Esconde cada ITEM do menu (usa o mapa, não só data-modulo)
+        $all('[data-view]').forEach(function (el) {
+            var chave = chaveDaView(el.getAttribute('data-view'));
+            if (!chave) return;                       // item sem módulo = sempre visível
             if (TODAS_CHAVES.indexOf(chave) < 0) return;
-            el.style.display = (ehMasterCache || permitidosCache.indexOf(chave) >= 0) ? '' : 'none';
+            el.style.display = permitido(chave) ? '' : 'none';
+        });
+
+        // 🎯 2. Esconde o GRUPO inteiro se nenhum filho ficou visível
+        $all('.omr-grupo[data-grupo]').forEach(function (sec) {
+            var filhos = $all('.omr-folha', sec);
+            var visiveis = filhos.filter(function (f) { return getComputedStyle(f).display !== 'none'; });
+            sec.style.display = visiveis.length ? '' : 'none';
         });
 
         if (typeof window.omrMenuAtualizarGrupos === 'function') window.omrMenuAtualizarGrupos();
+
+        // 🎯 3. Botão "Finalizar Registro" (mora dentro do menu!)
+        var btnFinal = $all('button').find(function (b) {
+            return b.textContent.includes('Finalizar Registro');
+        });
+        if (btnFinal) {
+            btnFinal.style.display = permitido('fluxo_diario') ? '' : 'none';
+        }
+
+        // 🎯 4. Aviso de "sem acesso"
         var aviso = document.getElementById('pmAvisoSemAcesso');
         var semNada = !ehMasterCache && permitidosCache.length === 0;
         var conteudo = document.querySelector('.content');
@@ -597,15 +655,6 @@
             d.innerHTML = '⚠️ Seu acesso ainda não foi configurado. Peça ao gestor para liberar os módulos em <strong>Gestão → Permissões</strong>.';
             conteudo.insertBefore(d, conteudo.firstChild);
         } else if (!semNada && aviso) { aviso.remove(); }
-
-        // 🔒 FIX 3: Esconde botão "Finalizar Registro" se sem permissão de fluxo_diario
-        var btnFinal = $all('button').find(function (b) {
-            return b.textContent.includes('Finalizar Registro');
-        });
-        if (btnFinal) {
-            btnFinal.style.display = (ehMasterCache || permitidosCache.indexOf('fluxo_diario') >= 0) ? '' : 'none';
-            console.log('🔒 [PERM] Botão Finalizar:', btnFinal.style.display === 'none' ? 'ESCONDIDO' : 'visível');
-        }
     }
 
     function moduloDaView(viewId) {
@@ -658,7 +707,7 @@
     function instalarGuarda() {
         var anterior = window.navegarPara;
         window.navegarPara = function (viewId) {
-            var chave = moduloDaView(viewId);
+            var chave = chaveDaView(viewId);   // ← usa o mapa, pega TODAS as views
             if (chave && !ehMasterCache && permitidosCache && permitidosCache.indexOf(chave) < 0) {
                 toast('🔒 Você não tem acesso a este módulo.', 'error');
                 return;
