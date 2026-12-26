@@ -6,46 +6,6 @@ console.log('🟢 [MAIN.JS] Versão: 2026-12-08-ESCOPO');
 // 🔄 NAVEGAÇÃO GLOBAL DO SISTEMA (VERSÃO ÚNICA E COMPLETA)
 // ========================================================================
 function navegarPara(viewId, btn) {
-    // 🔒 BLOQUEIO DE NAVEGAÇÃO POR PERMISSÃO
-(function() {
-    const originalNavegarPara = window.navegarPara;
-    window.navegarPara = function(viewId, ...args) {
-        // Mapeamento: view → módulo necessário
-        const mapa = {
-            'view-provas': 'dissertativa',
-            'view-objetivas': 'objetiva',
-            'view-diagnostico': 'diagnostico',
-            'view-planilha': 'planilha',
-            'view-corretor': 'corretor',
-            'view-qr': 'qr',
-            'view-gestao': 'gestao',
-            'view-inclusao-perfis': 'inclusao_perfis',
-            'view-inclusao-gerar': 'inclusao_gerar',
-            'view-inclusao-colaboracao': 'inclusao_colaboracao',
-            'view-inclusao-relatorios': 'inclusao_relatorios'
-        };
-        
-        const moduloNecessario = mapa[viewId];
-        if (moduloNecessario) {
-            const modulos = JSON.parse(localStorage.getItem('modulos_ativos') || '[]');
-            const email = localStorage.getItem('sb_email') || '';
-            
-            // Admin master = acesso total
-            if (email === 'jonasmatematico@yahoo.com.br') {
-                return originalNavegarPara(viewId, ...args);
-            }
-            
-            // Verifica se tem o módulo
-            if (!modulos.includes(moduloNecessario)) {
-                console.warn(`🚫 [BLOQUEIO] Acesso negado a ${viewId} (precisa: ${moduloNecessario})`);
-                alert(`🔒 Você não tem permissão para acessar: ${viewId}\n\nSolicite ao administrador.`);
-                return;
-            }
-        }
-        
-        return originalNavegarPara(viewId, ...args);
-    };
-})();
     // Remove active de todas as views
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 
@@ -101,6 +61,75 @@ function navegarPara(viewId, btn) {
         carregarDashboard();
     }
 }
+
+// ========================================================================
+// 🔒 BLOQUEIO DE NAVEGAÇÃO POR PERMISSÃO (v2 - usa data-modulo do menu)
+// ========================================================================
+(function() {
+    const originalNavegarPara = window.navegarPara;
+    if (typeof originalNavegarPara !== 'function') return;
+    
+    // Mapa: view → módulo necessário (bate com data-modulo do menu)
+    const MAPA_VIEW_MODULO = {
+        'view-provas': 'dissertativa',
+        'view-objetivas': 'objetiva',
+        'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha',
+        'view-corretor': 'corretor',
+        'view-qr': 'qr',
+        'view-gestao': 'gestao',
+        'view-inclusao-perfis': 'inclusao_perfis',
+        'view-inclusao-gerar': 'inclusao_gerar',
+        'view-inclusao-colaboracao': 'inclusao_colaboracao',
+        'view-inclusao-relatorios': 'inclusao_relatorios',
+        'view-planejamento': 'planejamento_bimestral',
+        'view-planejamento-anual': 'planejamento_bimestral',
+        'view-planejamento-semanal': 'planejamento_bimestral',
+        'view-planejamento-aula': 'planejamento_bimestral',
+        'view-meus-planejamentos': 'planejamento_bimestral',
+        'view-hoje': 'fluxo_diario',
+        'view-apoio-alunos': 'ia_geral',
+        'view-apoio-gerar': 'ia_geral',
+        'view-apoio-plano': 'ia_geral',
+        'view-apoio-relatorios': 'ia_geral',
+        'view-apoio-colaboracao': 'ia_geral'
+    };
+    
+    window.navegarPara = function(viewId, ...args) {
+        const moduloNecessario = MAPA_VIEW_MODULO[viewId];
+        
+        if (moduloNecessario) {
+            const email = localStorage.getItem('sb_email') || '';
+            
+            // Admin master = acesso total
+            if (email === 'jonasmatematico@yahoo.com.br') {
+                return originalNavegarPara(viewId, ...args);
+            }
+            
+            // Busca módulos do usuário (do localStorage ou do auth.js)
+            const modulosStr = localStorage.getItem('modulos_ativos') || localStorage.getItem('modulos') || '[]';
+            let modulos = [];
+            try { modulos = JSON.parse(modulosStr); } catch(e) {}
+            
+            // Se não tem módulos definidos → acesso padrão (provas)
+            if (modulos.length === 0) {
+                if (!['dissertativa', 'objetiva'].includes(moduloNecessario)) {
+                    console.warn(`🚫 [BLOQUEIO] ${viewId} precisa: ${moduloNecessario}`);
+                    alert(`🔒 Você não tem permissão para acessar este módulo.\n\nSolicite ao administrador.`);
+                    return;
+                }
+            } else if (!modulos.includes(moduloNecessario)) {
+                console.warn(`🚫 [BLOQUEIO] ${viewId} precisa: ${moduloNecessario}`);
+                alert(`🔒 Você não tem permissão para acessar este módulo.\n\nSolicite ao administrador.`);
+                return;
+            }
+        }
+        
+        return originalNavegarPara(viewId, ...args);
+    };
+    
+    console.log('🔒 [BLOQUEIO] Sistema de permissões ativado!');
+})();
 
 // ========================================================================
 // 📅 CARREGAR TURMAS NO PLANEJAMENTO BIMESTRAL
@@ -6472,7 +6501,7 @@ if (typeof window.fecharModal !== 'function') {
 // 🔐 SISTEMA DE GUARDA DE PERMISSÕES (RBAC v2 - com acesso padrão)
 // ========================================================================
 
-/*const MAPA_PERMISSOES = {
+const MAPA_PERMISSOES = {
     'view-provas': ['dissertativa', 'omr', 'correcao_dissertativa'],
     'view-objetivas': ['objetiva'],
     'view-diagnostico': ['diagnostico'],
@@ -6559,4 +6588,4 @@ function filtrarMenuPorPermissao() {
 setTimeout(filtrarMenuPorPermissao, 1500);
 
 window.podeAcessar = podeAcessar;
-window.filtrarMenuPorPermissao = filtrarMenuPorPermissao;*/
+window.filtrarMenuPorPermissao = filtrarMenuPorPermissao;

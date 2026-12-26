@@ -11,7 +11,8 @@ const TODOS_OS_MODULOS = [
     { id: 'correcao_dissertativa', nome: '✍️ Correção Dissertativa' },
     { id: 'correcao_rapida', nome: '🚀 Correção Rápida (Scanner)' },
     { id: 'omr', nome: '🔍 Correção Objetiva (OMR)' },
-    { id: 'planejamento', nome: '📅 Planejamento' },  // ← SEM "BIMESTRAL"!
+    { id: 'planejamento_bimestral', nome: '📅 Planejamento Bimestral' },  // ← NOME CORRETO!
+    { id: 'fluxo_diario', nome: '⚡ Fluxo Diário' },
     { id: 'diagnostico', nome: '📊 Diagnóstico' },
     { id: 'planilha', nome: '📋 Planilha' },
     { id: 'corretor', nome: '✏️ Corretor Manual' },
@@ -23,7 +24,6 @@ const TODOS_OS_MODULOS = [
     { id: 'ia_geral', nome: '🤖 Assistente IA (Robô)' },  // ← O ROBÔ!
     { id: 'gestao', nome: '👥 Gestão (Admin)' }
 ];
-
 // 1. CARREGA A LISTA DE USUÁRIOS NA TELA
 async function carregarListaUsuarios() {
     const container = document.getElementById('listaUsuariosGestao');
