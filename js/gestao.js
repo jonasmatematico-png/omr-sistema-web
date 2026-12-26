@@ -8,15 +8,18 @@ var usuarioEmEdicaoId = null;
 const TODOS_OS_MODULOS = [
     { id: 'dissertativa', nome: '📝 Provas Abertas' },
     { id: 'objetiva', nome: '✅ Provas Objetivas' },
+    { id: 'correcao_dissertativa', nome: '✍️ Correção Dissertativa' },
+    { id: 'correcao_rapida', nome: '🚀 Correção Rápida (Scanner)' },
+    { id: 'omr', nome: '🔍 Correção Objetiva (OMR)' },
+    { id: 'planejamento_bimestral', nome: '📅 Planejamento Bimestral' },
     { id: 'diagnostico', nome: '📊 Diagnóstico' },
     { id: 'planilha', nome: '📋 Planilha' },
     { id: 'corretor', nome: '✏️ Corretor Manual' },
     { id: 'qr', nome: '🔲 QR Codes' },
-    { id: 'omr', nome: '📝 Correção OMR' },
-    { id: 'correcao_dissertativa', nome: '✍️ Correção Dissertativa' },
-    { id: 'planejamento_bimestral', nome: '📅 Planejamento' },
-    { id: 'fluxo_diario', nome: '⚡ Fluxo Diário' },
-    { id: 'ia_geral', nome: '🤖 IA (Inclusão + Apoio)' },
+    { id: 'inclusao_perfis', nome: '👤 Perfis de Alunos' },
+    { id: 'inclusao_gerar', nome: '🤖 Gerar Atividade Adaptada' },
+    { id: 'inclusao_colaboracao', nome: '🤝 Colaboração AEE' },
+    { id: 'inclusao_relatorios', nome: '📈 Relatórios de Inclusão' },
     { id: 'gestao', nome: '👥 Gestão (Admin)' }
 ];
 

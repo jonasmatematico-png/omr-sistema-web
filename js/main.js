@@ -6432,7 +6432,7 @@ if (typeof window.fecharModal !== 'function') {
 // 🔐 SISTEMA DE GUARDA DE PERMISSÕES (RBAC v2 - com acesso padrão)
 // ========================================================================
 
-const MAPA_PERMISSOES = {
+/*const MAPA_PERMISSOES = {
     'view-provas': ['dissertativa', 'omr', 'correcao_dissertativa'],
     'view-objetivas': ['objetiva'],
     'view-diagnostico': ['diagnostico'],
@@ -6519,4 +6519,4 @@ function filtrarMenuPorPermissao() {
 setTimeout(filtrarMenuPorPermissao, 1500);
 
 window.podeAcessar = podeAcessar;
-window.filtrarMenuPorPermissao = filtrarMenuPorPermissao;
+window.filtrarMenuPorPermissao = filtrarMenuPorPermissao;*/
