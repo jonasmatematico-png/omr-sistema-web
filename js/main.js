@@ -6,6 +6,46 @@ console.log('🟢 [MAIN.JS] Versão: 2026-12-08-ESCOPO');
 // 🔄 NAVEGAÇÃO GLOBAL DO SISTEMA (VERSÃO ÚNICA E COMPLETA)
 // ========================================================================
 function navegarPara(viewId, btn) {
+    // 🔒 BLOQUEIO DE NAVEGAÇÃO POR PERMISSÃO
+(function() {
+    const originalNavegarPara = window.navegarPara;
+    window.navegarPara = function(viewId, ...args) {
+        // Mapeamento: view → módulo necessário
+        const mapa = {
+            'view-provas': 'dissertativa',
+            'view-objetivas': 'objetiva',
+            'view-diagnostico': 'diagnostico',
+            'view-planilha': 'planilha',
+            'view-corretor': 'corretor',
+            'view-qr': 'qr',
+            'view-gestao': 'gestao',
+            'view-inclusao-perfis': 'inclusao_perfis',
+            'view-inclusao-gerar': 'inclusao_gerar',
+            'view-inclusao-colaboracao': 'inclusao_colaboracao',
+            'view-inclusao-relatorios': 'inclusao_relatorios'
+        };
+        
+        const moduloNecessario = mapa[viewId];
+        if (moduloNecessario) {
+            const modulos = JSON.parse(localStorage.getItem('modulos_ativos') || '[]');
+            const email = localStorage.getItem('sb_email') || '';
+            
+            // Admin master = acesso total
+            if (email === 'jonasmatematico@yahoo.com.br') {
+                return originalNavegarPara(viewId, ...args);
+            }
+            
+            // Verifica se tem o módulo
+            if (!modulos.includes(moduloNecessario)) {
+                console.warn(`🚫 [BLOQUEIO] Acesso negado a ${viewId} (precisa: ${moduloNecessario})`);
+                alert(`🔒 Você não tem permissão para acessar: ${viewId}\n\nSolicite ao administrador.`);
+                return;
+            }
+        }
+        
+        return originalNavegarPara(viewId, ...args);
+    };
+})();
     // Remove active de todas as views
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 
