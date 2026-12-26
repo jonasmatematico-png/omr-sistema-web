@@ -936,6 +936,30 @@ async function carregarTelaHoje() {
         }
     }
 
+    // 🔒 Verifica permissão para o botão "Finalizar Registro"
+(function bloquearBotaoFinalizar() {
+    const btn = document.querySelector('button[onclick="finalizarRegistroAula()"]');
+    if (!btn) return;
+    
+    const email = localStorage.getItem('sb_email') || '';
+    if (email === 'jonasmatematico@yahoo.com.br') return; // Admin master
+    
+    const modulosStr = localStorage.getItem('modulos_ativos') || localStorage.getItem('modulos') || '[]';
+    let modulos = [];
+    try { modulos = JSON.parse(modulosStr); } catch(e) {}
+    
+    if (modulos.length > 0 && !modulos.includes('fluxo_diario')) {
+        btn.style.display = 'none';
+        console.log('🔒 [BLOQUEIO] Botão Finalizar Registro escondido (precisa: fluxo_diario)');
+    }
+})();
+
+// Roda sempre que a view-hoje abrir
+const observerFinalizar = new MutationObserver(() => {
+    setTimeout(bloquearBotaoFinalizar, 500);
+});
+observerFinalizar.observe(document.body, { childList: true, subtree: true });
+
     console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
 }
 

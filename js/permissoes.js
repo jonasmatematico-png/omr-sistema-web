@@ -221,33 +221,33 @@
         view.innerHTML = '' +
             '<h2>👥 Gestão de Usuários</h2>' +
             '<div class="pm-hero">' +
-                '<div><strong>Quem acessa o quê, e em quais turmas.</strong>' +
-                '<p>Os módulos abaixo são exatamente os grupos do menu lateral. O que você marcar aqui aparece para o professor; o que desmarcar, desaparece.</p></div>' +
-                '<div class="pm-hero-acoes">' +
-                    '<button type="button" class="pm-btn-clara" onclick="pmRecarregarTudo()">🔄 Atualizar</button>' +
-                    '<button type="button" class="pm-btn-clara" onclick="pmAlternarFormulario()">➕ Novo professor</button>' +
-                '</div>' +
+            '<div><strong>Quem acessa o quê, e em quais turmas.</strong>' +
+            '<p>Os módulos abaixo são exatamente os grupos do menu lateral. O que você marcar aqui aparece para o professor; o que desmarcar, desaparece.</p></div>' +
+            '<div class="pm-hero-acoes">' +
+            '<button type="button" class="pm-btn-clara" onclick="pmRecarregarTudo()">🔄 Atualizar</button>' +
+            '<button type="button" class="pm-btn-clara" onclick="pmAlternarFormulario()">➕ Novo professor</button>' +
+            '</div>' +
             '</div>' +
             '<div id="pmChips" class="pm-chips"></div>' +
             '<div class="card" id="pmCardNovo" style="display:none;">' +
-                '<h3>➕ Cadastrar Novo Professor</h3>' +
-                '<div class="form-row">' +
-                    '<div class="form-group"><label>Nome Completo</label><input type="text" id="gestaoNome" placeholder="Ex: Maria Silva"></div>' +
-                    '<div class="form-group"><label>E-mail</label><input type="email" id="gestaoEmail" placeholder="maria@escola.com"></div>' +
-                '</div>' +
-                '<div class="form-row">' +
-                    '<div class="form-group"><label>Senha Temporária</label><input type="password" id="gestaoSenha" placeholder="Mínimo 6 caracteres"></div>' +
-                    '<div class="form-group"><label>Tipo de Acesso</label><select id="gestaoTipo"><option value="professor">Professor</option><option value="admin">Administrador</option></select></div>' +
-                '</div>' +
-                '<button class="btn btn-success" style="width:100%;" onclick="cadastrarProfessorViaAPI()">🚀 CADASTRAR PROFESSOR</button>' +
+            '<h3>➕ Cadastrar Novo Professor</h3>' +
+            '<div class="form-row">' +
+            '<div class="form-group"><label>Nome Completo</label><input type="text" id="gestaoNome" placeholder="Ex: Maria Silva"></div>' +
+            '<div class="form-group"><label>E-mail</label><input type="email" id="gestaoEmail" placeholder="maria@escola.com"></div>' +
+            '</div>' +
+            '<div class="form-row">' +
+            '<div class="form-group"><label>Senha Temporária</label><input type="password" id="gestaoSenha" placeholder="Mínimo 6 caracteres"></div>' +
+            '<div class="form-group"><label>Tipo de Acesso</label><select id="gestaoTipo"><option value="professor">Professor</option><option value="admin">Administrador</option></select></div>' +
+            '</div>' +
+            '<button class="btn btn-success" style="width:100%;" onclick="cadastrarProfessorViaAPI()">🚀 CADASTRAR PROFESSOR</button>' +
             '</div>' +
             '<div class="card">' +
-                '<div class="pm-toolbar">' +
-                    '<div class="form-group" style="margin:0;"><label>🔍 Buscar por nome ou e-mail</label><input type="text" id="pmBusca" placeholder="Digite para filtrar..." oninput="pmFiltrar()"></div>' +
-                    '<div class="form-group" style="margin:0;"><label>Tipo</label><select id="pmTipo" onchange="pmFiltrar()"><option value="">Todos</option><option value="professor">Professores</option><option value="admin">Administradores</option></select></div>' +
-                    '<div class="form-group" style="margin:0;"><label>&nbsp;</label><button type="button" class="pm-mini-btn" style="width:100%;padding:11px;" onclick="pmAlternarSemAcesso()" id="pmBtnSemAcesso">⚠️ Sem acesso</button></div>' +
-                '</div>' +
-                '<div id="listaUsuariosGestao" class="pm-lista"></div>' +
+            '<div class="pm-toolbar">' +
+            '<div class="form-group" style="margin:0;"><label>🔍 Buscar por nome ou e-mail</label><input type="text" id="pmBusca" placeholder="Digite para filtrar..." oninput="pmFiltrar()"></div>' +
+            '<div class="form-group" style="margin:0;"><label>Tipo</label><select id="pmTipo" onchange="pmFiltrar()"><option value="">Todos</option><option value="professor">Professores</option><option value="admin">Administradores</option></select></div>' +
+            '<div class="form-group" style="margin:0;"><label>&nbsp;</label><button type="button" class="pm-mini-btn" style="width:100%;padding:11px;" onclick="pmAlternarSemAcesso()" id="pmBtnSemAcesso">⚠️ Sem acesso</button></div>' +
+            '</div>' +
+            '<div id="listaUsuariosGestao" class="pm-lista"></div>' +
             '</div>';
     }
 
@@ -336,18 +336,18 @@
             if (!mods.length && !master) tags += '<span class="pm-tag alerta">⚠️ sem acesso</span>';
             return '' +
                 '<div class="pm-user">' +
-                    '<div class="pm-user-id">' +
-                        '<div class="pm-avatar">' + iniciais(u.nome_completo, mail) + '</div>' +
-                        '<div style="flex:1;">' +
-                            '<div class="pm-user-nome">' + escaparHTML(u.nome_completo || 'Sem nome') + '</div>' +
-                            '<div class="pm-user-email">' + escaparHTML(mail) + '</div>' +
-                            '<div class="pm-tags">' + tags + '</div>' +
-                            '<div class="pm-grupos-mini">' + mini + '</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                        '<button type="button" class="btn btn-primary btn-sm" onclick="pmEditar(\'' + encodeURIComponent(mail) + '\')">⚙️ Permissões</button>' +
-                    '</div>' +
+                '<div class="pm-user-id">' +
+                '<div class="pm-avatar">' + iniciais(u.nome_completo, mail) + '</div>' +
+                '<div style="flex:1;">' +
+                '<div class="pm-user-nome">' + escaparHTML(u.nome_completo || 'Sem nome') + '</div>' +
+                '<div class="pm-user-email">' + escaparHTML(mail) + '</div>' +
+                '<div class="pm-tags">' + tags + '</div>' +
+                '<div class="pm-grupos-mini">' + mini + '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="pmEditar(\'' + encodeURIComponent(mail) + '\')">⚙️ Permissões</button>' +
+                '</div>' +
                 '</div>';
         }).join('');
     }
@@ -425,10 +425,10 @@
             }).join('');
             return '<div class="pm-grupo" style="--c:' + g.cor + ';">' +
                 '<div class="pm-grupo-cab">' +
-                    '<span class="ic">' + g.icone + '</span>' +
-                    '<span class="nm">' + g.nome + '</span>' +
-                    '<span class="ct">' + ativos + '/' + g.itens.length + '</span>' +
-                    '<button type="button" class="pm-mini-btn" onclick="pmToggleGrupo(\'' + g.id + '\')">' + (ativos === g.itens.length ? 'Desmarcar' : 'Marcar todos') + '</button>' +
+                '<span class="ic">' + g.icone + '</span>' +
+                '<span class="nm">' + g.nome + '</span>' +
+                '<span class="ct">' + ativos + '/' + g.itens.length + '</span>' +
+                '<button type="button" class="pm-mini-btn" onclick="pmToggleGrupo(\'' + g.id + '\')">' + (ativos === g.itens.length ? 'Desmarcar' : 'Marcar todos') + '</button>' +
                 '</div>' + linhas + '</div>';
         }).join('');
         box.innerHTML = html || '<div class="pm-vazio">🔍 Nenhum módulo corresponde à busca.</div>';
@@ -572,14 +572,20 @@
         } catch (e) { /* mantém cache anterior */ }
     }
 
+
     async function aplicarPermissoesMenu() {
         if (permitidosCache === null) await carregarPermitidos();
         if (permitidosCache === null) return;
+
+        // 🎯 ADICIONA data-modulo faltante ANTES de filtrar
+        adicionarDataModuloFaltante();
+
         $all('[data-modulo]').forEach(function (el) {
             var chave = el.getAttribute('data-modulo');
             if (TODAS_CHAVES.indexOf(chave) < 0) return;
             el.style.display = (ehMasterCache || permitidosCache.indexOf(chave) >= 0) ? '' : 'none';
         });
+
         if (typeof window.omrMenuAtualizarGrupos === 'function') window.omrMenuAtualizarGrupos();
         var aviso = document.getElementById('pmAvisoSemAcesso');
         var semNada = !ehMasterCache && permitidosCache.length === 0;
@@ -596,6 +602,48 @@
     function moduloDaView(viewId) {
         var el = document.querySelector('[data-view="' + viewId + '"]');
         return el ? el.getAttribute('data-modulo') : null;
+    }
+
+    // ========================================================================
+    // 🎯 MAPA: viewId → chave do módulo (para adicionar data-modulo faltante)
+    // ========================================================================
+    var VIEW_PARA_CHAVE = {
+        'view-provas': 'dissertativa',
+        'view-objetivas': 'objetiva',
+        'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha',
+        'view-corretor': 'corretor',
+        'view-qr': 'qr',
+        'view-gestao': 'gestao',
+        'view-inclusao-perfis': 'inclusao_perfis',
+        'view-inclusao-gerar': 'inclusao_gerar',
+        'view-inclusao-colaboracao': 'inclusao_colaboracao',
+        'view-inclusao-relatorios': 'inclusao_relatorios',
+        'view-planejamento-anual': 'planejamento_anual',
+        'view-planejamento': 'planejamento_bimestral',
+        'view-planejamento-semanal': 'planejamento_semanal',
+        'view-planejamento-aula': 'planejamento_aula',
+        'view-meus-planejamentos': 'meus_planejamentos',
+        'view-hoje': 'fluxo_diario',
+        'view-dashboard': 'painel',
+        'view-apoio-alunos': 'apoio_alunos',
+        'view-apoio-gerar': 'apoio_gerar',
+        'view-apoio-plano': 'apoio_plano',
+        'view-apoio-relatorios': 'apoio_relatorios',
+        'view-apoio-colaboracao': 'apoio_colaboracao'
+    };
+
+    function adicionarDataModuloFaltante() {
+        $all('[data-view]').forEach(function (el) {
+            if (!el.getAttribute('data-modulo')) {
+                var viewId = el.getAttribute('data-view');
+                var chave = VIEW_PARA_CHAVE[viewId];
+                if (chave) {
+                    el.setAttribute('data-modulo', chave);
+                    console.log('✅ [PERM] Adicionado data-modulo="' + chave + '" em view="' + viewId + '"');
+                }
+            }
+        });
     }
 
     function instalarGuarda() {
@@ -615,40 +663,40 @@
         montarTelaGestao();
         instalarGuarda();
         aplicarPermissoesMenu();
-        [1200, 3500, 7000].forEach(function (t) { setTimeout(aplicarPermissoesMenu, t); });
-        window.addEventListener('focus', function () { aplicarPermissoesMenu(); });
-        var modal = document.getElementById('modalEditPerfil');
-        if (modal) {
-            modal.addEventListener('click', function (e) { if (e.target === modal) pmCancelar(); });
-        }
+    [1200, 3500, 7000].forEach(function (t) { setTimeout(aplicarPermissoesMenu, t); });
+    window.addEventListener('focus', function () { aplicarPermissoesMenu(); });
+    var modal = document.getElementById('modalEditPerfil');
+    if (modal) {
+        modal.addEventListener('click', function (e) { if (e.target === modal) pmCancelar(); });
     }
+}
 
-    // Exposição global
-    window.pmEditar = pmEditar;
-    window.pmFiltrar = pmFiltrar;
-    window.pmAlternarFormulario = pmAlternarFormulario;
-    window.pmAlternarSemAcesso = pmAlternarSemAcesso;
-    window.pmRecarregarTudo = pmRecarregarTudo;
-    window.pmToggleModulo = pmToggleModulo;
-    window.pmToggleGrupo = pmToggleGrupo;
-    window.pmToggleTurma = pmToggleTurma;
-    window.pmTodasTurmas = pmTodasTurmas;
-    window.pmTodosModulos = pmTodosModulos;
-    window.pmAplicarPreset = pmAplicarPreset;
-    window.pmMudarTipo = pmMudarTipo;
-    window.pmCancelar = pmCancelar;
-    window.salvarPerfilCompleto = salvarPerfilCompleto;
-    window.cadastrarProfessorViaAPI = cadastrarProfessorViaAPI;
-    window.carregarUsuariosGestao = pmRecarregarTudo;
-    window.carregarUsuarios = pmRecarregarTudo;
-    window.editarPerfilCompleto = function (email) { pmEditar(encodeURIComponent(String(email || '').toLowerCase())); };
-    window.editarPermissoes = window.editarPerfilCompleto;
-    window.editarPermissoesUsuario = window.editarPerfilCompleto;
-    window.aplicarPermissoesMenu = aplicarPermissoesMenu;
+// Exposição global
+window.pmEditar = pmEditar;
+window.pmFiltrar = pmFiltrar;
+window.pmAlternarFormulario = pmAlternarFormulario;
+window.pmAlternarSemAcesso = pmAlternarSemAcesso;
+window.pmRecarregarTudo = pmRecarregarTudo;
+window.pmToggleModulo = pmToggleModulo;
+window.pmToggleGrupo = pmToggleGrupo;
+window.pmToggleTurma = pmToggleTurma;
+window.pmTodasTurmas = pmTodasTurmas;
+window.pmTodosModulos = pmTodosModulos;
+window.pmAplicarPreset = pmAplicarPreset;
+window.pmMudarTipo = pmMudarTipo;
+window.pmCancelar = pmCancelar;
+window.salvarPerfilCompleto = salvarPerfilCompleto;
+window.cadastrarProfessorViaAPI = cadastrarProfessorViaAPI;
+window.carregarUsuariosGestao = pmRecarregarTudo;
+window.carregarUsuarios = pmRecarregarTudo;
+window.editarPerfilCompleto = function (email) { pmEditar(encodeURIComponent(String(email || '').toLowerCase())); };
+window.editarPermissoes = window.editarPerfilCompleto;
+window.editarPermissoesUsuario = window.editarPerfilCompleto;
+window.aplicarPermissoesMenu = aplicarPermissoesMenu;
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-})();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+}) ();
 
 window.renderizarModulosPublico = function () {
     var evt = new Event('pm-render-modulos');

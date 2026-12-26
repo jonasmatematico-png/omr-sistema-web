@@ -11,17 +11,17 @@ const TODOS_OS_MODULOS = [
     { id: 'correcao_dissertativa', nome: '✍️ Correção Dissertativa' },
     { id: 'correcao_rapida', nome: '🚀 Correção Rápida (Scanner)' },
     { id: 'omr', nome: '🔍 Correção Objetiva (OMR)' },
-    { id: 'planejamento_bimestral', nome: '📅 Planejamento Bimestral' },  // ← NOME CORRETO!
-    { id: 'fluxo_diario', nome: '⚡ Fluxo Diário' },
+    { id: 'planejamento_bimestral', nome: '📅 Planejamento (Anual, Bimestral, Semanal, Aula)' },
+    { id: 'fluxo_diario', nome: '⚡ Fluxo Diário (Tela Hoje)' },
     { id: 'diagnostico', nome: '📊 Diagnóstico' },
     { id: 'planilha', nome: '📋 Planilha' },
     { id: 'corretor', nome: '✏️ Corretor Manual' },
     { id: 'qr', nome: '🔲 QR Codes' },
-    { id: 'inclusao_perfis', nome: '👤 Perfis de Alunos' },
+    { id: 'inclusao_perfis', nome: '👤 Perfis de Alunos + PEIs' },
     { id: 'inclusao_gerar', nome: '🤖 Gerar Atividade Adaptada' },
     { id: 'inclusao_colaboracao', nome: '🤝 Colaboração AEE' },
     { id: 'inclusao_relatorios', nome: '📈 Relatórios de Inclusão' },
-    { id: 'ia_geral', nome: '🤖 Assistente IA (Robô)' },  // ← O ROBÔ!
+    { id: 'ia_geral', nome: '👥 Apoio Pedagógico (Acompanhamento, Reforço, Planos, Relatórios)' },
     { id: 'gestao', nome: '👥 Gestão (Admin)' }
 ];
 // 1. CARREGA A LISTA DE USUÁRIOS NA TELA
