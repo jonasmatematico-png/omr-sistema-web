@@ -6453,37 +6453,15 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH FINAL: Aplica permissões no menu (lê do localStorage)
+// 🔐 PATCH v2: Permissões no menu (autocurável + re-executa após login)
 // ========================================================================
-(function aplicarPermissoesPatch() {
-    const modulosStr = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos') || '[]';
-    let modulos = [];
-    try { modulos = JSON.parse(modulosStr); } catch(e) {}
-    
-    const email = localStorage.getItem('sb_email') || '';
-    const ehMaster = email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos');
-    
-    if (ehMaster) {
-        console.log('🔓 [PATCH] Admin Master — menu completo');
-        return;
-    }
-    
-    if (modulos.length === 0) {
-        console.log('⚠️ [PATCH] Sem módulos definidos — acesso padrão (provas)');
-        modulos = ['dissertativa', 'objetiva'];
-    }
-    
-    console.log('🔒 [PATCH] Módulos ativos:', modulos);
-    
-    // Mapa: view → módulo necessário
-    const MAPA = {
+(function() {
+    var MAPA = {
         'view-provas': 'dissertativa',
+        'view-correcao': 'correcao_dissertativa',
         'view-objetivas': 'objetiva',
-        'view-diagnostico': 'diagnostico',
-        'view-planilha': 'planilha',
-        'view-corretor': 'corretor',
-        'view-qr': 'qr',
-        'view-gestao': 'gestao',
+        'view-omr': 'omr',
+        'view-scanner': 'correcao_rapida',
         'view-planejamento-anual': 'planejamento_anual',
         'view-planejamento': 'planejamento_bimestral',
         'view-planejamento-semanal': 'planejamento_semanal',
@@ -6495,44 +6473,99 @@ if (typeof window.fecharModal !== 'function') {
         'view-inclusao-colaboracao': 'inclusao_colaboracao',
         'view-inclusao-relatorios': 'inclusao_relatorios',
         'view-inclusao-peis': 'inclusao_perfis',
+        'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha',
+        'view-corretor': 'corretor',
+        'view-qr': 'qr',
         'view-apoio-alunos': 'apoio_alunos',
         'view-apoio-gerar': 'apoio_gerar',
         'view-apoio-plano': 'apoio_plano',
         'view-apoio-relatorios': 'apoio_relatorios',
-        'view-apoio-colaboracao': 'apoio_colaboracao'
+        'view-apoio-colaboracao': 'apoio_colaboracao',
+        'view-gestao': 'gestao'
     };
-    
-    // Esconde itens do menu sem permissão
-    document.querySelectorAll('[data-view]').forEach(el => {
-        const viewId = el.getAttribute('data-view');
-        const moduloNecessario = MAPA[viewId];
-        if (moduloNecessario && !modulos.includes(moduloNecessario)) {
-            el.style.display = 'none';
+    // ⚠️ view-dashboard NÃO está no mapa = sempre visível (é a tela inicial!)
+
+    function lerModulos() {
+        var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
+        if (m) {
+            try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {}
         }
-    });
-    
-    // Esconde grupos inteiros se todos os filhos estiverem escondidos
-    document.querySelectorAll('.omr-grupo').forEach(grupo => {
-        const filhos = grupo.querySelectorAll('[data-view]');
-        const visiveis = [...filhos].filter(f => getComputedStyle(f).display !== 'none');
-        if (filhos.length > 0 && visiveis.length === 0) {
-            grupo.style.display = 'none';
+        return null;
+    }
+
+    // 🩹 Se o auth.js não salvou, o patch busca no banco sozinho
+    async function buscarNoBanco() {
+        var email = localStorage.getItem('sb_email');
+        if (!email || typeof supabase === 'undefined') return;
+        try {
+            var r = await supabase.from('perfis').select('modulos_ativos').eq('email', email).limit(1);
+            if (r.data && r.data[0]) {
+                var mods = r.data[0].modulos_ativos || [];
+                if (typeof mods === 'string') {
+                    mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+                }
+                localStorage.setItem('modulos', JSON.stringify(mods));
+                console.log('🩹 [PATCH] Módulos buscados no banco:', mods);
+            }
+        } catch (e) {}
+    }
+
+    function aplicar() {
+        var email = (localStorage.getItem('sb_email') || '').toLowerCase();
+        if (!email) return; // ainda na tela de login — não faz nada
+
+        var modulos = lerModulos();
+        if (modulos === null) { buscarNoBanco(); return; } // espera/salva
+
+        var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
+                       modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
+
+        if (ehMaster) {
+            // 👑 RESTAURA tudo (cura o botão Gestão que o v1 escondeu)
+            document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
+            document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
+            return;
         }
-    });
-    
-    // Bloqueia navegação
-    const originalNavegarPara = window.navegarPara;
-    window.navegarPara = function(viewId, ...args) {
-        const moduloNecessario = MAPA[viewId];
-        if (moduloNecessario && !modulos.includes(moduloNecessario)) {
-            console.warn('🚫 [PATCH] Acesso negado:', viewId);
+
+        if (modulos.length === 0) {
+            modulos = ['dissertativa', 'objetiva']; // padrão seguro
+        }
+
+        // Esconde/mostra cada item
+        document.querySelectorAll('[data-view]').forEach(function(el) {
+            var chave = MAPA[el.getAttribute('data-view')];
+            if (!chave) return; // sem módulo = sempre visível
+            el.style.display = (modulos.indexOf(chave) >= 0) ? '' : 'none';
+        });
+
+        // Esconde grupo inteiro se todos os filhos sumiram
+        document.querySelectorAll('.omr-grupo').forEach(function(grupo) {
+            var filhos = grupo.querySelectorAll('[data-view]');
+            var visiveis = 0;
+            filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
+            if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
+        });
+    }
+
+    // 🚫 Guarda de navegação (refaz em cima do que existir)
+    var _nav = window.navegarPara;
+    window.navegarPara = function(viewId) {
+        var email = (localStorage.getItem('sb_email') || '').toLowerCase();
+        var modulos = lerModulos() || [];
+        var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
+                       modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
+        var chave = MAPA[viewId];
+        if (!ehMaster && chave && modulos.length > 0 && modulos.indexOf(chave) < 0) {
+            console.warn('🚫 [PATCH v2] Negado:', viewId);
             alert('🔒 Você não tem permissão para acessar este módulo.');
             return;
         }
-        if (typeof originalNavegarPara === 'function') {
-            return originalNavegarPara(viewId, ...args);
-        }
+        if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
-    
-    console.log('✅ [PATCH] Permissões aplicadas!');
+
+    // ⏰ Re-executa a cada 1,2s → pega o login assim que acontecer
+    setInterval(aplicar, 1200);
+    aplicar();
+    console.log('🔐 [PATCH v2] Permissões autocuráveis ativas');
 })();
