@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v8: Lê do localStorage DEPOIS que o auth.js salvar
+// 🔐 PATCH v9: Com logs detalhados para debug
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6474,7 +6474,6 @@ if (typeof window.fecharModal !== 'function') {
     var aplicado = false;
 
     function lerModulos() {
-        // 🎯 Lê DIRETO do localStorage (que o auth.js salvou)
         var m = localStorage.getItem('modulos');
         if (m) {
             try {
@@ -6490,7 +6489,10 @@ if (typeof window.fecharModal !== 'function') {
         if (!email) return;
 
         var modulos = lerModulos();
-        if (!modulos) return;  // Aguarda o auth.js salvar
+        if (!modulos) return;
+
+        // 🎯 Normaliza: minúsculas + trim
+        modulos = modulos.map(function(m) { return String(m).toLowerCase().trim(); });
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
@@ -6500,12 +6502,24 @@ if (typeof window.fecharModal !== 'function') {
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
             if (!aplicado) {
                 aplicado = true;
-                console.log('🔓 [PATCH v8] Admin Master — menu completo');
+                console.log('🔓 [PATCH v9] Admin Master — menu completo');
             }
             return;
         }
 
         if (modulos.length === 0) modulos = ['dissertativa', 'objetiva'];
+
+        // 🎯 Log detalhado na primeira vez
+        if (!aplicado) {
+            console.log('🔒 [PATCH v9] Módulos normalizados:', modulos);
+            document.querySelectorAll('[data-view]').forEach(function(el) {
+                var viewId = el.getAttribute('data-view');
+                var chave = MAPA[viewId];
+                if (!chave) return;
+                var tem = modulos.indexOf(chave) >= 0;
+                console.log(`  ${viewId} → ${chave}: ${tem ? '✅ visível' : '❌ escondido'}`);
+            });
+        }
 
         document.querySelectorAll('[data-view]').forEach(function(el) {
             var chave = MAPA[el.getAttribute('data-view')];
@@ -6522,7 +6536,7 @@ if (typeof window.fecharModal !== 'function') {
 
         if (!aplicado) {
             aplicado = true;
-            console.log('🔒 [PATCH v8] Aplicado! Módulos:', modulos);
+            console.log('🔒 [PATCH v9] Aplicado!');
         }
     }
 
@@ -6531,6 +6545,7 @@ if (typeof window.fecharModal !== 'function') {
     window.navegarPara = function(viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
         var modulos = lerModulos() || [];
+        modulos = modulos.map(function(m) { return String(m).toLowerCase().trim(); });
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
@@ -6546,17 +6561,16 @@ if (typeof window.fecharModal !== 'function') {
     var intervalo = setInterval(function() {
         tentativas++;
         var modulos = lerModulos();
-        if (modulos || tentativas > 30) {  // Aguarda até 15s
+        if (modulos || tentativas > 30) {
             clearInterval(intervalo);
             if (modulos) {
                 aplicar();
-                // Re-aplica a cada 2s
                 setInterval(aplicar, 2000);
             } else {
-                console.log('⚠️ [PATCH v8] Timeout: auth.js não salvou módulos');
+                console.log('⚠️ [PATCH v9] Timeout: auth.js não salvou módulos');
             }
         }
     }, 500);
 
-    console.log('🔐 [PATCH v8] Aguardando auth.js salvar no localStorage...');
+    console.log('🔐 [PATCH v9] Aguardando auth.js...');
 })();
