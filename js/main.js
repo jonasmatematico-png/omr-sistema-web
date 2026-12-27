@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v3: Permissões com MutationObserver (funciona mesmo com re-render)
+// 🔐 PATCH v4: Permissões SILENCIOSAS (só loga quando muda)
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,6 +6471,8 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
+    var ultimoEstado = '';  // 🤫 Guarda o último estado pra não logar repetido
+
     function lerModulos() {
         var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
         if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {} }
@@ -6485,7 +6487,7 @@ if (typeof window.fecharModal !== 'function') {
                 var mods = r.data[0].modulos_ativos || [];
                 if (typeof mods === 'string') mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
                 localStorage.setItem('modulos', JSON.stringify(mods));
-                console.log('🩹 [PATCH v3] Módulos do banco:', mods);
+                console.log('🩹 [PATCH v4] Módulos do banco:', mods);
                 aplicar();
             }
         });
@@ -6501,10 +6503,15 @@ if (typeof window.fecharModal !== 'function') {
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
+        // 🤫 Calcula estado atual (string) pra comparar
+        var estadoAtual = ehMaster ? 'MASTER' : modulos.sort().join(',');
+        if (estadoAtual === ultimoEstado) return;  // Não mudou → não faz nada!
+        ultimoEstado = estadoAtual;
+
         if (ehMaster) {
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
-            console.log('🔓 [PATCH v3] Admin — menu completo');
+            console.log('🔓 [PATCH v4] Admin — menu completo');
             return;
         }
 
@@ -6523,7 +6530,7 @@ if (typeof window.fecharModal !== 'function') {
             if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
         });
 
-        console.log('🔒 [PATCH v3] Aplicado! Módulos:', modulos);
+        console.log('🔒 [PATCH v4] Aplicado! Módulos:', modulos);
     }
 
     // 🚫 Guarda de navegação
@@ -6541,16 +6548,16 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-executa a cada 800ms (mais rápido que o menu.js de 900ms)
-    setInterval(aplicar, 800);
+    // ⏰ Re-executa a cada 2s (menos agressivo)
+    setInterval(aplicar, 2000);
     aplicar();
 
-    // 👁️ MutationObserver: re-aplica SEMPRE que o menu mudar
-    var observer = new MutationObserver(function() { setTimeout(aplicar, 100); });
+    // 👁️ MutationObserver: re-aplica quando o menu mudar
+    var observer = new MutationObserver(function() { setTimeout(aplicar, 200); });
     setTimeout(function() {
         var sidebar = document.querySelector('aside.sidebar') || document.querySelector('.sidebar-menu');
         if (sidebar) observer.observe(sidebar, { childList: true, subtree: true, attributes: true });
     }, 2000);
 
-    console.log('🔐 [PATCH v3] Permissões com Observer ativas');
+    console.log('🔐 [PATCH v4] Permissões silenciosas ativas');
 })();
