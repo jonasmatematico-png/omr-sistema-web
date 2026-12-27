@@ -90,44 +90,27 @@
     ];
 
     var TODAS_CHAVES = CATALOGO.reduce(function (acc, g) { return acc.concat(g.itens.map(function (i) { return i.chave; })); }, []);
-    // 🗺️ MAPA: view → chave do módulo (fonte da verdade, não depende do HTML)
-    var VIEW_PARA_CHAVE = {
-        'view-provas': 'dissertativa',
-        'view-correcao': 'correcao_dissertativa',
-        'view-objetivas': 'objetiva',
-        'view-omr': 'omr',
-        'view-scanner': 'correcao_rapida',
-        'view-planejamento-anual': 'planejamento_anual',
-        'view-planejamento': 'planejamento_bimestral',
-        'view-planejamento-semanal': 'planejamento_semanal',
-        'view-planejamento-aula': 'planejamento_aula',
-        'view-meus-planejamentos': 'meus_planejamentos',
-        'view-hoje': 'fluxo_diario',
-        'view-inclusao-perfis': 'inclusao_perfis',
-        'view-inclusao-gerar': 'inclusao_gerar',
-        'view-inclusao-colaboracao': 'inclusao_colaboracao',
-        'view-inclusao-relatorios': 'inclusao_relatorios',
-        'view-inclusao-peis': 'inclusao_perfis',
-        'view-diagnostico': 'diagnostico',
-        'view-planilha': 'planilha',
-        'view-corretor': 'corretor',
-        'view-qr': 'qr',
-        'view-apoio-alunos': 'apoio_alunos',
-        'view-apoio-gerar': 'apoio_gerar',
-        'view-apoio-plano': 'apoio_plano',
-        'view-apoio-relatorios': 'apoio_relatorios',
-        'view-apoio-colaboracao': 'apoio_colaboracao',
-        'view-dashboard': 'painel',
-        'view-gestao': 'gestao'
-    };
-
-    // 🔑 Retorna a chave de uma view (data-modulo do DOM OU o mapa)
-    function chaveDaView(viewId) {
-        if (!viewId) return null;
-        var el = document.querySelector('[data-view="' + viewId + '"]');
-        if (el && el.getAttribute('data-modulo')) return el.getAttribute('data-modulo');
-        return VIEW_PARA_CHAVE[viewId] || null;
-    }
+    // 🗺️ MAPA: view → chave (fonte da verdade, não depende do HTML)
+var VIEW_PARA_CHAVE = {
+    'view-provas': 'dissertativa', 'view-correcao': 'correcao_dissertativa',
+    'view-objetivas': 'objetiva', 'view-omr': 'omr', 'view-scanner': 'correcao_rapida',
+    'view-planejamento-anual': 'planejamento_anual', 'view-planejamento': 'planejamento_bimestral',
+    'view-planejamento-semanal': 'planejamento_semanal', 'view-planejamento-aula': 'planejamento_aula',
+    'view-meus-planejamentos': 'meus_planejamentos', 'view-hoje': 'fluxo_diario',
+    'view-inclusao-perfis': 'inclusao_perfis', 'view-inclusao-gerar': 'inclusao_gerar',
+    'view-inclusao-colaboracao': 'inclusao_colaboracao', 'view-inclusao-relatorios': 'inclusao_relatorios',
+    'view-inclusao-peis': 'inclusao_perfis', 'view-diagnostico': 'diagnostico',
+    'view-planilha': 'planilha', 'view-corretor': 'corretor', 'view-qr': 'qr',
+    'view-apoio-alunos': 'apoio_alunos', 'view-apoio-gerar': 'apoio_gerar',
+    'view-apoio-plano': 'apoio_plano', 'view-apoio-relatorios': 'apoio_relatorios',
+    'view-apoio-colaboracao': 'apoio_colaboracao', 'view-dashboard': 'painel', 'view-gestao': 'gestao'
+};
+function chaveDaView(viewId) {
+    if (!viewId) return null;
+    var el = document.querySelector('[data-view="' + viewId + '"]');
+    if (el && el.getAttribute('data-modulo')) return el.getAttribute('data-modulo');
+    return VIEW_PARA_CHAVE[viewId] || null;
+}
 
     var PRESETS = [
         { id: '', nome: '— Escolher perfil pronto —', chaves: null },

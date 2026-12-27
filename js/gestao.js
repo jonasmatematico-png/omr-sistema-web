@@ -26,6 +26,7 @@ const TODOS_OS_MODULOS = [
 ];
 // 1. CARREGA A LISTA DE USUÁRIOS NA TELA
 async function carregarListaUsuarios() {
+    return;
     const container = document.getElementById('listaUsuariosGestao');
     if (!token || !userEmail) { container.innerHTML = '<p style="text-align:center; color:#999;">Faça login para acessar.</p>'; return; }
     
@@ -76,6 +77,7 @@ async function carregarListaUsuarios() {
 
 // 2. ABRE O MODAL E BUSCA OS DADOS FRESCOS (TURMAS + MÓDULOS)
 async function abrirEditorPerfil(userId, userEmail) {
+    return;
     usuarioEmEdicaoId = userId;
     document.getElementById('nomeUsuarioEditando').textContent = userEmail.split('@')[0];
     document.getElementById('emailUsuarioEditando').textContent = userEmail;
@@ -159,6 +161,7 @@ async function abrirEditorPerfil(userId, userEmail) {
 
 // 3. SALVA AS ALTERAÇÕES NO SUPABASE
 async function salvarPerfilCompleto() {
+    return;
     if (!usuarioEmEdicaoId) {
         toast('Erro: Usuário não identificado.', 'error');
         return;
