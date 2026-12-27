@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v6: Permissões que lêem DIRETO do auth.js + aplicam SEMPRE
+// 🔐 PATCH v7: Aguarda o auth.js + aplica permissões
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,39 +6471,25 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
-    // 🎯 Lê módulos DIRETO do auth.js (variável global modulosAtivos)
-    function lerModulosDireto() {
-        // Tenta ler da variável global do auth.js
-        if (typeof window.modulosAtivos !== 'undefined' && Array.isArray(window.modulosAtivos)) {
+    var aplicado = false;  // Só aplica 1x por sessão de módulos
+
+    function lerModulos() {
+        // 🎯 Lê direto do auth.js (variável global)
+        if (typeof window.modulosAtivos !== 'undefined' && Array.isArray(window.modulosAtivos) && window.modulosAtivos.length > 0) {
             return window.modulosAtivos;
         }
         // Fallback: localStorage
-        var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
-        if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {} }
+        var m = localStorage.getItem('modulos');
+        if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr) && arr.length > 0) return arr; } catch (e) {} }
         return null;
-    }
-
-    function buscarNoBanco() {
-        var email = localStorage.getItem('sb_email');
-        if (!email || typeof supabase === 'undefined') return;
-        supabase.from('perfis').select('modulos_ativos').eq('email', email).limit(1).then(function(r) {
-            if (r.data && r.data[0]) {
-                var mods = r.data[0].modulos_ativos || [];
-                if (typeof mods === 'string') mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
-                localStorage.setItem('modulos', JSON.stringify(mods));
-                // Salva também na variável global do auth.js
-                window.modulosAtivos = mods;
-                console.log('🩹 [PATCH v6] Módulos do banco:', mods);
-            }
-        });
     }
 
     function aplicar() {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
         if (!email) return;
 
-        var modulos = lerModulosDireto();
-        if (modulos === null) { buscarNoBanco(); return; }
+        var modulos = lerModulos();
+        if (!modulos) return;  // Aguarda o auth.js
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
@@ -6511,12 +6497,15 @@ if (typeof window.fecharModal !== 'function') {
         if (ehMaster) {
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
+            if (!aplicado) {
+                aplicado = true;
+                console.log('🔓 [PATCH v7] Admin Master — menu completo');
+            }
             return;
         }
 
         if (modulos.length === 0) modulos = ['dissertativa', 'objetiva'];
 
-        // 🎯 SEMPRE aplica (sem otimização)
         document.querySelectorAll('[data-view]').forEach(function(el) {
             var chave = MAPA[el.getAttribute('data-view')];
             if (!chave) return;
@@ -6529,13 +6518,18 @@ if (typeof window.fecharModal !== 'function') {
             filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
             if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
         });
+
+        if (!aplicado) {
+            aplicado = true;
+            console.log('🔒 [PATCH v7] Aplicado! Módulos:', modulos);
+        }
     }
 
     // 🚫 Guarda de navegação
     var _nav = window.navegarPara;
     window.navegarPara = function(viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
-        var modulos = lerModulosDireto() || [];
+        var modulos = lerModulos() || [];
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
@@ -6546,16 +6540,17 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-executa a cada 500ms (mais rápido que o menu.js de 900ms)
-    setInterval(aplicar, 500);
-    aplicar();
+    // ⏰ Aguarda o auth.js (tenta a cada 500ms até ter módulos)
+    var tentativas = 0;
+    var intervalo = setInterval(function() {
+        tentativas++;
+        if (lerModulos() || tentativas > 20) {
+            clearInterval(intervalo);
+            aplicar();
+            // Re-aplica quando o menu mudar
+            setInterval(aplicar, 2000);
+        }
+    }, 500);
 
-    // 👁️ MutationObserver: re-aplica quando o menu mudar
-    var observer = new MutationObserver(function() { setTimeout(aplicar, 200); });
-    setTimeout(function() {
-        var sidebar = document.querySelector('aside.sidebar') || document.querySelector('.sidebar-menu');
-        if (sidebar) observer.observe(sidebar, { childList: true, subtree: true, attributes: true });
-    }, 1500);
-
-    console.log('🔐 [PATCH v6] Permissões ativas (lê direto do auth.js)');
+    console.log('🔐 [PATCH v7] Aguardando auth.js...');
 })();
