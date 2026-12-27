@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v5: Permissões SEMPRE aplicadas (sem otimização burra)
+// 🔐 PATCH v6: Permissões que lêem DIRETO do auth.js + aplicam SEMPRE
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,9 +6471,13 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
-    var primeiraVez = true;  // 🤫 Só loga na primeira vez
-
-    function lerModulos() {
+    // 🎯 Lê módulos DIRETO do auth.js (variável global modulosAtivos)
+    function lerModulosDireto() {
+        // Tenta ler da variável global do auth.js
+        if (typeof window.modulosAtivos !== 'undefined' && Array.isArray(window.modulosAtivos)) {
+            return window.modulosAtivos;
+        }
+        // Fallback: localStorage
         var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
         if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {} }
         return null;
@@ -6487,7 +6491,9 @@ if (typeof window.fecharModal !== 'function') {
                 var mods = r.data[0].modulos_ativos || [];
                 if (typeof mods === 'string') mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
                 localStorage.setItem('modulos', JSON.stringify(mods));
-                console.log('🩹 [PATCH v5] Módulos do banco:', mods);
+                // Salva também na variável global do auth.js
+                window.modulosAtivos = mods;
+                console.log('🩹 [PATCH v6] Módulos do banco:', mods);
             }
         });
     }
@@ -6496,21 +6502,11 @@ if (typeof window.fecharModal !== 'function') {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
         if (!email) return;
 
-        var modulos = lerModulos();
+        var modulos = lerModulosDireto();
         if (modulos === null) { buscarNoBanco(); return; }
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
-
-        // 🤫 Log só na primeira vez
-        if (primeiraVez) {
-            primeiraVez = false;
-            if (ehMaster) {
-                console.log('🔓 [PATCH v5] Admin Master — menu completo');
-            } else {
-                console.log('🔒 [PATCH v5] Módulos:', modulos);
-            }
-        }
 
         if (ehMaster) {
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
@@ -6539,7 +6535,7 @@ if (typeof window.fecharModal !== 'function') {
     var _nav = window.navegarPara;
     window.navegarPara = function(viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
-        var modulos = lerModulos() || [];
+        var modulos = lerModulosDireto() || [];
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
@@ -6550,16 +6546,16 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-executa a cada 1s (pega o menu depois que renderiza)
-    setInterval(aplicar, 1000);
+    // ⏰ Re-executa a cada 500ms (mais rápido que o menu.js de 900ms)
+    setInterval(aplicar, 500);
     aplicar();
 
     // 👁️ MutationObserver: re-aplica quando o menu mudar
-    var observer = new MutationObserver(function() { setTimeout(aplicar, 300); });
+    var observer = new MutationObserver(function() { setTimeout(aplicar, 200); });
     setTimeout(function() {
         var sidebar = document.querySelector('aside.sidebar') || document.querySelector('.sidebar-menu');
         if (sidebar) observer.observe(sidebar, { childList: true, subtree: true, attributes: true });
-    }, 2000);
+    }, 1500);
 
-    console.log('🔐 [PATCH v5] Permissões ativas (aplica sempre)');
+    console.log('🔐 [PATCH v6] Permissões ativas (lê direto do auth.js)');
 })();
