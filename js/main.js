@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v7: Aguarda o auth.js + aplica permissões
+// 🔐 PATCH v8: Lê do localStorage DEPOIS que o auth.js salvar
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,16 +6471,17 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
-    var aplicado = false;  // Só aplica 1x por sessão de módulos
+    var aplicado = false;
 
     function lerModulos() {
-        // 🎯 Lê direto do auth.js (variável global)
-        if (typeof window.modulosAtivos !== 'undefined' && Array.isArray(window.modulosAtivos) && window.modulosAtivos.length > 0) {
-            return window.modulosAtivos;
-        }
-        // Fallback: localStorage
+        // 🎯 Lê DIRETO do localStorage (que o auth.js salvou)
         var m = localStorage.getItem('modulos');
-        if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr) && arr.length > 0) return arr; } catch (e) {} }
+        if (m) {
+            try {
+                var arr = JSON.parse(m);
+                if (Array.isArray(arr)) return arr;
+            } catch (e) {}
+        }
         return null;
     }
 
@@ -6489,7 +6490,7 @@ if (typeof window.fecharModal !== 'function') {
         if (!email) return;
 
         var modulos = lerModulos();
-        if (!modulos) return;  // Aguarda o auth.js
+        if (!modulos) return;  // Aguarda o auth.js salvar
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
@@ -6499,7 +6500,7 @@ if (typeof window.fecharModal !== 'function') {
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
             if (!aplicado) {
                 aplicado = true;
-                console.log('🔓 [PATCH v7] Admin Master — menu completo');
+                console.log('🔓 [PATCH v8] Admin Master — menu completo');
             }
             return;
         }
@@ -6521,7 +6522,7 @@ if (typeof window.fecharModal !== 'function') {
 
         if (!aplicado) {
             aplicado = true;
-            console.log('🔒 [PATCH v7] Aplicado! Módulos:', modulos);
+            console.log('🔒 [PATCH v8] Aplicado! Módulos:', modulos);
         }
     }
 
@@ -6540,17 +6541,22 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Aguarda o auth.js (tenta a cada 500ms até ter módulos)
+    // ⏰ Aguarda o auth.js salvar no localStorage
     var tentativas = 0;
     var intervalo = setInterval(function() {
         tentativas++;
-        if (lerModulos() || tentativas > 20) {
+        var modulos = lerModulos();
+        if (modulos || tentativas > 30) {  // Aguarda até 15s
             clearInterval(intervalo);
-            aplicar();
-            // Re-aplica quando o menu mudar
-            setInterval(aplicar, 2000);
+            if (modulos) {
+                aplicar();
+                // Re-aplica a cada 2s
+                setInterval(aplicar, 2000);
+            } else {
+                console.log('⚠️ [PATCH v8] Timeout: auth.js não salvou módulos');
+            }
         }
     }, 500);
 
-    console.log('🔐 [PATCH v7] Aguardando auth.js...');
+    console.log('🔐 [PATCH v8] Aguardando auth.js salvar no localStorage...');
 })();
