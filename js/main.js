@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v4: Permissões SILENCIOSAS (só loga quando muda)
+// 🔐 PATCH v5: Permissões SEMPRE aplicadas (sem otimização burra)
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,7 +6471,7 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
-    var ultimoEstado = '';  // 🤫 Guarda o último estado pra não logar repetido
+    var primeiraVez = true;  // 🤫 Só loga na primeira vez
 
     function lerModulos() {
         var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
@@ -6487,8 +6487,7 @@ if (typeof window.fecharModal !== 'function') {
                 var mods = r.data[0].modulos_ativos || [];
                 if (typeof mods === 'string') mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
                 localStorage.setItem('modulos', JSON.stringify(mods));
-                console.log('🩹 [PATCH v4] Módulos do banco:', mods);
-                aplicar();
+                console.log('🩹 [PATCH v5] Módulos do banco:', mods);
             }
         });
     }
@@ -6503,20 +6502,25 @@ if (typeof window.fecharModal !== 'function') {
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
-        // 🤫 Calcula estado atual (string) pra comparar
-        var estadoAtual = ehMaster ? 'MASTER' : modulos.sort().join(',');
-        if (estadoAtual === ultimoEstado) return;  // Não mudou → não faz nada!
-        ultimoEstado = estadoAtual;
+        // 🤫 Log só na primeira vez
+        if (primeiraVez) {
+            primeiraVez = false;
+            if (ehMaster) {
+                console.log('🔓 [PATCH v5] Admin Master — menu completo');
+            } else {
+                console.log('🔒 [PATCH v5] Módulos:', modulos);
+            }
+        }
 
         if (ehMaster) {
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
-            console.log('🔓 [PATCH v4] Admin — menu completo');
             return;
         }
 
         if (modulos.length === 0) modulos = ['dissertativa', 'objetiva'];
 
+        // 🎯 SEMPRE aplica (sem otimização)
         document.querySelectorAll('[data-view]').forEach(function(el) {
             var chave = MAPA[el.getAttribute('data-view')];
             if (!chave) return;
@@ -6529,8 +6533,6 @@ if (typeof window.fecharModal !== 'function') {
             filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
             if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
         });
-
-        console.log('🔒 [PATCH v4] Aplicado! Módulos:', modulos);
     }
 
     // 🚫 Guarda de navegação
@@ -6548,16 +6550,16 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-executa a cada 2s (menos agressivo)
-    setInterval(aplicar, 2000);
+    // ⏰ Re-executa a cada 1s (pega o menu depois que renderiza)
+    setInterval(aplicar, 1000);
     aplicar();
 
     // 👁️ MutationObserver: re-aplica quando o menu mudar
-    var observer = new MutationObserver(function() { setTimeout(aplicar, 200); });
+    var observer = new MutationObserver(function() { setTimeout(aplicar, 300); });
     setTimeout(function() {
         var sidebar = document.querySelector('aside.sidebar') || document.querySelector('.sidebar-menu');
         if (sidebar) observer.observe(sidebar, { childList: true, subtree: true, attributes: true });
     }, 2000);
 
-    console.log('🔐 [PATCH v4] Permissões silenciosas ativas');
+    console.log('🔐 [PATCH v5] Permissões ativas (aplica sempre)');
 })();
