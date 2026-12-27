@@ -6451,3 +6451,88 @@ if (typeof window.fecharModal !== 'function') {
     };
     console.log('✅ [PERM] fecharModal criado como fallback');
 }
+
+// ========================================================================
+// 🔐 PATCH FINAL: Aplica permissões no menu (lê do localStorage)
+// ========================================================================
+(function aplicarPermissoesPatch() {
+    const modulosStr = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos') || '[]';
+    let modulos = [];
+    try { modulos = JSON.parse(modulosStr); } catch(e) {}
+    
+    const email = localStorage.getItem('sb_email') || '';
+    const ehMaster = email === 'jonasmatematico@yahoo.com.br' || modulos.includes('admin') || modulos.includes('todos');
+    
+    if (ehMaster) {
+        console.log('🔓 [PATCH] Admin Master — menu completo');
+        return;
+    }
+    
+    if (modulos.length === 0) {
+        console.log('⚠️ [PATCH] Sem módulos definidos — acesso padrão (provas)');
+        modulos = ['dissertativa', 'objetiva'];
+    }
+    
+    console.log('🔒 [PATCH] Módulos ativos:', modulos);
+    
+    // Mapa: view → módulo necessário
+    const MAPA = {
+        'view-provas': 'dissertativa',
+        'view-objetivas': 'objetiva',
+        'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha',
+        'view-corretor': 'corretor',
+        'view-qr': 'qr',
+        'view-gestao': 'gestao',
+        'view-planejamento-anual': 'planejamento_anual',
+        'view-planejamento': 'planejamento_bimestral',
+        'view-planejamento-semanal': 'planejamento_semanal',
+        'view-planejamento-aula': 'planejamento_aula',
+        'view-meus-planejamentos': 'meus_planejamentos',
+        'view-hoje': 'fluxo_diario',
+        'view-inclusao-perfis': 'inclusao_perfis',
+        'view-inclusao-gerar': 'inclusao_gerar',
+        'view-inclusao-colaboracao': 'inclusao_colaboracao',
+        'view-inclusao-relatorios': 'inclusao_relatorios',
+        'view-inclusao-peis': 'inclusao_perfis',
+        'view-apoio-alunos': 'apoio_alunos',
+        'view-apoio-gerar': 'apoio_gerar',
+        'view-apoio-plano': 'apoio_plano',
+        'view-apoio-relatorios': 'apoio_relatorios',
+        'view-apoio-colaboracao': 'apoio_colaboracao'
+    };
+    
+    // Esconde itens do menu sem permissão
+    document.querySelectorAll('[data-view]').forEach(el => {
+        const viewId = el.getAttribute('data-view');
+        const moduloNecessario = MAPA[viewId];
+        if (moduloNecessario && !modulos.includes(moduloNecessario)) {
+            el.style.display = 'none';
+        }
+    });
+    
+    // Esconde grupos inteiros se todos os filhos estiverem escondidos
+    document.querySelectorAll('.omr-grupo').forEach(grupo => {
+        const filhos = grupo.querySelectorAll('[data-view]');
+        const visiveis = [...filhos].filter(f => getComputedStyle(f).display !== 'none');
+        if (filhos.length > 0 && visiveis.length === 0) {
+            grupo.style.display = 'none';
+        }
+    });
+    
+    // Bloqueia navegação
+    const originalNavegarPara = window.navegarPara;
+    window.navegarPara = function(viewId, ...args) {
+        const moduloNecessario = MAPA[viewId];
+        if (moduloNecessario && !modulos.includes(moduloNecessario)) {
+            console.warn('🚫 [PATCH] Acesso negado:', viewId);
+            alert('🔒 Você não tem permissão para acessar este módulo.');
+            return;
+        }
+        if (typeof originalNavegarPara === 'function') {
+            return originalNavegarPara(viewId, ...args);
+        }
+    };
+    
+    console.log('✅ [PATCH] Permissões aplicadas!');
+})();

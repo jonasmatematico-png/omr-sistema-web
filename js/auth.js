@@ -178,6 +178,7 @@ async function mostrarPrincipal(email) {
 function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
     console.log("🔍 DEBUG - Email final:", emailUsuario);
     console.log("🔍 DEBUG - Módulos recebidos:", modulosRaw);
+    localStorage.setItem('modulos', JSON.stringify(modulos));
 
     const emailGestorMaster = 'jonasmatematico@yahoo.com.br';
     if (emailUsuario && emailUsuario.toLowerCase().trim() === emailGestorMaster.toLowerCase().trim()) {
