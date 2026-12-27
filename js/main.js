@@ -6453,102 +6453,80 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v2: Permissões no menu (autocurável + re-executa após login)
+// 🔐 PATCH v3: Permissões com MutationObserver (funciona mesmo com re-render)
 // ========================================================================
 (function() {
     var MAPA = {
-        'view-provas': 'dissertativa',
-        'view-correcao': 'correcao_dissertativa',
-        'view-objetivas': 'objetiva',
-        'view-omr': 'omr',
-        'view-scanner': 'correcao_rapida',
-        'view-planejamento-anual': 'planejamento_anual',
-        'view-planejamento': 'planejamento_bimestral',
-        'view-planejamento-semanal': 'planejamento_semanal',
-        'view-planejamento-aula': 'planejamento_aula',
-        'view-meus-planejamentos': 'meus_planejamentos',
-        'view-hoje': 'fluxo_diario',
-        'view-inclusao-perfis': 'inclusao_perfis',
-        'view-inclusao-gerar': 'inclusao_gerar',
-        'view-inclusao-colaboracao': 'inclusao_colaboracao',
-        'view-inclusao-relatorios': 'inclusao_relatorios',
-        'view-inclusao-peis': 'inclusao_perfis',
-        'view-diagnostico': 'diagnostico',
-        'view-planilha': 'planilha',
-        'view-corretor': 'corretor',
-        'view-qr': 'qr',
-        'view-apoio-alunos': 'apoio_alunos',
-        'view-apoio-gerar': 'apoio_gerar',
-        'view-apoio-plano': 'apoio_plano',
-        'view-apoio-relatorios': 'apoio_relatorios',
-        'view-apoio-colaboracao': 'apoio_colaboracao',
-        'view-gestao': 'gestao'
+        'view-provas': 'dissertativa', 'view-correcao': 'correcao_dissertativa',
+        'view-objetivas': 'objetiva', 'view-omr': 'omr', 'view-scanner': 'correcao_rapida',
+        'view-planejamento-anual': 'planejamento_anual', 'view-planejamento': 'planejamento_bimestral',
+        'view-planejamento-semanal': 'planejamento_semanal', 'view-planejamento-aula': 'planejamento_aula',
+        'view-meus-planejamentos': 'meus_planejamentos', 'view-hoje': 'fluxo_diario',
+        'view-inclusao-perfis': 'inclusao_perfis', 'view-inclusao-gerar': 'inclusao_gerar',
+        'view-inclusao-colaboracao': 'inclusao_colaboracao', 'view-inclusao-relatorios': 'inclusao_relatorios',
+        'view-inclusao-peis': 'inclusao_perfis', 'view-diagnostico': 'diagnostico',
+        'view-planilha': 'planilha', 'view-corretor': 'corretor', 'view-qr': 'qr',
+        'view-apoio-alunos': 'apoio_alunos', 'view-apoio-gerar': 'apoio_gerar',
+        'view-apoio-plano': 'apoio_plano', 'view-apoio-relatorios': 'apoio_relatorios',
+        'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
-    // ⚠️ view-dashboard NÃO está no mapa = sempre visível (é a tela inicial!)
 
     function lerModulos() {
         var m = localStorage.getItem('modulos') || localStorage.getItem('modulos_ativos');
-        if (m) {
-            try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {}
-        }
+        if (m) { try { var arr = JSON.parse(m); if (Array.isArray(arr)) return arr; } catch (e) {} }
         return null;
     }
 
-    // 🩹 Se o auth.js não salvou, o patch busca no banco sozinho
-    async function buscarNoBanco() {
+    function buscarNoBanco() {
         var email = localStorage.getItem('sb_email');
         if (!email || typeof supabase === 'undefined') return;
-        try {
-            var r = await supabase.from('perfis').select('modulos_ativos').eq('email', email).limit(1);
+        supabase.from('perfis').select('modulos_ativos').eq('email', email).limit(1).then(function(r) {
             if (r.data && r.data[0]) {
                 var mods = r.data[0].modulos_ativos || [];
-                if (typeof mods === 'string') {
-                    mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
-                }
+                if (typeof mods === 'string') mods = mods.replace(/[{}]/g, '').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
                 localStorage.setItem('modulos', JSON.stringify(mods));
-                console.log('🩹 [PATCH] Módulos buscados no banco:', mods);
+                console.log('🩹 [PATCH v3] Módulos do banco:', mods);
+                aplicar();
             }
-        } catch (e) {}
+        });
     }
 
     function aplicar() {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
-        if (!email) return; // ainda na tela de login — não faz nada
+        if (!email) return;
 
         var modulos = lerModulos();
-        if (modulos === null) { buscarNoBanco(); return; } // espera/salva
+        if (modulos === null) { buscarNoBanco(); return; }
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
         if (ehMaster) {
-            // 👑 RESTAURA tudo (cura o botão Gestão que o v1 escondeu)
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
+            console.log('🔓 [PATCH v3] Admin — menu completo');
             return;
         }
 
-        if (modulos.length === 0) {
-            modulos = ['dissertativa', 'objetiva']; // padrão seguro
-        }
+        if (modulos.length === 0) modulos = ['dissertativa', 'objetiva'];
 
-        // Esconde/mostra cada item
         document.querySelectorAll('[data-view]').forEach(function(el) {
             var chave = MAPA[el.getAttribute('data-view')];
-            if (!chave) return; // sem módulo = sempre visível
+            if (!chave) return;
             el.style.display = (modulos.indexOf(chave) >= 0) ? '' : 'none';
         });
 
-        // Esconde grupo inteiro se todos os filhos sumiram
         document.querySelectorAll('.omr-grupo').forEach(function(grupo) {
             var filhos = grupo.querySelectorAll('[data-view]');
             var visiveis = 0;
             filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
             if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
         });
+
+        console.log('🔒 [PATCH v3] Aplicado! Módulos:', modulos);
     }
 
-    // 🚫 Guarda de navegação (refaz em cima do que existir)
+    // 🚫 Guarda de navegação
     var _nav = window.navegarPara;
     window.navegarPara = function(viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
@@ -6557,15 +6535,22 @@ if (typeof window.fecharModal !== 'function') {
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
         if (!ehMaster && chave && modulos.length > 0 && modulos.indexOf(chave) < 0) {
-            console.warn('🚫 [PATCH v2] Negado:', viewId);
             alert('🔒 Você não tem permissão para acessar este módulo.');
             return;
         }
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-executa a cada 1,2s → pega o login assim que acontecer
-    setInterval(aplicar, 1200);
+    // ⏰ Re-executa a cada 800ms (mais rápido que o menu.js de 900ms)
+    setInterval(aplicar, 800);
     aplicar();
-    console.log('🔐 [PATCH v2] Permissões autocuráveis ativas');
+
+    // 👁️ MutationObserver: re-aplica SEMPRE que o menu mudar
+    var observer = new MutationObserver(function() { setTimeout(aplicar, 100); });
+    setTimeout(function() {
+        var sidebar = document.querySelector('aside.sidebar') || document.querySelector('.sidebar-menu');
+        if (sidebar) observer.observe(sidebar, { childList: true, subtree: true, attributes: true });
+    }, 2000);
+
+    console.log('🔐 [PATCH v3] Permissões com Observer ativas');
 })();
