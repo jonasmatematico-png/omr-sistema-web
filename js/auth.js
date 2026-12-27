@@ -201,6 +201,8 @@ function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
         return;
     }
 
+    localStorage.setItem('modulos', JSON.stringify(modulos));  // 🎯 SALVA para o patch v6 ler
+
     const itensMenu = document.querySelectorAll('.menu-item[data-modulo]');
     itensMenu.forEach(item => {
         const moduloDoBotao = item.getAttribute('data-modulo').toLowerCase();
