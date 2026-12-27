@@ -193,8 +193,8 @@ function aplicarPermissoesNoMenu(modulosRaw, emailUsuario) {
     } else if (typeof modulosRaw === 'string') {
         modulos = modulosRaw.replace(/[{}]/g, '').split(',').map(s => s.trim().toLowerCase());
     }
-
-    localStorage.setItem('modulos', JSON.stringify(modulos));
+    window.modulosAtivos = modulos;  // 🎯 Define variável global para o patch v6 ler
+    localStorage.setItem('modulos', JSON.stringify(modulos));  // 🎯 Salva no localStorage
 
     if (modulos.includes('admin') || modulos.includes('todos')) {
         console.log("🔓 MODO ADMIN/TODOS ATIVADO!");
