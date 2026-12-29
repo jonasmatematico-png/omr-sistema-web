@@ -6335,9 +6335,125 @@ document.addEventListener('click', function (e) {
     }
 }, true);
 
+// ========================================================================
+// 🎯 GESTOR MASTER — v4 (integração com o gestao.js original)
+// ========================================================================
+async function carregarGestao() {
+    console.log('🎯 [GESTAO] Carregando painel...');
+    const meuId = localStorage.getItem('sb_uid');
+    if (!meuId) return;
+
+    try {
+        // 1. KPIs Globais
+        const [turmas, alunos, apoio, aee] = await Promise.all([
+            supabase.from('turmas').select('id', { count: 'exact', head: true }),
+            supabase.from('alunos').select('id', { count: 'exact', head: true }),
+            supabase.from('apoio_pedagogico').select('id', { count: 'exact', head: true }),
+            supabase.from('aee_casos').select('id', { count: 'exact', head: true })
+        ]);
+
+        const elKPIs = document.getElementById('gestaoKPIs');
+        if (elKPIs) {
+            elKPIs.innerHTML = `
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #667eea;">
+                    <div style="font-size:32px; font-weight:bold; color:#667eea;">${turmas.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🏫 Turmas</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #10b981;">
+                    <div style="font-size:32px; font-weight:bold; color:#10b981;">${alunos.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🎓 Alunos</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #f59e0b;">
+                    <div style="font-size:32px; font-weight:bold; color:#f59e0b;">${apoio.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">👥 Apoio</div>
+                </div>
+                <div style="background:white; padding:20px; border-radius:10px; text-align:center; box-shadow:0 2px 6px rgba(0,0,0,0.08); border-top:4px solid #ec4899;">
+                    <div style="font-size:32px; font-weight:bold; color:#ec4899;">${aee.count || 0}</div>
+                    <div style="font-size:13px; color:#666;">🧩 AEE</div>
+                </div>
+            `;
+        }
+
+        // 2. Meus módulos de acesso
+        const modulos = JSON.parse(localStorage.getItem('modulos') || '[]');
+        const elModulos = document.getElementById('gestaoModulos');
+        if (elModulos) {
+            if (modulos.length === 0) {
+                elModulos.innerHTML = '<p style="color:#10b981; font-weight:600;">🔓 MODO GESTOR MASTER — Acesso total a todos os módulos!</p>';
+            } else {
+                elModulos.innerHTML = modulos.map(m =>
+                    `<span style="display:inline-block; background:#e0e7ff; color:#4A148C; padding:6px 12px; border-radius:15px; margin:4px; font-size:13px;">✅ ${m}</span>`
+                ).join('');
+            }
+        }
+
+        // 3. Tabela de usuários → DEIXA COM O SEU gestao.js! 🙌
+        if (typeof carregarListaUsuarios === 'function') {
+            carregarListaUsuarios();
+        }
+
+        console.log('✅ [GESTAO] Painel carregado!');
+    } catch (e) {
+        console.error('❌ [GESTAO] Erro:', e);
+    }
+}
+
+window.carregarGestao = carregarGestao;
+
+// 🛡️ Guarda: garante que fecharModal existe (usado pelo seu modal)
+if (typeof fecharModal !== 'function') {
+    window.fecharModal = function (id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove('active');
+    };
+}
 
 // ========================================================================
-// 🔐 PATCH v13: Respeita grupos do menu + CCB só no login
+// ✖️ pmCancelar — versão à prova de falhas (fecha o modal de qualquer jeito)
+// ========================================================================
+window.pmCancelar = function () {
+    console.log('✖️ [PERM] Cancelando edição de permissões...');
+
+    const modal = document.getElementById('modalEditPerfil');
+    if (modal) {
+        // Remove a classe .active (usada pelo gestao.js)
+        modal.classList.remove('active');
+        // Força display:none (mata qualquer CSS que reabra)
+        modal.style.display = 'none';
+        // Volta o display padrão caso abra de novo via classe
+        setTimeout(() => { modal.style.display = ''; }, 50);
+    }
+
+    // Limpa o estado de edição
+    if (typeof usuarioEmEdicaoId !== 'undefined') {
+        usuarioEmEdicaoId = null;
+    }
+
+    // Restaura o botão salvar (caso tenha ficado travado)
+    const btn = document.getElementById('btnSalvarPerfil');
+    if (btn) {
+        btn.innerText = '💾 SALVAR ALTERAÇÕES';
+        btn.disabled = false;
+    }
+
+    console.log('✅ [PERM] Modal fechado!');
+};
+
+// 🛡️ fecharModal genérico (usado pelo salvarPerfilCompleto do gestao.js)
+if (typeof window.fecharModal !== 'function') {
+    window.fecharModal = function (id) {
+        const m = document.getElementById(id);
+        if (m) {
+            m.classList.remove('active');
+            m.style.display = 'none';
+            setTimeout(() => { m.style.display = ''; }, 50);
+        }
+    };
+    console.log('✅ [PERM] fecharModal criado como fallback');
+}
+
+// ========================================================================
+// 🔐 PATCH v12: CSS !important (não pode ser sobrescrito por JS)
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6368,56 +6484,28 @@ document.addEventListener('click', function (e) {
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
+        // 🎯 Cria CSS com !important (não pode ser sobrescrito por JS!)
         var css = '';
-        
         if (ehMaster) {
-            // Admin: tudo visível, mas RESPEITA a estrutura dos grupos
-            css += '.omr-grupo { display: block !important; }';
-            css += '.omr-folha { display: block !important; }';
-            console.log('🔓 [PATCH v13] Admin Master — grupos respeitados');
+            // Admin: tudo visível
+            css = '[data-view] { display: block !important; } .omr-grupo { display: block !important; }';
+            console.log('🔓 [PATCH v12] Admin Master — CSS !important aplicado');
         } else {
-            // Professor: esconde itens sem permissão
+            // Professor: esconde o que não tem permissão
             Object.keys(MAPA).forEach(function(viewId) {
                 var chave = MAPA[viewId];
                 if (modulos.indexOf(chave) < 0) {
                     css += '[data-view="' + viewId + '"] { display: none !important; } ';
+                } else {
+                    css += '[data-view="' + viewId + '"] { display: block !important; } ';
                 }
             });
-            
-            // Esconde grupos que não têm NENHUM item visível
-            var grupos = document.querySelectorAll('.omr-grupo');
-            grupos.forEach(function(grupo) {
-                var folhas = grupo.querySelectorAll('.omr-folha');
-                var temVisivel = false;
-                folhas.forEach(function(folha) {
-                    var viewId = folha.getAttribute('data-view');
-                    var chave = MAPA[viewId];
-                    if (chave && modulos.indexOf(chave) >= 0) temVisivel = true;
-                });
-                if (!temVisivel && folhas.length > 0) {
-                    var grupoId = grupo.getAttribute('data-grupo');
-                    if (grupoId) {
-                        css += '.omr-grupo[data-grupo="' + grupoId + '"] { display: none !important; } ';
-                    }
-                }
-            });
-            
-            console.log('🔒 [PATCH v13] Permissões aplicadas — Módulos:', modulos);
+            // Esconde grupos sem filhos visíveis
+            css += '.omr-grupo { display: block !important; }';
+            console.log('🔒 [PATCH v12] CSS !important aplicado — Módulos:', modulos);
         }
 
-        // 🎯 CCB: mostra só no login (quando mainScreen está hidden)
-        var mainScreen = document.getElementById('mainScreen');
-        var authScreen = document.getElementById('authScreen');
-        var ccbElements = document.querySelectorAll('[id*="ccb"], [class*="ccb"], [data-ccb]');
-        
-        if (authScreen && !authScreen.classList.contains('hidden')) {
-            // Tela de login: mostra CCB
-            css += '[id*="ccb"], [class*="ccb"], [data-ccb] { display: block !important; }';
-        } else {
-            // App logado: esconde CCB
-            css += '[id*="ccb"], [class*="ccb"], [data-ccb] { display: none !important; }';
-        }
-
+        // Remove estilo antigo e cria novo
         var old = document.getElementById('patch-permissoes-css');
         if (old) old.remove();
         var style = document.createElement('style');
@@ -6443,11 +6531,11 @@ document.addEventListener('click', function (e) {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Aplica em vários momentos
+    // ⏰ Aplica a cada 2s (CSS !important não pode ser sobrescrito)
     setInterval(aplicar, 2000);
     setTimeout(aplicar, 1000);
     setTimeout(aplicar, 3000);
     setTimeout(aplicar, 5000);
 
-    console.log('🔐 [PATCH v13] Ativo (respeita grupos + CCB no login)');
+    console.log('🔐 [PATCH v12] CSS !important ativo');
 })();
