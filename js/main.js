@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v10: Re-aplica quando o localStorage muda
+// 🔐 PATCH v11: Aguarda 3s (auth.js + menu.js prontos) + aplica 1x
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6471,33 +6471,16 @@ if (typeof window.fecharModal !== 'function') {
         'view-apoio-colaboracao': 'apoio_colaboracao', 'view-gestao': 'gestao'
     };
 
-    var ultimoModulos = '';  // Guarda último valor pra detectar mudança
-
-    function lerModulos() {
-        var m = localStorage.getItem('modulos');
-        if (m) {
-            try {
-                var arr = JSON.parse(m);
-                if (Array.isArray(arr)) return arr;
-            } catch (e) {}
-        }
-        return null;
-    }
-
     function aplicar() {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
         if (!email) return;
 
-        var modulos = lerModulos();
-        if (!modulos) return;
+        var m = localStorage.getItem('modulos');
+        if (!m) return;
+        var modulos = JSON.parse(m);
+        if (!Array.isArray(modulos)) return;
 
-        // 🎯 Normaliza: minúsculas + trim
-        modulos = modulos.map(function(m) { return String(m).toLowerCase().trim(); });
-
-        // 🎯 Detecta mudança
-        var modulosStr = modulos.sort().join(',');
-        if (modulosStr === ultimoModulos) return;  // Não mudou → não faz nada
-        ultimoModulos = modulosStr;
+        modulos = modulos.map(function(x) { return String(x).toLowerCase().trim(); });
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
@@ -6505,13 +6488,11 @@ if (typeof window.fecharModal !== 'function') {
         if (ehMaster) {
             document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
             document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
-            console.log('🔓 [PATCH v10] Admin Master — menu completo');
+            console.log('🔓 [PATCH v11] Admin Master — menu completo');
             return;
         }
 
-        if (modulos.length === 0) modulos = ['dissertativa', 'objetiva'];
-
-        console.log('🔒 [PATCH v10] Módulos:', modulos);
+        console.log('🔒 [PATCH v11] Módulos:', modulos);
 
         document.querySelectorAll('[data-view]').forEach(function(el) {
             var chave = MAPA[el.getAttribute('data-view')];
@@ -6525,14 +6506,17 @@ if (typeof window.fecharModal !== 'function') {
             filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
             if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
         });
+
+        console.log('✅ [PATCH v11] Aplicado!');
     }
 
     // 🚫 Guarda de navegação
     var _nav = window.navegarPara;
     window.navegarPara = function(viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
-        var modulos = lerModulos() || [];
-        modulos = modulos.map(function(m) { return String(m).toLowerCase().trim(); });
+        var m = localStorage.getItem('modulos');
+        var modulos = m ? JSON.parse(m) : [];
+        modulos = modulos.map(function(x) { return String(x).toLowerCase().trim(); });
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
@@ -6543,9 +6527,8 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Re-aplica a cada 1s (detecta mudança no localStorage)
-    setInterval(aplicar, 1000);
-    aplicar();
+    // ⏰ Aguarda 3s (auth.js + menu.js prontos) + aplica 1x
+    setTimeout(aplicar, 3000);
 
-    console.log('🔐 [PATCH v10] Ativo (re-aplica quando muda)');
+    console.log('🔐 [PATCH v11] Aguardando 3s...');
 })();
