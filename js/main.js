@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v12: CSS !important (não pode ser sobrescrito por JS)
+// 🔐 PATCH v13: Respeita grupos do menu + CCB só no login
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6484,28 +6484,56 @@ if (typeof window.fecharModal !== 'function') {
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
-        // 🎯 Cria CSS com !important (não pode ser sobrescrito por JS!)
         var css = '';
+        
         if (ehMaster) {
-            // Admin: tudo visível
-            css = '[data-view] { display: block !important; } .omr-grupo { display: block !important; }';
-            console.log('🔓 [PATCH v12] Admin Master — CSS !important aplicado');
+            // Admin: tudo visível, mas RESPEITA a estrutura dos grupos
+            css += '.omr-grupo { display: block !important; }';
+            css += '.omr-folha { display: block !important; }';
+            console.log('🔓 [PATCH v13] Admin Master — grupos respeitados');
         } else {
-            // Professor: esconde o que não tem permissão
+            // Professor: esconde itens sem permissão
             Object.keys(MAPA).forEach(function(viewId) {
                 var chave = MAPA[viewId];
                 if (modulos.indexOf(chave) < 0) {
                     css += '[data-view="' + viewId + '"] { display: none !important; } ';
-                } else {
-                    css += '[data-view="' + viewId + '"] { display: block !important; } ';
                 }
             });
-            // Esconde grupos sem filhos visíveis
-            css += '.omr-grupo { display: block !important; }';
-            console.log('🔒 [PATCH v12] CSS !important aplicado — Módulos:', modulos);
+            
+            // Esconde grupos que não têm NENHUM item visível
+            var grupos = document.querySelectorAll('.omr-grupo');
+            grupos.forEach(function(grupo) {
+                var folhas = grupo.querySelectorAll('.omr-folha');
+                var temVisivel = false;
+                folhas.forEach(function(folha) {
+                    var viewId = folha.getAttribute('data-view');
+                    var chave = MAPA[viewId];
+                    if (chave && modulos.indexOf(chave) >= 0) temVisivel = true;
+                });
+                if (!temVisivel && folhas.length > 0) {
+                    var grupoId = grupo.getAttribute('data-grupo');
+                    if (grupoId) {
+                        css += '.omr-grupo[data-grupo="' + grupoId + '"] { display: none !important; } ';
+                    }
+                }
+            });
+            
+            console.log('🔒 [PATCH v13] Permissões aplicadas — Módulos:', modulos);
         }
 
-        // Remove estilo antigo e cria novo
+        // 🎯 CCB: mostra só no login (quando mainScreen está hidden)
+        var mainScreen = document.getElementById('mainScreen');
+        var authScreen = document.getElementById('authScreen');
+        var ccbElements = document.querySelectorAll('[id*="ccb"], [class*="ccb"], [data-ccb]');
+        
+        if (authScreen && !authScreen.classList.contains('hidden')) {
+            // Tela de login: mostra CCB
+            css += '[id*="ccb"], [class*="ccb"], [data-ccb] { display: block !important; }';
+        } else {
+            // App logado: esconde CCB
+            css += '[id*="ccb"], [class*="ccb"], [data-ccb] { display: none !important; }';
+        }
+
         var old = document.getElementById('patch-permissoes-css');
         if (old) old.remove();
         var style = document.createElement('style');
@@ -6531,11 +6559,11 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Aplica a cada 2s (CSS !important não pode ser sobrescrito)
+    // ⏰ Aplica em vários momentos
     setInterval(aplicar, 2000);
     setTimeout(aplicar, 1000);
     setTimeout(aplicar, 3000);
     setTimeout(aplicar, 5000);
 
-    console.log('🔐 [PATCH v12] CSS !important ativo');
+    console.log('🔐 [PATCH v13] Ativo (respeita grupos + CCB no login)');
 })();
