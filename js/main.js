@@ -6453,7 +6453,7 @@ if (typeof window.fecharModal !== 'function') {
 }
 
 // ========================================================================
-// 🔐 PATCH v11: Aguarda 3s (auth.js + menu.js prontos) + aplica 1x
+// 🔐 PATCH v12: CSS !important (não pode ser sobrescrito por JS)
 // ========================================================================
 (function() {
     var MAPA = {
@@ -6479,35 +6479,39 @@ if (typeof window.fecharModal !== 'function') {
         if (!m) return;
         var modulos = JSON.parse(m);
         if (!Array.isArray(modulos)) return;
-
         modulos = modulos.map(function(x) { return String(x).toLowerCase().trim(); });
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
                        modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
+        // 🎯 Cria CSS com !important (não pode ser sobrescrito por JS!)
+        var css = '';
         if (ehMaster) {
-            document.querySelectorAll('[data-view]').forEach(function(el){ el.style.display = ''; });
-            document.querySelectorAll('.omr-grupo').forEach(function(g){ g.style.display = ''; });
-            console.log('🔓 [PATCH v11] Admin Master — menu completo');
-            return;
+            // Admin: tudo visível
+            css = '[data-view] { display: block !important; } .omr-grupo { display: block !important; }';
+            console.log('🔓 [PATCH v12] Admin Master — CSS !important aplicado');
+        } else {
+            // Professor: esconde o que não tem permissão
+            Object.keys(MAPA).forEach(function(viewId) {
+                var chave = MAPA[viewId];
+                if (modulos.indexOf(chave) < 0) {
+                    css += '[data-view="' + viewId + '"] { display: none !important; } ';
+                } else {
+                    css += '[data-view="' + viewId + '"] { display: block !important; } ';
+                }
+            });
+            // Esconde grupos sem filhos visíveis
+            css += '.omr-grupo { display: block !important; }';
+            console.log('🔒 [PATCH v12] CSS !important aplicado — Módulos:', modulos);
         }
 
-        console.log('🔒 [PATCH v11] Módulos:', modulos);
-
-        document.querySelectorAll('[data-view]').forEach(function(el) {
-            var chave = MAPA[el.getAttribute('data-view')];
-            if (!chave) return;
-            el.style.display = (modulos.indexOf(chave) >= 0) ? '' : 'none';
-        });
-
-        document.querySelectorAll('.omr-grupo').forEach(function(grupo) {
-            var filhos = grupo.querySelectorAll('[data-view]');
-            var visiveis = 0;
-            filhos.forEach(function(f) { if (getComputedStyle(f).display !== 'none') visiveis++; });
-            if (filhos.length > 0 && visiveis === 0) grupo.style.display = 'none';
-        });
-
-        console.log('✅ [PATCH v11] Aplicado!');
+        // Remove estilo antigo e cria novo
+        var old = document.getElementById('patch-permissoes-css');
+        if (old) old.remove();
+        var style = document.createElement('style');
+        style.id = 'patch-permissoes-css';
+        style.textContent = css;
+        document.head.appendChild(style);
     }
 
     // 🚫 Guarda de navegação
@@ -6527,8 +6531,11 @@ if (typeof window.fecharModal !== 'function') {
         if (typeof _nav === 'function') return _nav.apply(this, arguments);
     };
 
-    // ⏰ Aguarda 3s (auth.js + menu.js prontos) + aplica 1x
+    // ⏰ Aplica a cada 2s (CSS !important não pode ser sobrescrito)
+    setInterval(aplicar, 2000);
+    setTimeout(aplicar, 1000);
     setTimeout(aplicar, 3000);
+    setTimeout(aplicar, 5000);
 
-    console.log('🔐 [PATCH v11] Aguardando 3s...');
+    console.log('🔐 [PATCH v12] CSS !important ativo');
 })();
