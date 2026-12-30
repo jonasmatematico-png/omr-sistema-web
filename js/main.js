@@ -6359,5 +6359,5 @@ if (typeof window.fecharModal !== 'function') {
     console.log('🔐 [PATCH v12] CSS !important ativo');
 })();
 
-// 📗 CCB não pertence ao OMR — quem cuida do atalho de login é o atalhos.js
+// 💰 CCB não pertence ao OMR — quem cuida do atalho de login é o atalhos.js
 window.esconderOutrosSistemas = function () {};
