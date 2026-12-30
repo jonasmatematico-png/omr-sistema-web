@@ -85,8 +85,16 @@
                 { chave: 'apoio_plano', nome: 'Plano de Recuperação', desc: 'Metas e prazos', icone: '🎯' },
                 { chave: 'apoio_relatorios', nome: 'Relatórios de Progresso', desc: 'Evolução dos alunos', icone: '📈' }
             ]
+            
+        },
+        
+        // 🤖 ASSISTENTE IA (robô flutuante)
+        {
+            id: 'ia', nome: 'Assistente IA', icone: '🤖', cor: '124,77,255',
+            itens: [
+                { chave: 'ia_geral', nome: 'Robô Assistente (FAB)', desc: 'Botão flutuante: gerar questões, identificar habilidades, planejar aula e experts', icone: '🤖' }
+            ]
         }
-
     ];
 
     var TODAS_CHAVES = CATALOGO.reduce(function (acc, g) { return acc.concat(g.itens.map(function (i) { return i.chave; })); }, []);

@@ -6361,3 +6361,74 @@ if (typeof window.fecharModal !== 'function') {
 
 // 💰 CCB não pertence ao OMR — quem cuida do atalho de login é o atalhos.js
 window.esconderOutrosSistemas = function () {};
+
+// ========================================================================
+// 🤖 ROBÔ GUARDIÃO v1 — restaura o assistente e respeita a permissão ia_geral
+//    • Não briga com menu.js (controla visibility, não display)
+//    • Só aparece logado E com permissão (master/admin/todos/ia_geral)
+// ========================================================================
+(function roboGuardiao() {
+    if (window.__roboGuardiaoAtivo) return;
+    window.__roboGuardiaoAtivo = true;
+
+    function emailAtual() { return (localStorage.getItem('sb_email') || '').toLowerCase(); }
+    function lerModulos() {
+        try { var a = JSON.parse(localStorage.getItem('modulos') || '[]'); return Array.isArray(a) ? a : []; }
+        catch (e) { return []; }
+    }
+    function temPermissao() {
+        var m = lerModulos();
+        return emailAtual() === 'jonasmatematico@yahoo.com.br' ||
+               m.indexOf('admin') >= 0 || m.indexOf('todos') >= 0 ||
+               m.indexOf('ia_geral') >= 0 || m.indexOf('ia') >= 0;
+    }
+    function logado() {
+        var main = document.getElementById('mainScreen');
+        return !!main && !main.classList.contains('hidden');
+    }
+
+    function abrirIA() {
+        if (typeof window.abrirModalIA === 'function') { window.abrirModalIA(); return; }
+        var m = document.getElementById('modalIA');
+        if (m) m.classList.add('active');
+        else console.warn('⚠️ [ROBÔ] modalIA não existe no HTML!');
+    }
+
+    function garantirRobo() {
+        var robo = document.getElementById('meuRobo');
+        var criadoAgora = false;
+
+        // 1. Se não existe, CRIA (botão flutuante padrão do sistema)
+        if (!robo) {
+            robo = document.createElement('button');
+            robo.id = 'meuRobo';
+            robo.type = 'button';
+            robo.title = '🤖 Assistente IA';
+            robo.innerHTML = '🤖';
+            robo.addEventListener('click', abrirIA);
+            document.body.appendChild(robo);
+            criadoAgora = true;
+            console.log('🤖 [ROBÔ] Botão flutuante criado!');
+        }
+
+        // 2. Estilo base SÓ se fomos nós que criamos (não mexe no robô original)
+        if (criadoAgora) {
+            robo.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9000;' +
+                'width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;font-size:26px;' +
+                'background:linear-gradient(135deg,#6a1b9a,#008080);color:#fff;' +
+                'box-shadow:0 8px 24px rgba(106,27,154,.45);align-items:center;justify-content:center;';
+        }
+
+        // 3. Permissão via visibility (menu.js cuida do display/login)
+        var mostrar = logado() && temPermissao();
+        robo.style.setProperty('visibility', mostrar ? 'visible' : 'hidden', 'important');
+        robo.style.setProperty('pointer-events', mostrar ? 'auto' : 'none', 'important');
+    }
+
+    // ⏰ Reforços + ciclo leve (não loga nada = sem spam)
+    setTimeout(garantirRobo, 800);
+    setTimeout(garantirRobo, 2500);
+    setInterval(garantirRobo, 1200);
+
+    console.log('🤖 [ROBÔ] Guardião ativo (permissão: ia_geral)');
+})();
