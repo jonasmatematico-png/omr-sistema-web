@@ -247,3 +247,36 @@ body.menu-recolhido #btnToggleMenu {
         left: 12px !important;
     }
 }
+
+/* ====================================================================
+   🔧 MICRO-FIX ACCORDION (30/12/2026) — não toca na v12
+   Reforça o CONTAINER do grupo (visibility + max-height),
+   deixando o display das folhas por conta da v12.
+   ==================================================================== */
+
+/* FECHADO: colapsa e esconde o conteúdo, mesmo com folhas display:block !important */
+.omr-grupo:not(.omr-aberto) .omr-grupo-itens {
+    grid-template-rows: 0fr !important;
+}
+.omr-grupo:not(.omr-aberto) .omr-grupo-inner {
+    visibility: hidden !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    padding-top: 0 !important;
+}
+
+/* ABERTO: mostra o conteúdo com altura livre */
+.omr-grupo.omr-aberto .omr-grupo-itens {
+    grid-template-rows: 1fr !important;
+}
+.omr-grupo.omr-aberto .omr-grupo-inner {
+    visibility: visible !important;
+    max-height: 2000px !important;
+    overflow: visible !important;
+    padding-top: 6px !important;
+}
+
+/* Transição suave do max-height (acompanha o grid) */
+.omr-grupo-inner {
+    transition: max-height .35s cubic-bezier(.4,0,.2,1), visibility .35s, padding-top .35s;
+}
