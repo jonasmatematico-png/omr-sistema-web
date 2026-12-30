@@ -249,34 +249,35 @@ body.menu-recolhido #btnToggleMenu {
 }
 
 /* ====================================================================
-   🔧 MICRO-FIX ACCORDION (30/12/2026) — não toca na v12
-   Reforça o CONTAINER do grupo (visibility + max-height),
-   deixando o display das folhas por conta da v12.
+   🔧 FIX ACCORDION — GRUPOS "FLAT" (30/12/2026)
+   Grupos sem .omr-grupo-itens/.omr-grupo-inner (ex.: apoio) têm as
+   .omr-folha como filhas diretas. Recolhemos via visibility+max-height
+   (NÃO display), preservando a contagem do menu.js e as permissões v12.
    ==================================================================== */
 
-/* FECHADO: colapsa e esconde o conteúdo, mesmo com folhas display:block !important */
-.omr-grupo:not(.omr-aberto) .omr-grupo-itens {
-    grid-template-rows: 0fr !important;
-}
-.omr-grupo:not(.omr-aberto) .omr-grupo-inner {
+/* FECHADO: colapsa as folhas filhas diretas */
+.omr-grupo:not(.omr-aberto) > .omr-folha {
     visibility: hidden !important;
     max-height: 0 !important;
+    min-height: 0 !important;
     overflow: hidden !important;
     padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    border-width: 0 !important;
 }
 
-/* ABERTO: mostra o conteúdo com altura livre */
-.omr-grupo.omr-aberto .omr-grupo-itens {
-    grid-template-rows: 1fr !important;
-}
-.omr-grupo.omr-aberto .omr-grupo-inner {
-    visibility: visible !important;
-    max-height: 2000px !important;
-    overflow: visible !important;
-    padding-top: 6px !important;
+/* Transição suave (só folhas filhas diretas = grupos flat) */
+.omr-grupo > .omr-folha {
+    transition: max-height .3s ease, visibility .3s, padding .3s, margin .3s;
 }
 
-/* Transição suave do max-height (acompanha o grid) */
-.omr-grupo-inner {
-    transition: max-height .35s cubic-bezier(.4,0,.2,1), visibility .35s, padding-top .35s;
+/* Chevron gira mesmo sem a classe .omr-chevron (grupos flat) */
+.omr-grupo > .omr-grupo-btn > span:last-child {
+    display: inline-block;
+    transition: transform .3s ease;
+}
+.omr-grupo.omr-aberto > .omr-grupo-btn > span:last-child {
+    transform: rotate(180deg);
 }
