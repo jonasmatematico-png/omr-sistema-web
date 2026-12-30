@@ -27,10 +27,8 @@ function navegarPara(viewId, btn) {
 
     // Gestão de Usuários
     if (viewId === 'view-gestao' && typeof carregarListaUsuarios === 'function') {
-        return;
         carregarListaUsuarios();
     }
-
     // ✅ Inclusão - Gerar Atividade Adaptada
     if (viewId === 'view-inclusao-gerar' && typeof carregarAlunosAdaptacao === 'function') {
         carregarAlunosAdaptacao();
@@ -868,32 +866,30 @@ async function carregarTelaHoje() {
     }
 
     // 🔒 Verifica permissão para o botão "Finalizar Registro"
-(function bloquearBotaoFinalizar() {
-    const btn = document.querySelector('button[onclick="finalizarRegistroAula()"]');
-    if (!btn) return;
-    
-    const email = localStorage.getItem('sb_email') || '';
-    if (email === 'jonasmatematico@yahoo.com.br') return; // Admin master
-    
-    const modulosStr = localStorage.getItem('modulos_ativos') || localStorage.getItem('modulos') || '[]';
-    let modulos = [];
-    try { modulos = JSON.parse(modulosStr); } catch(e) {}
-    
-    if (modulos.length > 0 && !modulos.includes('fluxo_diario')) {
-        btn.style.display = 'none';
-        console.log('🔒 [BLOQUEIO] Botão Finalizar Registro escondido (precisa: fluxo_diario)');
+    function bloquearBotaoFinalizar() {
+        const btn = document.querySelector('button[onclick="finalizarRegistroAula()"]');
+        if (!btn) return;
+        const email = localStorage.getItem('sb_email') || '';
+        if (email === 'jonasmatematico@yahoo.com.br') { btn.style.display = ''; return; }
+        const modulosStr = localStorage.getItem('modulos_ativos') || localStorage.getItem('modulos') || '[]';
+        let modulos = [];
+        try { modulos = JSON.parse(modulosStr); } catch (e) {}
+        if (modulos.length > 0 && !modulos.includes('fluxo_diario')) {
+            btn.style.display = 'none';
+        } else {
+            btn.style.display = '';
+        }
     }
-})();
+    bloquearBotaoFinalizar();
 
-// Roda sempre que a view-hoje abrir
-const observerFinalizar = new MutationObserver(() => {
-    setTimeout(bloquearBotaoFinalizar, 500);
-});
-observerFinalizar.observe(document.body, { childList: true, subtree: true });
+    // Observer criado UMA única vez (evita multiplicar)
+    if (!window.__obsFinalizar) {
+        window.__obsFinalizar = new MutationObserver(() => setTimeout(bloquearBotaoFinalizar, 300));
+        window.__obsFinalizar.observe(document.body, { childList: true, subtree: true });
+    }
 
     console.log('📅 [DIÁRIO] === FIM carregarTelaHoje ===');
 }
-
 
 // ========================================================================
 // 📚 ATUALIZAR CAMPO DE HABILIDADES BNCC (QUANDO MARCAR/DESMARCAR AE)
@@ -2505,75 +2501,6 @@ function inicializarViewSemanal() {
 }
 
 // ========================================================================
-// 📋 COPIAR ESTRATÉGIAS SEMANAIS (O BOTÃO MÁGICO)
-// ========================================================================
-async function copiarEstrategiasSemanais() {
-    const turmaId = document.getElementById('rotinaTurma').value;
-    const dataInicioStr = document.getElementById('rotinaDataInicio').value;
-
-    if (!turmaId || !dataInicioStr) {
-        toast('⚠️ Selecione a turma e a data da segunda-feira!', 'error');
-        return;
-    }
-
-    // 1. Calcular as 5 datas da semana (Segunda a Sexta)
-    const datasSemana = [];
-    let dataAtual = new Date(dataInicioStr + 'T12:00:00'); // Meio-dia para evitar problemas de fuso
-
-    for (let i = 0; i < 5; i++) {
-        datasSemana.push(dataAtual.toISOString().split('T')[0]);
-        dataAtual.setDate(dataAtual.getDate() + 1);
-    }
-
-    toast('🔍 Buscando aulas planejadas...', 'info');
-
-    // 2. Buscar no Supabase
-    const { data: aulas, error } = await supabase
-        .from('plano_aula')
-        .select('data, estrategias_recursos, metodologia') // Pegamos os dois campos por segurança
-        .eq('turma_id', turmaId)
-        .in('data', datasSemana);
-
-    if (error) {
-        toast('❌ Erro ao buscar dados: ' + error.message, 'error');
-        return;
-    }
-
-    // 3. Montar a string com TABS (\t) para o Excel
-    let textoParaCopiar = "";
-
-    datasSemana.forEach(dataDia => {
-        // Tenta achar a aula deste dia
-        const aula = aulas.find(a => a.data === dataDia);
-
-        // Pega a estratégia (prioriza estrategias_recursos, fallback para metodologia)
-        let estrategia = "";
-        if (aula) {
-            estrategia = aula.estrategias_recursos || aula.metodologia || "Sem estratégia registrada";
-        } else {
-            estrategia = "Sem aula planejada";
-        }
-
-        // Adiciona o texto e o TAB (exceto no último dia para não criar coluna vazia)
-        textoParaCopiar += estrategia + "\t";
-    });
-
-    // Remove o último TAB
-    textoParaCopiar = textoParaCopiar.trim();
-
-    // 4. Copiar para a área de transferência
-    try {
-        await navigator.clipboard.writeText(textoParaCopiar);
-        toast('✅ Linha de Estratégias copiada! Cole no Excel com Ctrl+V', 'success');
-
-        // Opcional: Mostrar na tela para conferência
-        visualizarRotina(aulas, datasSemana);
-    } catch (err) {
-        toast('❌ Falha ao copiar. Tente manualmente.', 'error');
-    }
-}
-
-// ========================================================================
 // 👁️ VISUALIZAR ROTINA NA TELA (COM HABILIDADES DO CURRÍCULO PAULISTA)
 // ========================================================================
 async function visualizarRotina() {
@@ -2853,14 +2780,6 @@ async function editarPlanejamentoAula(id) {
 
     if (error || !plano) {
         toast('Erro ao buscar planejamento', 'error');
-        return;
-    }
-
-    // ✅ BLOQUEIA EDIÇÃO SE STATUS FOR "CONFIRMADO"
-    if (plano.status === 'confirmado') {
-        console.log('⚠️ [AULA] Aula confirmada - bloqueando edição');
-        toast('⚠️ Esta aula está confirmada. Use o botão "Reabrir" para editar.', 'warning');
-        await visualizarPlanejamentoAula(id);
         return;
     }
 
@@ -4950,65 +4869,6 @@ async function reabrirPlanejamentoBimestral() {
 }
 
 // ========================================================================
-// 🔄 REABRIR PLANEJAMENTO ANUAL
-// ========================================================================
-async function reabrirPlanejamentoAnual() {
-    const id = document.getElementById('view_anual_id').value;
-    if (!id) {
-        toast('Erro: planejamento não identificado', 'error');
-        return;
-    }
-
-    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
-    if (!confirmar) return;
-
-    console.log('🔄 [ANUAL] Reabrindo planejamento ID:', id);
-
-    const { error } = await supabase
-        .from('planejamento_anual')
-        .update({ status: 'rascunho' })
-        .eq('id', id);
-
-    if (error) {
-        console.error('❌ [ANUAL] Erro ao reabrir:', error);
-        toast('Erro ao reabrir: ' + error.message, 'error');
-    } else {
-        toast('🔄 Planejamento Anual reaberto para edição!', 'success');
-        setTimeout(() => editarPlanejamentoAnual(id), 500);
-    }
-}
-
-// ========================================================================
-// 🔄 REABRIR PLANEJAMENTO BIMESTRAL
-// ========================================================================
-async function reabrirPlanejamentoBimestral() {
-    const id = document.getElementById('view_bim_id').value;
-    if (!id) {
-        toast('Erro: planejamento não identificado', 'error');
-        return;
-    }
-
-    const confirmar = confirm('⚠️ ATENÇÃO: Ao reabrir, o planejamento voltará ao status "Rascunho" e poderá ser editado novamente.\n\nDeseja realmente reabrir este planejamento?');
-    if (!confirmar) return;
-
-    console.log('🔄 [PB] Reabrindo planejamento ID:', id);
-
-    const { error } = await supabase
-        .from('planejamentos')
-        .update({ status: 'rascunho' })
-        .eq('id', id);
-
-    if (error) {
-        console.error('❌ [PB] Erro ao reabrir:', error);
-        toast('Erro ao reabrir: ' + error.message, 'error');
-    } else {
-        toast('🔄 Planejamento Bimestral reaberto para edição!', 'success');
-        setTimeout(() => editarPlanejamentoBimestral(id), 500);
-    }
-}
-
-
-// ========================================================================
 // ✅ FINALIZAR REGISTRO (FLUXO DIÁRIO)
 // ========================================================================
 async function finalizarRegistroAula() {
@@ -5560,6 +5420,7 @@ const __estruturaInterval = setInterval(() => {
 
     console.log('🚑 [REPARO] Concluído!');
 })();
+
 // ========================================================================
 // 🤖 FUNÇÕES DE IA (copiadas do index.txt original)
 // ========================================================================
@@ -5966,6 +5827,14 @@ console.log('✅ [IA] Funções de IA carregadas!');
 var dashCarregado = false;
 
 async function carregarDashboard() {
+    // 🔄 Se trocou de usuário, recarrega (não mostra dados do anterior)
+    const uidAtual = localStorage.getItem('sb_uid');
+    if (window.__dashUid && window.__dashUid !== uidAtual) {
+        dashCarregado = false;
+        mapaTurmasCache = null;
+    }
+    window.__dashUid = uidAtual;
+
     if (dashCarregado) { console.log('📊 [DASH] Já carregado, ignorando'); return; }
 
     console.log('📊 [DASH] Carregando...');
@@ -6183,39 +6052,25 @@ window.carregarDashboard = carregarDashboard;
     console.log('🔒 [NUCLEAR v4] Proteção ativa por 15 segundos (permite cliques manuais)');
 })();
 
-
-// ========================================================================
-// 🎯 Esconde "OUTROS SISTEMAS / Caixa CCB" quando logado (v2 - observer)
-// ========================================================================
 function esconderOutrosSistemas() {
     const logado = !!localStorage.getItem('sb_uid');
     if (!logado) return;
-
     let achou = 0;
-
-    // 1. Links diretos
-    document.querySelectorAll('a[href*="caixa-ccb"]').forEach(el => {
-        el.style.display = 'none'; achou++;
-    });
-
-    // 2. Qualquer elemento cujo texto exato seja "Caixa CCB"
+    const esconder = (el) => {
+        if (el.style.display !== 'none') { el.style.display = 'none'; achou++; }
+    };
+    document.querySelectorAll('a[href*="caixa-ccb"]').forEach(esconder);
     document.querySelectorAll('aside.sidebar div, aside.sidebar span, aside.sidebar a, aside.sidebar button').forEach(el => {
         const t = (el.textContent || '').trim();
-        if (/^caixa\s*ccb$/i.test(t)) {
-            el.style.display = 'none'; achou++;
-        }
+        if (/^caixa\s*ccb$/i.test(t)) esconder(el);
     });
-
-    // 3. Título "OUTROS SISTEMAS" + container
     document.querySelectorAll('aside.sidebar *').forEach(el => {
         if (el.children.length === 0 && /outros\s+sistemas/i.test(el.textContent || '')) {
-            el.style.display = 'none';
+            esconder(el);
             const box = el.closest('div, section');
-            if (box) box.style.display = 'none';
-            achou++;
+            if (box) esconder(box);
         }
     });
-
     if (achou > 0) console.log('🔔 [CCB] Escondidos:', achou, 'elementos');
 }
 
@@ -6455,7 +6310,7 @@ if (typeof window.fecharModal !== 'function') {
 // ========================================================================
 // 🔐 PATCH v12: CSS !important (não pode ser sobrescrito por JS)
 // ========================================================================
-(function() {
+(function () {
     var MAPA = {
         'view-provas': 'dissertativa', 'view-correcao': 'correcao_dissertativa',
         'view-objetivas': 'objetiva', 'view-omr': 'omr', 'view-scanner': 'correcao_rapida',
@@ -6479,10 +6334,10 @@ if (typeof window.fecharModal !== 'function') {
         if (!m) return;
         var modulos = JSON.parse(m);
         if (!Array.isArray(modulos)) return;
-        modulos = modulos.map(function(x) { return String(x).toLowerCase().trim(); });
+        modulos = modulos.map(function (x) { return String(x).toLowerCase().trim(); });
 
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
-                       modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
+            modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
 
         // 🎯 Cria CSS com !important (não pode ser sobrescrito por JS!)
         var css = '';
@@ -6492,7 +6347,7 @@ if (typeof window.fecharModal !== 'function') {
             console.log('🔓 [PATCH v12] Admin Master — CSS !important aplicado');
         } else {
             // Professor: esconde o que não tem permissão
-            Object.keys(MAPA).forEach(function(viewId) {
+            Object.keys(MAPA).forEach(function (viewId) {
                 var chave = MAPA[viewId];
                 if (modulos.indexOf(chave) < 0) {
                     css += '[data-view="' + viewId + '"] { display: none !important; } ';
@@ -6516,13 +6371,13 @@ if (typeof window.fecharModal !== 'function') {
 
     // 🚫 Guarda de navegação
     var _nav = window.navegarPara;
-    window.navegarPara = function(viewId) {
+    window.navegarPara = function (viewId) {
         var email = (localStorage.getItem('sb_email') || '').toLowerCase();
         var m = localStorage.getItem('modulos');
         var modulos = m ? JSON.parse(m) : [];
-        modulos = modulos.map(function(x) { return String(x).toLowerCase().trim(); });
+        modulos = modulos.map(function (x) { return String(x).toLowerCase().trim(); });
         var ehMaster = email === 'jonasmatematico@yahoo.com.br' ||
-                       modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
+            modulos.indexOf('admin') >= 0 || modulos.indexOf('todos') >= 0;
         var chave = MAPA[viewId];
         if (!ehMaster && chave && modulos.length > 0 && modulos.indexOf(chave) < 0) {
             alert('🔒 Você não tem permissão para acessar este módulo.');
