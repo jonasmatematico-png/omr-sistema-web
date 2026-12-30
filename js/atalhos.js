@@ -109,19 +109,6 @@
                 htmlLista(lista, true);
         }
 
-        // Rodapé do menu lateral
-        var rodape = document.querySelector('.omr-drawer-rodape');
-        if (rodape) {
-            var bd = document.getElementById('omrAtalhosDrawer');
-            if (!bd) {
-                bd = document.createElement('div'); bd.id = 'omrAtalhosDrawer'; bd.className = 'omr-atalhos-bloco';
-                var sair = rodape.querySelector('.omr-sair');
-                if (sair) rodape.insertBefore(bd, sair); else rodape.appendChild(bd);
-            }
-            bd.innerHTML = '<div class="omr-atalhos-titulo"><span>🔗 Outros sistemas</span>' +
-                '<button type="button" class="omr-atalhos-gerir" onclick="omrAtalhosGerir()">⚙️</button></div>' +
-                htmlLista(lista, false);
-        }
     }
 
     // ------------------------------------------------------------------
@@ -135,7 +122,7 @@
             m = document.createElement('div'); m.id = 'omrAtalhosModal'; m.className = 'omr-at-modal';
             m.innerHTML = '<div class="omr-at-caixa">' +
                 '<div class="omr-at-cab"><h3>🔗 Atalhos de Sistemas</h3><button type="button" class="omr-at-fechar" onclick="omrAtalhosFechar()">✕</button></div>' +
-                '<div class="omr-at-sub">Estes atalhos aparecem na <strong>tela de login</strong> e no <strong>menu lateral</strong>. Use o link do seu outro projeto (ex.: <em>jonasmatematico.com.br/...</em> ou o endereço atual dele). Eles ficam salvos neste navegador e não somem nas atualizações.</div>' +
+                '<div class="omr-at-sub"> Estes atalhos aparecem na <strong>tela de login</strong>. Use o link do seu outro projeto (ex.: <em>jonasmatematico.com.br/...</em> ou o endereço atual dele). Eles ficam salvos neste navegador e não somem nas atualizações.</div>' +
                 '<div id="omrAtalhosItens"></div>' +
                 '<div class="omr-at-rodape">' +
                     '<button type="button" class="omr-at-btn secundario" onclick="omrAtalhosAdd()">➕ Adicionar</button>' +

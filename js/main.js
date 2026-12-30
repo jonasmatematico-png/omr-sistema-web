@@ -6052,42 +6052,6 @@ window.carregarDashboard = carregarDashboard;
     console.log('🔒 [NUCLEAR v4] Proteção ativa por 15 segundos (permite cliques manuais)');
 })();
 
-function esconderOutrosSistemas() {
-    const logado = !!localStorage.getItem('sb_uid');
-    if (!logado) return;
-    let achou = 0;
-    const esconder = (el) => {
-        if (el.style.display !== 'none') { el.style.display = 'none'; achou++; }
-    };
-    document.querySelectorAll('a[href*="caixa-ccb"]').forEach(esconder);
-    document.querySelectorAll('aside.sidebar div, aside.sidebar span, aside.sidebar a, aside.sidebar button').forEach(el => {
-        const t = (el.textContent || '').trim();
-        if (/^caixa\s*ccb$/i.test(t)) esconder(el);
-    });
-    document.querySelectorAll('aside.sidebar *').forEach(el => {
-        if (el.children.length === 0 && /outros\s+sistemas/i.test(el.textContent || '')) {
-            esconder(el);
-            const box = el.closest('div, section');
-            if (box) esconder(box);
-        }
-    });
-    if (achou > 0) console.log('🔔 [CCB] Escondidos:', achou, 'elementos');
-}
-
-// Observer: dispara SEMPRE que o menu mudar (atalhos.js renderizar, etc.)
-const menuObs = new MutationObserver(() => esconderOutrosSistemas());
-setTimeout(() => {
-    const aside = document.querySelector('aside.sidebar');
-    if (aside) menuObs.observe(aside, { childList: true, subtree: true });
-    esconderOutrosSistemas();
-}, 1000);
-
-// Reforços
-setTimeout(esconderOutrosSistemas, 4000);
-setTimeout(esconderOutrosSistemas, 8000);
-
-window.esconderOutrosSistemas = esconderOutrosSistemas;
-
 // ========================================================================
 // ☰ MENU LATERAL RECOLHÍVEL — v3 NUCLEAR (style inline, vence qualquer CSS)
 // ========================================================================
@@ -6394,3 +6358,6 @@ if (typeof window.fecharModal !== 'function') {
 
     console.log('🔐 [PATCH v12] CSS !important ativo');
 })();
+
+// 📗 CCB não pertence ao OMR — quem cuida do atalho de login é o atalhos.js
+window.esconderOutrosSistemas = function () {};
