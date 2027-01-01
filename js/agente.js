@@ -327,9 +327,16 @@
     
     ag_status('💾 Salvando no prontuário…');
     try {
+      // 🔑 PEGA O TOKEN DA SESSÃO LOGADA
+      var sessao = await supabase.auth.getSession();
+      var token = sessao?.data?.session?.access_token || '';
+      
       var r = await fetch(API_BASE_URL + '/api/agente/salvar_sugestao', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token   // 🔑 ENVIA O TOKEN
+        },
         body: JSON.stringify({
           aluno_id: ag_ultimoAlunoId,
           perfil_nee_id: ag_ultimoPerfilId,
@@ -357,7 +364,7 @@
     } catch (e) {
       ag_status('⚠️ Erro ao salvar: ' + (e.message || e), 'erro');
     }
-  }
+}
 
   // ---------- âncora ----------
   function ag_montarBarra(view) {
