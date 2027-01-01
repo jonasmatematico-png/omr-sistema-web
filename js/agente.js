@@ -311,11 +311,26 @@
   }
 
   function ag_resetarParaGerar() {
-    document.getElementById('ag_resultado').innerHTML = '';
-    document.getElementById('ag_acoesDecisao').style.display = 'none';
-    document.getElementById('ag_acoesGerar').style.display = 'flex';
-    ag_status('Pronto para nova sugestão. Ajuste o tema se quiser e clique em "Gerar".');
-  }
+  document.getElementById('ag_resultado').innerHTML = '';
+  
+  // Restaura os botões de decisão originais
+  document.getElementById('ag_acoesDecisao').innerHTML =
+    '<button type="button" id="ag_btnAprovar" class="ag_btn ag_btn_sucesso">✅ Aprovar</button>' +
+    '<button type="button" id="ag_btnEditar" class="ag_btn ag_btn_aviso">✏️ Editar</button>' +
+    '<button type="button" id="ag_btnRecusar" class="ag_btn ag_btn_perigo">❌ Recusar</button>' +
+    '<button type="button" id="ag_btnNova" class="ag_btn ag_btn_secundario" style="display:none">🔄 Nova sugestão</button>';
+  
+  // Reatribui os event listeners
+  document.getElementById('ag_btnAprovar').addEventListener('click', function () { ag_salvar('aprovada'); });
+  document.getElementById('ag_btnEditar').addEventListener('click', ag_entrarEmEdicao);
+  document.getElementById('ag_btnRecusar').addEventListener('click', function () { ag_salvar('recusada'); });
+  document.getElementById('ag_btnNova').addEventListener('click', ag_resetarParaGerar);
+  
+  // Esconde os botões de decisão e mostra o botão de gerar
+  document.getElementById('ag_acoesDecisao').style.display = 'none';
+  document.getElementById('ag_acoesGerar').style.display = 'flex';
+  ag_status('Pronto para nova sugestão. Ajuste o tema se quiser e clique em "Gerar".');
+ }
 
   // ---------- Persistência ----------
   async function ag_salvar(feedback) {
