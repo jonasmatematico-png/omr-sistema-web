@@ -6363,42 +6363,6 @@ if (typeof window.fecharModal !== 'function') {
 window.esconderOutrosSistemas = function () {};
 
 // ========================================================================
-// 🚑 PATCH: Re-carrega provas DEPOIS que o auth termina (RLS exige token)
-// ========================================================================
-(function() {
-  if (window.__retryProvasAtivo) return;
-  window.__retryProvasAtivo = true;
-
-  function retryProvas() {
-    if (typeof carregarProvas === 'function') {
-      console.log('🚑 [RETRY] Re-carregando carregarProvas()...');
-      carregarProvas();
-    }
-    if (typeof carregarProvasObj === 'function') {
-      console.log('🚑 [RETRY] Re-carregando carregarProvasObj()...');
-      carregarProvasObj();
-    }
-  }
-
-  // Aguarda o sb_uid estar disponível (auth concluído)
-  let tentativas = 0;
-  const interval = setInterval(() => {
-    tentativas++;
-    const uid = localStorage.getItem('sb_uid');
-    if (uid) {
-      clearInterval(interval);
-      console.log('🚑 [RETRY] Auth pronto (uid:', uid.slice(0, 8) + '...), re-carregando provas em 500ms');
-      setTimeout(retryProvas, 500);
-    } else if (tentativas >= 20) {
-      clearInterval(interval);
-      console.warn('⚠️ [RETRY] Auth não concluído após 10s, abortando retry de provas');
-    }
-  }, 500);
-
-  console.log('🚑 [RETRY] Patch de retry de provas ativo');
-})();
-
-// ========================================================================
 // 🤖 ROBÔ GUARDIÃO v2 — CSS !important (mesma estratégia que venceu na v12)
 //    • Controla por classe no body + CSS injetado por último
 //    • Só aparece logado E com permissão (master/admin/todos/ia_geral)
@@ -6475,4 +6439,45 @@ window.esconderOutrosSistemas = function () {};
     setInterval(garantir, 1200);
 
     console.log('🤖 [ROBÔ v2] Guardião CSS ativo (permissão: ia_geral)');
+})();
+
+// ========================================================================
+// 🚑 PATCH: Garante token no cliente Supabase ANTES de carregar provas
+// ========================================================================
+(function() {
+  if (window.__tokenPatchAtivo) return;
+  window.__tokenPatchAtivo = true;
+
+  async function carregarProvasComToken() {
+    // 1. Garante que o token está no cliente Supabase
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      console.warn('⚠️ [PROVAS] Sem sessão ativa, aguardando...');
+      return false;
+    }
+    
+    // 2. Agora sim carrega as provas
+    if (typeof carregarProvas === 'function') {
+      console.log('🚑 [PROVAS] Token OK, carregando carregarProvas()...');
+      await carregarProvas();
+    }
+    if (typeof carregarProvasObj === 'function') {
+      console.log('🚑 [PROVAS] Token OK, carregando carregarProvasObj()...');
+      await carregarProvasObj();
+    }
+    return true;
+  }
+
+  // Tenta a cada 1s até conseguir (máx 10 tentativas)
+  let tentativas = 0;
+  const interval = setInterval(async () => {
+    tentativas++;
+    const sucesso = await carregarProvasComToken();
+    if (sucesso || tentativas >= 10) {
+      clearInterval(interval);
+      if (!sucesso) console.warn('⚠️ [PROVAS] Não conseguiu carregar após 10 tentativas');
+    }
+  }, 1000);
+
+  console.log('🚑 [PROVAS] Patch de token ativo');
 })();
