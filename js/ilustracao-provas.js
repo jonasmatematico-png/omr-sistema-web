@@ -145,6 +145,7 @@
     const tipo = document.getElementById('ilp-select-tipo').value;
     const cor = document.getElementById('ilp-select-cor').value;
     const tamanho = parseInt(document.getElementById('ilp-slider-tamanho').value);
+    
     if (!tipo || tipo === 'none') { alert('Selecione um tipo!'); return; }
     
     const params = {};
@@ -161,36 +162,45 @@
 
     if (enunciado) {
       let filtro = cor === 'sepia' ? 'filter:sepia(0.7);' : (cor === 'azul' ? 'filter:hue-rotate(180deg) saturate(0.5);' : '');
-      const container = document.createElement('div');
-      container.className = 'ilp-ilustracao-container';
-      container.style.cssText = `margin-top:12px;text-align:center;max-width:${tamanho}px;margin:12px auto;padding:10px;background:#f8fafc;border:2px dashed #cbd5e1;border-radius:8px;${filtro};display:block !important;visibility:visible !important;opacity:1 !important;`;
-      container.innerHTML = svg;
       
+      // 1. Se for um campo de texto (textarea/input), INSERE O CÓDIGO NO TEXTO para ser salvo
       if (enunciado.tagName === 'TEXTAREA' || enunciado.tagName === 'INPUT') {
-        enunciado.insertAdjacentElement('afterend', container);
+        const marcadorInicio = '\n<!-- ILUSTRAÇÃO INÍCIO -->\n';
+        const marcadorFim = '\n<!-- ILUSTRAÇÃO FIM -->\n';
+        const novoTexto = enunciado.value + marcadorInicio + svg + marcadorFim;
+        
+        // Atualiza o valor do campo (isso aciona o onchange e salva no sistema do Jonas)
+        enunciado.value = novoTexto;
+        enunciado.dispatchEvent(new Event('input', { bubbles: true }));
+        enunciado.dispatchEvent(new Event('change', { bubbles: true }));
+        
+        // 2. Cria um preview visual logo abaixo para o professor ver
+        const previewContainer = document.createElement('div');
+        previewContainer.className = 'ilp-preview-visual';
+        previewContainer.style.cssText = `margin-top:8px; text-align:center; padding:10px; background:#f0fdf4; border:1px dashed #16a34a; border-radius:8px; ${filtro}`;
+        previewContainer.innerHTML = `<div style="max-width:${tamanho}px; margin:0 auto;">${svg}</div><div style="font-size:11px; color:#16a34a; margin-top:4px;">✅ Ilustração adicionada ao texto e visível na impressão!</div>`;
+        
+        // Remove preview anterior se existir
+        const previewAnterior = questaoElement.querySelector('.ilp-preview-visual');
+        if (previewAnterior) previewAnterior.remove();
+        
+        enunciado.insertAdjacentElement('afterend', previewContainer);
+        
       } else {
+        // Se já for um div/span (modo visual), apenas adiciona
+        const container = document.createElement('div');
+        container.className = 'ilp-ilustracao-container';
+        container.style.cssText = `margin-top:12px; text-align:center; max-width:${tamanho}px; margin:12px auto; padding:10px; background:#f8fafc; border:2px dashed #cbd5e1; border-radius:8px; ${filtro}; display:block !important;`;
+        container.innerHTML = svg;
         enunciado.appendChild(container);
-        enunciado.style.display = 'block';
       }
-      console.log('✅ [DEBUG] Ilustração inserida com sucesso!');
+      
+      console.log('✅ [DEBUG] Ilustração processada com sucesso!');
       document.getElementById('ilp-modal').style.display = 'none';
-      alert('🎨 Ilustração inserida! (Verifique com borda tracejada)');
+      alert('🎨 Ilustração inserida no texto da questão! Ela aparecerá na prova impressa.');
     } else {
       console.error('🚨 [DEBUG] enunciado é null! Mostrando fallback.');
-      const copia = document.createElement('div');
-      copia.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:100002;max-width:500px;';
-      copia.innerHTML = `<h3 style="margin:0 0 10px 0;">🎨 Ilustração pronta!</h3>
-        <p style="font-size:13px;color:#64748b;">Não encontrei o campo de enunciado. Copie o código abaixo e cole no seu texto:</p>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:10px 0;text-align:center;">${svg}</div>
-        <textarea style="width:100%;height:80px;font-size:11px;font-family:monospace;" readonly>${svg}</textarea>
-        <div style="display:flex;gap:10px;margin-top:10px;justify-content:flex-end;">
-          <button id="ilp-copiar-svg" style="padding:8px 16px;background:#6366f1;color:white;border:none;border-radius:6px;cursor:pointer;">📋 Copiar SVG</button>
-          <button id="ilp-fechar-fallback" style="padding:8px 16px;background:#f1f5f9;border:none;border-radius:6px;cursor:pointer;">Fechar</button>
-        </div>`;
-      document.body.appendChild(copia);
-      document.getElementById('ilp-fechar-fallback').onclick = () => copia.remove();
-      document.getElementById('ilp-copiar-svg').onclick = () => { navigator.clipboard.writeText(svg).then(() => alert('📋 Copiado!')); };
-      document.getElementById('ilp-modal').style.display = 'none';
+      alert('Não foi possível encontrar o campo da questão. Tente clicar no botão "Ilustrar" novamente.');
     }
   }
   console.log('🎨 [ILP v4] Script com DEBUG ativo!');
