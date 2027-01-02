@@ -6440,38 +6440,3 @@ window.esconderOutrosSistemas = function () {};
 
     console.log('🤖 [ROBÔ v2] Guardião CSS ativo (permissão: ia_geral)');
 })();
-
-// ========================================================================
-// 🚑 PATCH PROVAS v5: Injeta token em sbFetch SEM quebrar outros módulos
-// ========================================================================
-(function() {
-  if (window.__provasPatchV5) return;
-  window.__provasPatchV5 = true;
-
-  // Aguarda o utils.js carregar
-  setTimeout(() => {
-    if (typeof sbFetch !== 'function') {
-      console.warn('⚠️ [PROVAS v5] sbFetch não encontrado');
-      return;
-    }
-
-    const sbFetchOriginal = window.sbFetch;
-
-    window.sbFetch = async function(url, options) {
-      // Garante que options existe
-      if (!options) options = {};
-      if (!options.headers) options.headers = {};
-
-      // Pega o token fresco
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        options.headers['Authorization'] = `Bearer ${session.access_token}`;
-        options.headers['apikey'] = supabase.supabaseKey || '';
-      }
-
-      return sbFetchOriginal(url, options);
-    };
-
-    console.log('🚑 [PROVAS v5] Patch sbFetch seguro ativo!');
-  }, 1500);
-})();
