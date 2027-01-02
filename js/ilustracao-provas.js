@@ -1,5 +1,5 @@
 // ========================================================================
-// 🎨 ILUSTRAÇÃO PROVAS — Injeta botão "Ilustrar" nas questões automaticamente
+// 🎨 ILUSTRAÇÃO PROVAS v2 — Injeta botão "Ilustrar" nas questões
 // Guardião: Chat parceiro OMR · Contrato: prefixo ilp_; não toca provas.js
 // ========================================================================
 (function() {
@@ -9,40 +9,36 @@
 
   // Aguarda o motor carregar
   function esperarMotor(callback) {
-    if (window.OMRIlustracao) {
-      callback();
-    } else {
-      setTimeout(() => esperarMotor(callback), 500);
-    }
+    if (window.OMRIlustracao) { callback(); }
+    else { setTimeout(() => esperarMotor(callback), 500); }
   }
 
   esperarMotor(() => {
-    console.log('🎨 [ILP] Motor carregado, iniciando injeção...');
+    console.log('🎨 [ILP v2] Motor carregado, iniciando injeção...');
     
-    // Observer: monitora quando questões são adicionadas à view-provas
     const viewProvas = document.getElementById('view-provas');
     if (!viewProvas) {
-      console.warn('⚠️ [ILP] view-provas não encontrada');
+      console.warn('⚠️ [ILP v2] view-provas não encontrada');
       return;
     }
 
-    const observer = new MutationObserver(() => {
-      injetarBotoesIlustrar();
-    });
-
+    // Observer: monitora quando questões são adicionadas
+    const observer = new MutationObserver(() => { injetarBotoesIlustrar(); });
     observer.observe(viewProvas, { childList: true, subtree: true });
 
-    // Injeta imediatamente (caso questões já estejam na tela)
+    // Injeta imediatamente
     setTimeout(injetarBotoesIlustrar, 1000);
     setTimeout(injetarBotoesIlustrar, 3000);
   });
 
   function injetarBotoesIlustrar() {
-    // Procura cards de questões (ajuste o seletor conforme seu HTML)
-    const questoes = document.querySelectorAll('.questao-card, .question-item, [data-questao]');
+    // Procura cards de questões (múltiplos seletores)
+    const questoes = document.querySelectorAll(
+      '.questao-card, .question-item, [data-questao], .questao, .item-questao, .questao-container'
+    );
     
     questoes.forEach((questao, index) => {
-      // Verifica se já tem o botão (evita duplicata)
+      // Evita duplicata
       if (questao.querySelector('.ilp-btn-ilustrar')) return;
 
       // Cria o botão
@@ -50,7 +46,7 @@
       btn.className = 'ilp-btn-ilustrar';
       btn.innerHTML = '🎨 Ilustrar';
       btn.style.cssText = `
-        margin-top: 8px;
+        margin-top: 8px; margin-left: 8px;
         padding: 6px 12px;
         background: #6366f1;
         color: white;
@@ -63,26 +59,47 @@
       `;
       btn.onclick = () => abrirModalIlustracao(index, questao);
 
-      // Adiciona o botão no card da questão
-      questao.appendChild(btn);
+      // Tenta anexar ao lado do enunciado, senão no final do card
+      const enunciado = acharEnunciado(questao);
+      if (enunciado) {
+        enunciado.insertAdjacentElement('afterend', btn);
+      } else {
+        questao.appendChild(btn);
+      }
     });
   }
 
+  // 🔍 Tenta vários seletores para achar o enunciado
+  function acharEnunciado(questao) {
+    const seletores = [
+      '.questao-enunciado', '.enunciado', '[data-enunciado]',
+      '.questao-texto', '.texto-questao', '.enunciado-texto',
+      'textarea[name*="enunciado"]', 'textarea.enunciado',
+      '.questao-body', '.questao-conteudo'
+    ];
+    for (const sel of seletores) {
+      const el = questao.querySelector(sel);
+      if (el) return el;
+    }
+    // Fallback: primeiro textarea ou div com texto longo
+    const textarea = questao.querySelector('textarea');
+    if (textarea) return textarea;
+    const divs = questao.querySelectorAll('div, p, span');
+    for (const d of divs) {
+      if (d.textContent.length > 20 && d.children.length === 0) return d;
+    }
+    return null;
+  }
+
   function abrirModalIlustracao(questaoIndex, questaoElement) {
-    // Cria o modal dinamicamente
     let modal = document.getElementById('ilp-modal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'ilp-modal';
       modal.style.cssText = `
-        position: fixed;
-        inset: 0;
-        z-index: 100001;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        background: rgba(15,23,42,.6);
-        padding: 16px;
+        position: fixed; inset: 0; z-index: 100001;
+        display: none; align-items: center; justify-content: center;
+        background: rgba(15,23,42,.6); padding: 16px;
       `;
       modal.innerHTML = `
         <div style="background:#fff;width:min(600px,95vw);max-height:90vh;overflow:auto;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:20px;color:#1e293b;">
@@ -128,10 +145,8 @@
           </div>
         `).join('');
 
-        // Atualiza preview
         atualizarPreview();
         
-        // Liga eventos dos inputs
         campos.forEach(c => {
           const input = document.getElementById(`ilp-param-${c.k}`);
           if (input) input.oninput = atualizarPreview;
@@ -175,16 +190,53 @@
       return;
     }
 
-    // Insere o SVG no enunciado da questão
-    const enunciado = questaoElement.querySelector('.questao-enunciado, .enunciado, [data-enunciado]');
+    // 🔍 Tenta achar o enunciado de novo (agora com mais seletores)
+    const enunciado = acharEnunciado(questaoElement);
+    
     if (enunciado) {
-      enunciado.innerHTML += `<div style="margin-top:12px;text-align:center;">${svg}</div>`;
+      // Se for textarea/input, insere o SVG como texto HTML ao lado
+      if (enunciado.tagName === 'TEXTAREA' || enunciado.tagName === 'INPUT') {
+        // Cria um container visual ao lado
+        const container = document.createElement('div');
+        container.className = 'ilp-ilustracao-container';
+        container.innerHTML = `<div style="margin-top:10px;text-align:center;"><strong>🎨 Ilustração:</strong><br>${svg}</div>`;
+        enunciado.insertAdjacentElement('afterend', container);
+      } else {
+        // Se for div/span, adiciona o SVG dentro
+        const container = document.createElement('div');
+        container.className = 'ilp-ilustracao-container';
+        container.style.cssText = 'margin-top:12px;text-align:center;';
+        container.innerHTML = svg;
+        enunciado.appendChild(container);
+      }
       document.getElementById('ilp-modal').style.display = 'none';
       alert('🎨 Ilustração inserida!');
     } else {
-      alert('Não encontrei o enunciado da questão!');
+      // 🆕 FALLBACK: mostra o SVG num alert para o professor copiar
+      const copia = document.createElement('div');
+      copia.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:100002;max-width:500px;';
+      copia.innerHTML = `
+        <h3 style="margin:0 0 10px 0;">🎨 Ilustração pronta!</h3>
+        <p style="font-size:13px;color:#64748b;">Não encontrei o campo de enunciado automaticamente. Você pode:</p>
+        <ol style="font-size:13px;color:#475569;">
+          <li>Copiar o SVG abaixo e colar no enunciado manualmente</li>
+          <li>Me mandar o nome da classe do enunciado no seu provas.js para eu corrigir</li>
+        </ol>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:10px 0;text-align:center;">${svg}</div>
+        <textarea style="width:100%;height:80px;font-size:11px;font-family:monospace;" readonly>${svg}</textarea>
+        <div style="display:flex;gap:10px;margin-top:10px;justify-content:flex-end;">
+          <button id="ilp-copiar-svg" style="padding:8px 16px;background:#6366f1;color:white;border:none;border-radius:6px;cursor:pointer;">📋 Copiar SVG</button>
+          <button id="ilp-fechar-fallback" style="padding:8px 16px;background:#f1f5f9;color:#475569;border:none;border-radius:6px;cursor:pointer;">Fechar</button>
+        </div>
+      `;
+      document.body.appendChild(copia);
+      document.getElementById('ilp-fechar-fallback').onclick = () => copia.remove();
+      document.getElementById('ilp-copiar-svg').onclick = () => {
+        navigator.clipboard.writeText(svg).then(() => alert('📋 SVG copiado!'));
+      };
+      document.getElementById('ilp-modal').style.display = 'none';
     }
   }
 
-  console.log('🎨 [ILP] Script de injeção ativo!');
+  console.log('🎨 [ILP v2] Script de injeção ativo!');
 })();
