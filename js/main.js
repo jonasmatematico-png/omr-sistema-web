@@ -6442,43 +6442,36 @@ window.esconderOutrosSistemas = function () {};
 })();
 
 // ========================================================================
-// 🚑 PATCH PROVAS v4: Força token fresco no utils.js (resolve 401)
+// 🚑 PATCH PROVAS v5: Injeta token em sbFetch SEM quebrar outros módulos
 // ========================================================================
 (function() {
-  if (window.__provasPatchV4) return;
-  window.__provasPatchV4 = true;
+  if (window.__provasPatchV5) return;
+  window.__provasPatchV5 = true;
 
   // Aguarda o utils.js carregar
   setTimeout(() => {
     if (typeof sbFetch !== 'function') {
-      console.warn('⚠️ [PROVAS v4] sbFetch não encontrado no utils.js');
+      console.warn('⚠️ [PROVAS v5] sbFetch não encontrado');
       return;
     }
 
-    // Guarda a função original
     const sbFetchOriginal = window.sbFetch;
 
-    // Substitui por versão que sempre pega token fresco
-    window.sbFetch = async function(url, options = {}) {
-      // Pega o token mais recente da sessão
+    window.sbFetch = async function(url, options) {
+      // Garante que options existe
+      if (!options) options = {};
+      if (!options.headers) options.headers = {};
+
+      // Pega o token fresco
       const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        console.error('❌ [PROVAS v4] Sem sessão ativa!');
-        return Promise.reject(new Error('Sem sessão'));
+      if (session) {
+        options.headers['Authorization'] = `Bearer ${session.access_token}`;
+        options.headers['apikey'] = supabase.supabaseKey || '';
       }
 
-      // Garante que o header Authorization está correto
-      if (!options.headers) options.headers = {};
-      options.headers['Authorization'] = `Bearer ${session.access_token}`;
-      options.headers['apikey'] = supabase.supabaseUrl ? supabase.supabaseKey : '';
-
-      console.log('🔑 [PROVAS v4] Token fresco injetado em:', url.substring(0, 80));
-      
-      // Chama a função original com o token correto
       return sbFetchOriginal(url, options);
     };
 
-    console.log('🚑 [PROVAS v4] Patch sbFetch ativo!');
+    console.log('🚑 [PROVAS v5] Patch sbFetch seguro ativo!');
   }, 1500);
 })();
