@@ -6442,42 +6442,39 @@ window.esconderOutrosSistemas = function () {};
 })();
 
 // ========================================================================
-// 🚑 PATCH: Garante token no cliente Supabase ANTES de carregar provas
+// 🚑 PATCH PROVAS v3: Espera o evento SIGNED_IN do Supabase
+// (resolve o race condition entre auth.js e provas.js)
 // ========================================================================
 (function() {
-  if (window.__tokenPatchAtivo) return;
-  window.__tokenPatchAtivo = true;
+  if (window.__provasPatchV3) return;
+  window.__provasPatchV3 = true;
 
-  async function carregarProvasComToken() {
-    // 1. Garante que o token está no cliente Supabase
+  let jaCarregou = false;
+
+  async function carregarComToken() {
+    if (jaCarregou) return;
+    // Garante que a sessão está aplicada no cliente
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-      console.warn('⚠️ [PROVAS] Sem sessão ativa, aguardando...');
-      return false;
+      console.log('⏳ [PROVAS v3] Sem sessão ainda, aguardando evento...');
+      return;
     }
-    
-    // 2. Agora sim carrega as provas
-    if (typeof carregarProvas === 'function') {
-      console.log('🚑 [PROVAS] Token OK, carregando carregarProvas()...');
-      await carregarProvas();
-    }
-    if (typeof carregarProvasObj === 'function') {
-      console.log('🚑 [PROVAS] Token OK, carregando carregarProvasObj()...');
-      await carregarProvasObj();
-    }
-    return true;
+    jaCarregou = true;
+    console.log('✅ [PROVAS v3] Sessão confirmada, carregando provas...');
+    if (typeof carregarProvas === 'function') await carregarProvas();
+    if (typeof carregarProvasObj === 'function') await carregarProvasObj();
   }
 
-  // Tenta a cada 1s até conseguir (máx 10 tentativas)
-  let tentativas = 0;
-  const interval = setInterval(async () => {
-    tentativas++;
-    const sucesso = await carregarProvasComToken();
-    if (sucesso || tentativas >= 10) {
-      clearInterval(interval);
-      if (!sucesso) console.warn('⚠️ [PROVAS] Não conseguiu carregar após 10 tentativas');
-    }
-  }, 1000);
+  // 1. Tenta imediatamente (caso já esteja logado)
+  setTimeout(carregarComToken, 1500);
 
-  console.log('🚑 [PROVAS] Patch de token ativo');
+  // 2. Escuta o evento de login/refresh do Supabase (garantia)
+  supabase.auth.onAuthStateChange((event, session) => {
+    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') && session) {
+      console.log('🔔 [PROVAS v3] Evento auth:', event, '→ carregando provas');
+      setTimeout(carregarComToken, 300);
+    }
+  });
+
+  console.log('🚑 [PROVAS v3] Patch ativo (onAuthStateChange)');
 })();
