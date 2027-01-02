@@ -1,5 +1,5 @@
 // ========================================================================
-// 🎨 ILUSTRAÇÃO PROVAS v2 — Injeta botão "Ilustrar" nas questões
+// 🎨 ILUSTRAÇÃO PROVAS v3 — Com cores, tamanho e reta negativa
 // Guardião: Chat parceiro OMR · Contrato: prefixo ilp_; não toca provas.js
 // ========================================================================
 (function() {
@@ -7,41 +7,35 @@
   if (window.__ilp_ativo) return;
   window.__ilp_ativo = true;
 
-  // Aguarda o motor carregar
   function esperarMotor(callback) {
     if (window.OMRIlustracao) { callback(); }
     else { setTimeout(() => esperarMotor(callback), 500); }
   }
 
   esperarMotor(() => {
-    console.log('🎨 [ILP v2] Motor carregado, iniciando injeção...');
+    console.log('🎨 [ILP v3] Motor carregado, iniciando injeção...');
     
     const viewProvas = document.getElementById('view-provas');
     if (!viewProvas) {
-      console.warn('⚠️ [ILP v2] view-provas não encontrada');
+      console.warn('⚠️ [ILP v3] view-provas não encontrada');
       return;
     }
 
-    // Observer: monitora quando questões são adicionadas
     const observer = new MutationObserver(() => { injetarBotoesIlustrar(); });
     observer.observe(viewProvas, { childList: true, subtree: true });
 
-    // Injeta imediatamente
     setTimeout(injetarBotoesIlustrar, 1000);
     setTimeout(injetarBotoesIlustrar, 3000);
   });
 
   function injetarBotoesIlustrar() {
-    // Procura cards de questões (múltiplos seletores)
     const questoes = document.querySelectorAll(
       '.questao-card, .question-item, [data-questao], .questao, .item-questao, .questao-container'
     );
     
     questoes.forEach((questao, index) => {
-      // Evita duplicata
       if (questao.querySelector('.ilp-btn-ilustrar')) return;
 
-      // Cria o botão
       const btn = document.createElement('button');
       btn.className = 'ilp-btn-ilustrar';
       btn.innerHTML = '🎨 Ilustrar';
@@ -59,7 +53,6 @@
       `;
       btn.onclick = () => abrirModalIlustracao(index, questao);
 
-      // Tenta anexar ao lado do enunciado, senão no final do card
       const enunciado = acharEnunciado(questao);
       if (enunciado) {
         enunciado.insertAdjacentElement('afterend', btn);
@@ -69,7 +62,6 @@
     });
   }
 
-  // 🔍 Tenta vários seletores para achar o enunciado
   function acharEnunciado(questao) {
     const seletores = [
       '.questao-enunciado', '.enunciado', '[data-enunciado]',
@@ -81,7 +73,6 @@
       const el = questao.querySelector(sel);
       if (el) return el;
     }
-    // Fallback: primeiro textarea ou div com texto longo
     const textarea = questao.querySelector('textarea');
     if (textarea) return textarea;
     const divs = questao.querySelectorAll('div, p, span');
@@ -111,6 +102,21 @@
             <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px;">Tipo de ilustração</label>
             <select id="ilp-select-tipo" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:#1e293b;font-family:inherit;"></select>
           </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px;">🎨 Esquema de cores</label>
+              <select id="ilp-select-cor" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:#1e293b;font-family:inherit;">
+                <option value="colorido">🌈 Colorido</option>
+                <option value="pb">⚫ Preto & Branco</option>
+                <option value="sepia">🟤 Sépia</option>
+                <option value="azul">🔵 Azul Escolar</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px;">📏 Tamanho: <span id="ilp-tamanho-val">200</span>px</label>
+              <input type="range" id="ilp-slider-tamanho" min="100" max="400" value="200" step="10" style="width:100%;margin-top:8px;">
+            </div>
+          </div>
           <div id="ilp-campos" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;"></div>
           <div id="ilp-preview" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;text-align:center;min-height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
             <span style="color:#94a3b8;font-size:13px;">Selecione um tipo para ver o preview</span>
@@ -123,13 +129,18 @@
       `;
       document.body.appendChild(modal);
 
-      // Eventos
       document.getElementById('ilp-fechar').onclick = () => modal.style.display = 'none';
       document.getElementById('ilp-cancelar').onclick = () => modal.style.display = 'none';
       document.getElementById('ilp-inserir').onclick = () => inserirIlustracao(questaoIndex, questaoElement);
       modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
 
-      // Preenche o select
+      // Slider de tamanho
+      document.getElementById('ilp-slider-tamanho').oninput = function() {
+        document.getElementById('ilp-tamanho-val').textContent = this.value;
+        atualizarPreview();
+      };
+
+      // Select de tipo
       const select = document.getElementById('ilp-select-tipo');
       const tipos = window.OMRIlustracao.getTipos();
       select.innerHTML = tipos.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
@@ -138,12 +149,15 @@
         const tipo = select.value;
         const campos = window.OMRIlustracao.getCampos(tipo);
         const container = document.getElementById('ilp-campos');
-        container.innerHTML = campos.map(c => `
-          <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px;">${c.l}</label>
-            <input type="${c.t === 'number' ? 'number' : 'text'}" id="ilp-param-${c.k}" value="${c.def || ''}" min="${c.min || 0}" max="${c.max || 99}" step="${c.step || 1}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:#1e293b;font-family:inherit;">
-          </div>
-        `).join('');
+        container.innerHTML = campos.map(c => {
+          const min = (c.k === 'a' && tipo === 'reta') ? -20 : (c.min || 0);
+          return `
+            <div>
+              <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px;">${c.l}</label>
+              <input type="${c.t === 'number' ? 'number' : 'text'}" id="ilp-param-${c.k}" value="${c.def || ''}" min="${min}" max="${c.max || 99}" step="${c.step || 1}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:#1e293b;font-family:inherit;">
+            </div>
+          `;
+        }).join('');
 
         atualizarPreview();
         
@@ -153,7 +167,9 @@
         });
       };
 
-      // Dispara change inicial
+      // Select de cor
+      document.getElementById('ilp-select-cor').onchange = atualizarPreview;
+
       select.dispatchEvent(new Event('change'));
     }
 
@@ -162,18 +178,33 @@
 
   function atualizarPreview() {
     const tipo = document.getElementById('ilp-select-tipo').value;
+    const cor = document.getElementById('ilp-select-cor').value;
+    const tamanho = parseInt(document.getElementById('ilp-slider-tamanho').value);
     const params = {};
     const campos = window.OMRIlustracao.getCampos(tipo);
     campos.forEach(c => {
       const input = document.getElementById(`ilp-param-${c.k}`);
       if (input) params[c.k] = c.t === 'number' ? parseFloat(input.value) || 0 : input.value;
     });
-    const svg = window.OMRIlustracao.renderizar(tipo, params, false);
-    document.getElementById('ilp-preview').innerHTML = svg || '<span style="color:#94a3b8;font-size:13px;">Preview indisponível</span>';
+    
+    const pb = (cor === 'pb');
+    const svg = window.OMRIlustracao.renderizar(tipo, params, pb);
+    
+    // Aplica filtro de cor via CSS
+    let filtro = '';
+    if (cor === 'sepia') filtro = 'filter: sepia(0.7) saturate(0.6);';
+    else if (cor === 'azul') filtro = 'filter: hue-rotate(180deg) saturate(0.5);';
+    
+    document.getElementById('ilp-preview').innerHTML = svg 
+      ? `<div style="max-width:${tamanho}px;margin:0 auto;${filtro}">${svg}</div>`
+      : '<span style="color:#94a3b8;font-size:13px;">Preview indisponível</span>';
   }
 
   function inserirIlustracao(questaoIndex, questaoElement) {
     const tipo = document.getElementById('ilp-select-tipo').value;
+    const cor = document.getElementById('ilp-select-cor').value;
+    const tamanho = parseInt(document.getElementById('ilp-slider-tamanho').value);
+    
     if (!tipo || tipo === 'none') {
       alert('Selecione um tipo de ilustração!');
       return;
@@ -184,44 +215,39 @@
       const input = document.getElementById(`ilp-param-${c.k}`);
       if (input) params[c.k] = c.t === 'number' ? parseFloat(input.value) || 0 : input.value;
     });
-    const svg = window.OMRIlustracao.renderizar(tipo, params, false);
+    
+    const pb = (cor === 'pb');
+    const svg = window.OMRIlustracao.renderizar(tipo, params, pb);
     if (!svg) {
       alert('Erro ao gerar SVG!');
       return;
     }
 
-    // 🔍 Tenta achar o enunciado de novo (agora com mais seletores)
     const enunciado = acharEnunciado(questaoElement);
     
     if (enunciado) {
-      // Se for textarea/input, insere o SVG como texto HTML ao lado
+      let filtro = '';
+      if (cor === 'sepia') filtro = 'filter: sepia(0.7) saturate(0.6);';
+      else if (cor === 'azul') filtro = 'filter: hue-rotate(180deg) saturate(0.5);';
+      
+      const container = document.createElement('div');
+      container.className = 'ilp-ilustracao-container';
+      container.style.cssText = `margin-top:12px;text-align:center;max-width:${tamanho}px;margin-left:auto;margin-right:auto;${filtro}`;
+      container.innerHTML = svg;
+      
       if (enunciado.tagName === 'TEXTAREA' || enunciado.tagName === 'INPUT') {
-        // Cria um container visual ao lado
-        const container = document.createElement('div');
-        container.className = 'ilp-ilustracao-container';
-        container.innerHTML = `<div style="margin-top:10px;text-align:center;"><strong>🎨 Ilustração:</strong><br>${svg}</div>`;
         enunciado.insertAdjacentElement('afterend', container);
       } else {
-        // Se for div/span, adiciona o SVG dentro
-        const container = document.createElement('div');
-        container.className = 'ilp-ilustracao-container';
-        container.style.cssText = 'margin-top:12px;text-align:center;';
-        container.innerHTML = svg;
         enunciado.appendChild(container);
       }
       document.getElementById('ilp-modal').style.display = 'none';
       alert('🎨 Ilustração inserida!');
     } else {
-      // 🆕 FALLBACK: mostra o SVG num alert para o professor copiar
       const copia = document.createElement('div');
       copia.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:100002;max-width:500px;';
       copia.innerHTML = `
         <h3 style="margin:0 0 10px 0;">🎨 Ilustração pronta!</h3>
-        <p style="font-size:13px;color:#64748b;">Não encontrei o campo de enunciado automaticamente. Você pode:</p>
-        <ol style="font-size:13px;color:#475569;">
-          <li>Copiar o SVG abaixo e colar no enunciado manualmente</li>
-          <li>Me mandar o nome da classe do enunciado no seu provas.js para eu corrigir</li>
-        </ol>
+        <p style="font-size:13px;color:#64748b;">Não encontrei o campo de enunciado automaticamente.</p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:10px 0;text-align:center;">${svg}</div>
         <textarea style="width:100%;height:80px;font-size:11px;font-family:monospace;" readonly>${svg}</textarea>
         <div style="display:flex;gap:10px;margin-top:10px;justify-content:flex-end;">
@@ -238,5 +264,5 @@
     }
   }
 
-  console.log('🎨 [ILP v2] Script de injeção ativo!');
+  console.log('🎨 [ILP v3] Script com cores, tamanho e reta negativa ativo!');
 })();
