@@ -6363,6 +6363,42 @@ if (typeof window.fecharModal !== 'function') {
 window.esconderOutrosSistemas = function () {};
 
 // ========================================================================
+// 🚑 PATCH: Re-carrega provas DEPOIS que o auth termina (RLS exige token)
+// ========================================================================
+(function() {
+  if (window.__retryProvasAtivo) return;
+  window.__retryProvasAtivo = true;
+
+  function retryProvas() {
+    if (typeof carregarProvas === 'function') {
+      console.log('🚑 [RETRY] Re-carregando carregarProvas()...');
+      carregarProvas();
+    }
+    if (typeof carregarProvasObj === 'function') {
+      console.log('🚑 [RETRY] Re-carregando carregarProvasObj()...');
+      carregarProvasObj();
+    }
+  }
+
+  // Aguarda o sb_uid estar disponível (auth concluído)
+  let tentativas = 0;
+  const interval = setInterval(() => {
+    tentativas++;
+    const uid = localStorage.getItem('sb_uid');
+    if (uid) {
+      clearInterval(interval);
+      console.log('🚑 [RETRY] Auth pronto (uid:', uid.slice(0, 8) + '...), re-carregando provas em 500ms');
+      setTimeout(retryProvas, 500);
+    } else if (tentativas >= 20) {
+      clearInterval(interval);
+      console.warn('⚠️ [RETRY] Auth não concluído após 10s, abortando retry de provas');
+    }
+  }, 500);
+
+  console.log('🚑 [RETRY] Patch de retry de provas ativo');
+})();
+
+// ========================================================================
 // 🤖 ROBÔ GUARDIÃO v2 — CSS !important (mesma estratégia que venceu na v12)
 //    • Controla por classe no body + CSS injetado por último
 //    • Só aparece logado E com permissão (master/admin/todos/ia_geral)
