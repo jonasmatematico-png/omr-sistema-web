@@ -1014,3 +1014,188 @@ async function uploadImagem(file) {
         return null;
     }
 }
+
+// ========================================================================
+// 🎨 ILUSTRAÇÃO DE QUESTÕES — Mini-Modal (OMR 2.0)
+// Guardião: Chat parceiro OMR · Contrato: prefixo il_; CSS escopado
+// ========================================================================
+(function() {
+  'use strict';
+  if (window.__il_modalCriado) return;
+  window.__il_modalCriado = true;
+
+  // ---------- CSS escopado ----------
+  var style = document.createElement('style');
+  style.id = 'il_estilos';
+  style.textContent = [
+    '#il_modal{position:fixed;inset:0;z-index:100001;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.6);padding:16px}',
+    '#il_modal.il_aberto{display:flex}',
+    '#il_card{background:#fff;width:min(600px,95vw);max-height:90vh;overflow:auto;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:20px;color:#1e293b}',
+    '.il_topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}',
+    '.il_titulo{font-size:16px;font-weight:700;color:#1e293b}',
+    '.il_fechar{background:#f1f5f9;border:none;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;color:#64748b}',
+    '.il_fechar:hover{background:#e2e8f0}',
+    '.il_label{display:block;font-size:12px;font-weight:600;color:#475569;margin:0 0 4px}',
+    '.il_select,.il_input{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:14px;background:#fff;color:#1e293b;font-family:inherit}',
+    '.il_select:focus,.il_input:focus{outline:none;border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15)}',
+    '.il_linha{margin-bottom:12px}',
+    '.il_campos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}',
+    '.il_preview{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;text-align:center;min-height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}',
+    '.il_preview svg{max-width:100%;height:auto}',
+    '.il_acoes{display:flex;gap:10px;justify-content:flex-end}',
+    '.il_btn{padding:9px 18px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}',
+    '.il_btn_primario{background:#6366f1;color:#fff}',
+    '.il_btn_primario:hover{background:#4f46e5}',
+    '.il_btn_secundario{background:#f1f5f9;color:#475569}',
+    '.il_btn_secundario:hover{background:#e2e8f0}',
+    '.il_btn:disabled{opacity:.5;cursor:not-allowed}'
+  ].join('\n');
+  document.head.appendChild(style);
+
+  // ---------- HTML do modal ----------
+  var modal = document.createElement('div');
+  modal.id = 'il_modal';
+  modal.innerHTML =
+    '<div id="il_card">' +
+      '<div class="il_topo">' +
+        '<div class="il_titulo">🎨 Ilustrar Questão</div>' +
+        '<button type="button" id="il_btnFechar" class="il_fechar" title="Fechar">✕</button>' +
+      '</div>' +
+      '<div class="il_linha">' +
+        '<label class="il_label" for="il_selectTipo">Tipo de ilustração</label>' +
+        '<select id="il_selectTipo" class="il_select"></select>' +
+      '</div>' +
+      '<div id="il_camposContainer" class="il_campos"></div>' +
+      '<div class="il_preview" id="il_preview"><span style="color:#94a3b8;font-size:13px;">Selecione um tipo para ver o preview</span></div>' +
+      '<div class="il_acoes">' +
+        '<button type="button" id="il_btnCancelar" class="il_btn il_btn_secundario">Cancelar</button>' +
+        '<button type="button" id="il_btnInserir" class="il_btn il_btn_primario">✅ Inserir na questão</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(modal);
+
+  // ---------- Estado ----------
+  var il_questaoAtual = null;
+  var il_parametros = {};
+
+  // ---------- Preenche o select de tipos ----------
+  function il_preencherSelect() {
+    var select = document.getElementById('il_selectTipo');
+    if (!select) return;
+    var tipos = window.OMRIlustracao.getTipos();
+    select.innerHTML = tipos.map(function(t) {
+      return '<option value="' + t.id + '">' + t.label + '</option>';
+    }).join('');
+  }
+
+  // ---------- Renderiza campos de parâmetro ----------
+  function il_renderizarCampos(tipo) {
+    var container = document.getElementById('il_camposContainer');
+    if (!container) return;
+    var campos = window.OMRIlustracao.getCampos(tipo);
+    if (!campos || campos.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+    container.innerHTML = campos.map(function(c) {
+      var valor = il_parametros[c.k] !== undefined ? il_parametros[c.k] : (c.def !== undefined ? c.def : '');
+      if (c.t === 'number') {
+        return '<div class="il_linha"><label class="il_label" for="il_param_' + c.k + '">' + c.l + '</label>' +
+          '<input type="number" id="il_param_' + c.k + '" class="il_input" value="' + valor + '" min="' + (c.min||0) + '" max="' + (c.max||99) + '" step="' + (c.step||1) + '"></div>';
+      } else {
+        return '<div class="il_linha"><label class="il_label" for="il_param_' + c.k + '">' + c.l + '</label>' +
+          '<input type="text" id="il_param_' + c.k + '" class="il_input" value="' + valor + '"></div>';
+      }
+    }).join('');
+
+    // Liga eventos de mudança
+    campos.forEach(function(c) {
+      var input = document.getElementById('il_param_' + c.k);
+      if (input) {
+        input.addEventListener('input', function() {
+          il_parametros[c.k] = c.t === 'number' ? parseFloat(input.value) || 0 : input.value;
+          il_atualizarPreview();
+        });
+      }
+    });
+  }
+
+  // ---------- Atualiza o preview ----------
+  function il_atualizarPreview() {
+    var preview = document.getElementById('il_preview');
+    if (!preview) return;
+    var tipo = document.getElementById('il_selectTipo').value;
+    if (!tipo || tipo === 'none') {
+      preview.innerHTML = '<span style="color:#94a3b8;font-size:13px;">Selecione um tipo para ver o preview</span>';
+      return;
+    }
+    var svg = window.OMRIlustracao.renderizar(tipo, il_parametros, false);
+    preview.innerHTML = svg || '<span style="color:#94a3b8;font-size:13px;">Preview indisponível</span>';
+  }
+
+  // ---------- Abre o modal ----------
+  window.il_abrirModal = function(questaoIndex) {
+    if (!window.OMRIlustracao) {
+      alert('⚠️ Motor de ilustrações não carregado!');
+      return;
+    }
+    il_questaoAtual = questaoIndex;
+    il_parametros = {};
+    il_preencherSelect();
+    modal.classList.add('il_aberto');
+    // Dispara mudança inicial
+    setTimeout(function() {
+      document.getElementById('il_selectTipo').dispatchEvent(new Event('change'));
+    }, 50);
+  };
+
+  // ---------- Fecha o modal ----------
+  function il_fecharModal() {
+    modal.classList.remove('il_aberto');
+    il_questaoAtual = null;
+  }
+
+  // ---------- Inserir na questão ----------
+  function il_inserirNaQuestao() {
+    if (il_questaoAtual === null) return;
+    var tipo = document.getElementById('il_selectTipo').value;
+    if (!tipo || tipo === 'none') {
+      alert('Selecione um tipo de ilustração!');
+      return;
+    }
+    var svg = window.OMRIlustracao.renderizar(tipo, il_parametros, false);
+    if (!svg) {
+      alert('Erro ao gerar SVG!');
+      return;
+    }
+    // Insere o SVG no enunciado da questão
+    // (ajuste conforme a estrutura do seu provas.js)
+    if (typeof questoes !== 'undefined' && questoes[il_questaoAtual]) {
+      questoes[il_questaoAtual].ilustracao = svg;
+      questoes[il_questaoAtual].ilustracaoTipo = tipo;
+      questoes[il_questaoAtual].ilustracaoParams = JSON.parse(JSON.stringify(il_parametros));
+      if (typeof renderizarQuestoes === 'function') renderizarQuestoes();
+      toast('🎨 Ilustração inserida na questão!', 'success');
+    } else {
+      alert('Erro: questão não encontrada!');
+      return;
+    }
+    il_fecharModal();
+  }
+
+  // ---------- Eventos ----------
+  document.getElementById('il_btnFechar').addEventListener('click', il_fecharModal);
+  document.getElementById('il_btnCancelar').addEventListener('click', il_fecharModal);
+  document.getElementById('il_btnInserir').addEventListener('click', il_inserirNaQuestao);
+  document.getElementById('il_selectTipo').addEventListener('change', function() {
+    var tipo = this.value;
+    il_parametros = window.OMRIlustracao.getPadrao(tipo) || {};
+    il_renderizarCampos(tipo);
+    il_atualizarPreview();
+  });
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) il_fecharModal();
+  });
+
+  console.log('🎨 [ILUSTRAÇÃO] Mini-modal criado!');
+})();
