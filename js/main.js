@@ -6442,39 +6442,43 @@ window.esconderOutrosSistemas = function () {};
 })();
 
 // ========================================================================
-// 🚑 PATCH PROVAS v3: Espera o evento SIGNED_IN do Supabase
-// (resolve o race condition entre auth.js e provas.js)
+// 🚑 PATCH PROVAS v4: Força token fresco no utils.js (resolve 401)
 // ========================================================================
 (function() {
-  if (window.__provasPatchV3) return;
-  window.__provasPatchV3 = true;
+  if (window.__provasPatchV4) return;
+  window.__provasPatchV4 = true;
 
-  let jaCarregou = false;
-
-  async function carregarComToken() {
-    if (jaCarregou) return;
-    // Garante que a sessão está aplicada no cliente
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-      console.log('⏳ [PROVAS v3] Sem sessão ainda, aguardando evento...');
+  // Aguarda o utils.js carregar
+  setTimeout(() => {
+    if (typeof sbFetch !== 'function') {
+      console.warn('⚠️ [PROVAS v4] sbFetch não encontrado no utils.js');
       return;
     }
-    jaCarregou = true;
-    console.log('✅ [PROVAS v3] Sessão confirmada, carregando provas...');
-    if (typeof carregarProvas === 'function') await carregarProvas();
-    if (typeof carregarProvasObj === 'function') await carregarProvasObj();
-  }
 
-  // 1. Tenta imediatamente (caso já esteja logado)
-  setTimeout(carregarComToken, 1500);
+    // Guarda a função original
+    const sbFetchOriginal = window.sbFetch;
 
-  // 2. Escuta o evento de login/refresh do Supabase (garantia)
-  supabase.auth.onAuthStateChange((event, session) => {
-    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') && session) {
-      console.log('🔔 [PROVAS v3] Evento auth:', event, '→ carregando provas');
-      setTimeout(carregarComToken, 300);
-    }
-  });
+    // Substitui por versão que sempre pega token fresco
+    window.sbFetch = async function(url, options = {}) {
+      // Pega o token mais recente da sessão
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        console.error('❌ [PROVAS v4] Sem sessão ativa!');
+        return Promise.reject(new Error('Sem sessão'));
+      }
 
-  console.log('🚑 [PROVAS v3] Patch ativo (onAuthStateChange)');
+      // Garante que o header Authorization está correto
+      if (!options.headers) options.headers = {};
+      options.headers['Authorization'] = `Bearer ${session.access_token}`;
+      options.headers['apikey'] = supabase.supabaseUrl ? supabase.supabaseKey : '';
+
+      console.log('🔑 [PROVAS v4] Token fresco injetado em:', url.substring(0, 80));
+      
+      // Chama a função original com o token correto
+      return sbFetchOriginal(url, options);
+    };
+
+    console.log('🚑 [PROVAS v4] Patch sbFetch ativo!');
+  }, 1500);
 })();
