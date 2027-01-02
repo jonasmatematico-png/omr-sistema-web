@@ -14,11 +14,27 @@ async function sbFetch(method, path, body, prefer) {
     return r;
 }
 
-function headersCom(prefer) {
-    var h = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
-    if (prefer) h['Prefer'] = prefer;
-    if (token) h['Authorization'] = 'Bearer ' + token;
-    return h;
+async function sbFetch(method, path, body, prefer) {
+    var opts = { method: method, headers: headersCom(prefer) };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    var r = await fetch(SUPABASE_URL + path, opts);
+    
+    // 🔑 Se der 401/403, tenta refrescar o token e tentar de novo
+    if ((r.status === 401 || r.status === 403)) {
+        var tokenAtual = token || localStorage.getItem('sb_token');
+        if (tokenAtual) {
+            // Tenta refrescar a sessão
+            if (typeof refrescarSessao === 'function') {
+                await refrescarSessao();
+            }
+            // Tenta de novo com o token atualizado
+            var h2 = headersCom(prefer);
+            var opts2 = { method: method, headers: h2 };
+            if (body !== undefined) opts2.body = JSON.stringify(body);
+            r = await fetch(SUPABASE_URL + path, opts2);
+        }
+    }
+    return r;
 }
 
 function msgErro(j) { if (!j) return 'erro desconhecido'; return j.error_description || j.msg || j.message || JSON.stringify(j); }
